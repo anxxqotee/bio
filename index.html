@@ -2464,7 +2464,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v3.10",
+      footer: "Артем Гай · 2026 · v3.10.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3654,6 +3654,12 @@
 
       function launchFromHold() {
         const pullNow = Math.hypot(pos.x, pos.y) || 1;
+        // Постріл з рогатки — теж розтягування: рахуємо його для ачівок і загального лічильника
+        if (window.EggFun) {
+          window.EggFun.stat('stretches');
+          window.EggFun.statMax('maxPull', pullNow);
+          window.EggFun.counterHit();
+        }
         holdStart = 0;
         jitter.x = jitter.y = jitter.r = 0;
         const k = 2600 + (pullNow - 160) * 12;
