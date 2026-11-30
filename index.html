@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Артем Гай</title>
   <meta name="description" content="Відео, стріми, мемчики та вайбкодинг — YouTube, Telegram, Twitch та Instagram Артема Гая в одному місці.">
-  <meta name="theme-color" content="#141517">
+  <meta name="theme-color" content="#0f0f0f">
   <!-- Тема — до першого кадру: інакше браузер малює спершу системну тему, а потім плавно перемикає на очах -->
   <script>
     (function () {
@@ -88,25 +88,27 @@
 
     :root {
       /* Поверхні інтерфейсу пасхалки (у темі Aqua — непрозорі) */
-      --egg-surface: var(--bg);
+      --egg-surface: var(--surface, var(--bg));
       --egg-pressed-bg: var(--text);
       --egg-pressed-fg: var(--bg);
       /* Плавні криві для всіх анімацій */
       --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
       --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
       --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-      --bg: #f4f3ef;
-      --text: #23252a;
-      --subtext: #737782;
-      --shadow-light: #ffffff;
-      --shadow-dark: rgba(166, 171, 189, 0.55);
-      --card-border: rgba(255, 255, 255, 0.7);
-      --icon-bg: #eceae3;
-      --icon-fill: #2f3239;
-      --tag-bg: #f4f3ef;
-      --tag-text: #505460;
-      --sub-card-bg: #eceae3;
-      --sub-card-hover: #ffffff;
+      --bg: #ffffff;
+      --surface: #f2f2f2;
+      --surface-hover: #e5e5e5;
+      --text: #0f0f0f;
+      --subtext: #606060;
+      --shadow-light: transparent;
+      --shadow-dark: transparent;
+      --card-border: transparent;
+      --icon-bg: #e5e5e5;
+      --icon-fill: #0f0f0f;
+      --tag-bg: #f2f2f2;
+      --tag-text: #0f0f0f;
+      --sub-card-bg: #e5e5e5;
+      --sub-card-hover: #d9d9d9;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -114,18 +116,20 @@
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]):not([data-theme="aqua"]) {
-        --bg: #141517;
-        --text: #f0f1f4;
-        --subtext: #8d929f;
-        --shadow-light: rgba(255, 255, 255, 0.05);
-        --shadow-dark: rgba(0, 0, 0, 0.85);
-        --card-border: rgba(255, 255, 255, 0.04);
-        --icon-bg: #1a1c1f;
-        --icon-fill: #e6e8ee;
-        --tag-bg: #141517;
-        --tag-text: #a4a9b8;
-        --sub-card-bg: #191b1e;
-        --sub-card-hover: #22252a;
+        --bg: #0f0f0f;
+        --surface: #272727;
+        --surface-hover: #3a3a3a;
+        --text: #f1f1f1;
+        --subtext: #aaaaaa;
+        --shadow-light: transparent;
+        --shadow-dark: transparent;
+        --card-border: transparent;
+        --icon-bg: #3f3f3f;
+        --icon-fill: #f1f1f1;
+        --tag-bg: #272727;
+        --tag-text: #f1f1f1;
+        --sub-card-bg: #3a3a3a;
+        --sub-card-hover: #4a4a4a;
         --copied-bg: #1e6b3b;
         --copied-text: #ffffff;
         --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -133,36 +137,40 @@
     }
 
     [data-theme="dark"] {
-      --bg: #141517;
-      --text: #f0f1f4;
-      --subtext: #8d929f;
-      --shadow-light: rgba(255, 255, 255, 0.05);
-      --shadow-dark: rgba(0, 0, 0, 0.85);
-      --card-border: rgba(255, 255, 255, 0.04);
-      --icon-bg: #1a1c1f;
-      --icon-fill: #e6e8ee;
-      --tag-bg: #141517;
-      --tag-text: #a4a9b8;
-      --sub-card-bg: #191b1e;
-      --sub-card-hover: #22252a;
+      --bg: #0f0f0f;
+      --surface: #272727;
+      --surface-hover: #3a3a3a;
+      --text: #f1f1f1;
+      --subtext: #aaaaaa;
+      --shadow-light: transparent;
+      --shadow-dark: transparent;
+      --card-border: transparent;
+      --icon-bg: #3f3f3f;
+      --icon-fill: #f1f1f1;
+      --tag-bg: #272727;
+      --tag-text: #f1f1f1;
+      --sub-card-bg: #3a3a3a;
+      --sub-card-hover: #4a4a4a;
       --copied-bg: #1e6b3b;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.2);
     }
 
     [data-theme="light"] {
-      --bg: #f4f3ef;
-      --text: #23252a;
-      --subtext: #737782;
-      --shadow-light: #ffffff;
-      --shadow-dark: rgba(166, 171, 189, 0.55);
-      --card-border: rgba(255, 255, 255, 0.7);
-      --icon-bg: #eceae3;
-      --icon-fill: #2f3239;
-      --tag-bg: #f4f3ef;
-      --tag-text: #505460;
-      --sub-card-bg: #eceae3;
-      --sub-card-hover: #ffffff;
+      --bg: #ffffff;
+      --surface: #f2f2f2;
+      --surface-hover: #e5e5e5;
+      --text: #0f0f0f;
+      --subtext: #606060;
+      --shadow-light: transparent;
+      --shadow-dark: transparent;
+      --card-border: transparent;
+      --icon-bg: #e5e5e5;
+      --icon-fill: #0f0f0f;
+      --tag-bg: #f2f2f2;
+      --tag-text: #0f0f0f;
+      --sub-card-bg: #e5e5e5;
+      --sub-card-hover: #d9d9d9;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -171,6 +179,8 @@
     /* Тема Aqua */
     [data-theme="aqua"] {
       --bg: transparent;
+      --surface: rgba(255, 255, 255, 0.12);
+      --surface-hover: rgba(255, 255, 255, 0.2);
       --text: #ffffff;
       --subtext: rgba(255, 255, 255, 0.82);
       --shadow-light: rgba(255, 255, 255, 0.22);
@@ -230,6 +240,28 @@
       /* Без безкінечного переливання: воно змушувало перераховувати розмиття всіх карток щокадру */
       animation: none;
       background-position: 30% 40%;
+    }
+
+    /* ===== Мінімалізм (світла й темна теми): пласкі заливки замість об'єму ===== */
+    :root:not([data-theme="aqua"]) .link-card.is-open,
+    :root:not([data-theme="aqua"]) .link-card.is-elevated {
+      border-color: transparent;
+    }
+
+    :root:not([data-theme="aqua"]) .link-card.is-elevated,
+    :root:not([data-theme="aqua"]) .theme-toggle:hover,
+    :root:not([data-theme="aqua"]) .username-badge:hover {
+      background-color: var(--surface-hover);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover {
+        background-color: var(--surface-hover);
+      }
+    }
+
+    :root:not([data-theme="aqua"]) .nested-btn-badge {
+      background-color: rgba(127, 127, 127, 0.16);
     }
 
     /* ===== Aqua: Frosted Glass замість неоморфізму ===== */
@@ -545,7 +577,7 @@
       top: 6px;
       right: 4px;
       z-index: 10;
-      background: var(--bg);
+      background: var(--surface);
       border: 1px solid var(--card-border);
       outline: none;
       width: 42px;
@@ -811,7 +843,7 @@
       flex-direction: column;
       padding: 12px 18px;
       border-radius: 36px;
-      background: var(--bg);
+      background: var(--surface);
       text-decoration: none;
       color: inherit;
       position: relative;
@@ -868,7 +900,7 @@
       height: 48px;
       min-width: 48px;
       border-radius: 50%;
-      background: var(--bg);   /* той самий колір, що й у кнопки — іконка "видавлена" з неї */
+      background: var(--icon-bg);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2464,7 +2496,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v3.10.1",
+      footer: "Артем Гай · 2026 · v4.0",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
