@@ -289,6 +289,10 @@
     :root:not([data-theme="aqua"]) .egg-close,
     :root:not([data-theme="aqua"]) .egg-actions button {
       background-image: var(--chip-sheen);
+      /* Градієнт — на всю кнопку разом з рамкою і без повторів (інакше в 1px-рамці
+         проступали смужки: світла знизу, темна зверху) */
+      background-origin: border-box;
+      background-repeat: no-repeat;
     }
 
     /* ===== Акцент: бірюзовий градієнт з логотипа (світла й темна теми) ===== */
@@ -2641,7 +2645,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.2.2",
+      footer: "Артем Гай · 2026 · v4.2.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
