@@ -112,6 +112,7 @@
       --accent-1: #71bfbc;
       --accent-2: #216383;
       --accent-text: #216383;
+      --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -136,6 +137,7 @@
         --accent-1: #71bfbc;
         --accent-2: #216383;
         --accent-text: #71bfbc;
+        --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
         --copied-bg: #1e6b3b;
         --copied-text: #ffffff;
         --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -160,6 +162,7 @@
       --accent-1: #71bfbc;
       --accent-2: #216383;
       --accent-text: #71bfbc;
+      --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
       --copied-bg: #1e6b3b;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -183,6 +186,7 @@
       --accent-1: #71bfbc;
       --accent-2: #216383;
       --accent-text: #216383;
+      --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -274,6 +278,17 @@
 
     :root:not([data-theme="aqua"]) .nested-btn-badge {
       background-color: rgba(127, 127, 127, 0.16);
+    }
+
+    /* Легкий вертикальний градієнт на кнопках, як у YouTube: світліше зверху, темніше знизу */
+    :root:not([data-theme="aqua"]) .link-card,
+    :root:not([data-theme="aqua"]) .username-badge,
+    :root:not([data-theme="aqua"]) .theme-toggle,
+    :root:not([data-theme="aqua"]) .nested-btn:not([class*="is-highlight"]),
+    :root:not([data-theme="aqua"]) .link-icon-box,
+    :root:not([data-theme="aqua"]) .egg-close,
+    :root:not([data-theme="aqua"]) .egg-actions button {
+      background-image: var(--chip-sheen);
     }
 
     /* ===== Акцент: бірюзовий градієнт з логотипа (світла й темна теми) ===== */
@@ -2626,7 +2641,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.2.1",
+      footer: "Артем Гай · 2026 · v4.2.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
