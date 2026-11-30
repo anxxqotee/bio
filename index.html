@@ -287,12 +287,44 @@
 
     /* Тонке градієнтне кільце навколо аватарки */
     :root:not([data-theme="aqua"]) .avatar-wrapper {
-      background: var(--accent-grad);
+      background: transparent;
       padding: 0;
+    }
+
+    /* Кільце — окремий шар, щоб крутитись без аватарки */
+    :root:not([data-theme="aqua"]) .avatar-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 135deg, var(--accent-1), var(--accent-2), var(--accent-1));
+      z-index: 0;
     }
 
     :root:not([data-theme="aqua"]) .avatar-inner {
       box-shadow: 0 0 0 4px var(--bg);
+      z-index: 1;
+    }
+
+    /* Тап по аватарці — як сторіс в Instagram: кільце робить оберт, аватарка пружинить */
+    :root:not([data-theme="aqua"]) .avatar-wrapper.is-ring-tap::before {
+      animation: ringSpin 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+    }
+
+    :root:not([data-theme="aqua"]) .avatar-wrapper.is-ring-tap .avatar-inner {
+      animation: avatarPress 0.6s cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    @keyframes ringSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      30% { transform: rotate(140deg) scale(1.04); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    @keyframes avatarPress {
+      0% { transform: scale(1); }
+      25% { transform: scale(0.92); }
+      100% { transform: scale(1); }
     }
 
     /* Іконки — градієнтом */
@@ -2587,7 +2619,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.1",
+      footer: "Артем Гай · 2026 · v4.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -5449,6 +5481,9 @@
       let avatarTaps = [];
       if (avatar) {
         avatar.addEventListener('click', () => {
+          avatar.classList.remove('is-ring-tap');
+          void avatar.offsetWidth;   // перезапуск анімації на кожен тап
+          avatar.classList.add('is-ring-tap');
           const now = performance.now();
           avatarTaps = avatarTaps.filter((t) => now - t < 2500);
           avatarTaps.push(now);
