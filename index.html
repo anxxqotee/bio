@@ -2652,7 +2652,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.3.1",
+      footer: "Артем Гай · 2026 · v4.3.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -4862,6 +4862,11 @@
           if (overlay.classList.contains('is-3d') || popping || reduceMotion) return false;
           free = true;
           returning = false;
+          // Хітбокс міряємо по справжньому розміру: пружна анімація появи/відскоку тимчасово
+          // сплющує картку, тож доводимо всі анімації предків до кінця перед виміром
+          for (let e = fly.parentElement; e && e !== overlay; e = e.parentElement) {
+            if (e.getAnimations) e.getAnimations().forEach((an) => { try { an.finish(); } catch (_) { an.cancel(); } });
+          }
           const r = fly.getBoundingClientRect();
           Object.assign(T, {
             x: 0, y: 0,
