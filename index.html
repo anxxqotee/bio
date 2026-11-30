@@ -109,6 +109,9 @@
       --tag-text: #0f0f0f;
       --sub-card-bg: #e5e5e5;
       --sub-card-hover: #d9d9d9;
+      --accent-1: #3fa8a3;
+      --accent-2: #22648a;
+      --accent-text: #1f7f8a;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -130,6 +133,9 @@
         --tag-text: #f1f1f1;
         --sub-card-bg: #3a3a3a;
         --sub-card-hover: #4a4a4a;
+        --accent-1: #8adbd6;
+        --accent-2: #4a9fc4;
+        --accent-text: #8adbd6;
         --copied-bg: #1e6b3b;
         --copied-text: #ffffff;
         --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -151,6 +157,9 @@
       --tag-text: #f1f1f1;
       --sub-card-bg: #3a3a3a;
       --sub-card-hover: #4a4a4a;
+      --accent-1: #8adbd6;
+      --accent-2: #4a9fc4;
+      --accent-text: #8adbd6;
       --copied-bg: #1e6b3b;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -171,6 +180,9 @@
       --tag-text: #0f0f0f;
       --sub-card-bg: #e5e5e5;
       --sub-card-hover: #d9d9d9;
+      --accent-1: #3fa8a3;
+      --accent-2: #22648a;
+      --accent-text: #1f7f8a;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -262,6 +274,85 @@
 
     :root:not([data-theme="aqua"]) .nested-btn-badge {
       background-color: rgba(127, 127, 127, 0.16);
+    }
+
+    /* ===== Акцент: бірюзовий градієнт з логотипа (світла й темна теми) ===== */
+    :root {
+      --accent-grad: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    }
+
+    ::selection {
+      background: color-mix(in srgb, var(--accent-1, #71bfbc) 40%, transparent);
+    }
+
+    /* Тонке градієнтне кільце навколо аватарки */
+    :root:not([data-theme="aqua"]) .avatar-wrapper {
+      background: var(--accent-grad);
+      padding: 0;
+    }
+
+    :root:not([data-theme="aqua"]) .avatar-inner {
+      box-shadow: 0 0 0 4px var(--bg);
+    }
+
+    /* Іконки — градієнтом */
+    :root:not([data-theme="aqua"]) .link-icon-masked {
+      background-color: var(--accent-2);
+      background-image: var(--accent-grad);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Активна картка: круг під іконкою заливається градієнтом, іконка біліє */
+    :root:not([data-theme="aqua"]) .link-icon-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--accent-grad);
+      opacity: 0;
+      transition: opacity 0.35s var(--ease-soft);
+    }
+
+    :root:not([data-theme="aqua"]) .link-card.is-elevated .link-icon-box::before,
+    :root:not([data-theme="aqua"]) .link-card.is-open .link-icon-box::before {
+      opacity: 1;
+    }
+
+    :root:not([data-theme="aqua"]) .link-card.is-elevated .link-icon-masked,
+    :root:not([data-theme="aqua"]) .link-card.is-open .link-icon-masked {
+      background-image: none;
+      background-color: #fff;
+    }
+
+    :root:not([data-theme="aqua"]) .link-card.is-elevated .link-arrow,
+    :root:not([data-theme="aqua"]) .link-card.is-open .link-arrow {
+      color: var(--accent-text);
+      opacity: 1;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-icon-box::before {
+        opacity: 1;
+      }
+      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-icon-masked {
+        background-image: none;
+        background-color: #fff;
+      }
+      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-arrow,
+      :root:not([data-theme="aqua"]) .nested-btn:not([class*="is-highlight"]):hover .nested-btn-right,
+      :root:not([data-theme="aqua"]) .username-badge:hover,
+      :root:not([data-theme="aqua"]) .theme-toggle:hover {
+        color: var(--accent-text);
+      }
+    }
+
+    :root:not([data-theme="aqua"]) .link-card:focus-visible,
+    :root:not([data-theme="aqua"]) .link-main-row:focus-visible,
+    :root:not([data-theme="aqua"]) .nested-btn:focus-visible,
+    :root:not([data-theme="aqua"]) .username-badge:focus-visible,
+    :root:not([data-theme="aqua"]) .theme-toggle:focus-visible {
+      outline-color: var(--accent-1) !important;
     }
 
     /* ===== Aqua: Frosted Glass замість неоморфізму ===== */
@@ -2496,7 +2587,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.0",
+      footer: "Артем Гай · 2026 · v4.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
