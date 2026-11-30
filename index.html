@@ -109,9 +109,9 @@
       --tag-text: #0f0f0f;
       --sub-card-bg: #e5e5e5;
       --sub-card-hover: #d9d9d9;
-      --accent-1: #3fa8a3;
-      --accent-2: #22648a;
-      --accent-text: #1f7f8a;
+      --accent-1: #71bfbc;
+      --accent-2: #216383;
+      --accent-text: #216383;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -133,9 +133,9 @@
         --tag-text: #f1f1f1;
         --sub-card-bg: #3a3a3a;
         --sub-card-hover: #4a4a4a;
-        --accent-1: #8adbd6;
-        --accent-2: #4a9fc4;
-        --accent-text: #8adbd6;
+        --accent-1: #71bfbc;
+        --accent-2: #216383;
+        --accent-text: #71bfbc;
         --copied-bg: #1e6b3b;
         --copied-text: #ffffff;
         --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -157,9 +157,9 @@
       --tag-text: #f1f1f1;
       --sub-card-bg: #3a3a3a;
       --sub-card-hover: #4a4a4a;
-      --accent-1: #8adbd6;
-      --accent-2: #4a9fc4;
-      --accent-text: #8adbd6;
+      --accent-1: #71bfbc;
+      --accent-2: #216383;
+      --accent-text: #71bfbc;
       --copied-bg: #1e6b3b;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -180,9 +180,9 @@
       --tag-text: #0f0f0f;
       --sub-card-bg: #e5e5e5;
       --sub-card-hover: #d9d9d9;
-      --accent-1: #3fa8a3;
-      --accent-2: #22648a;
-      --accent-text: #1f7f8a;
+      --accent-1: #71bfbc;
+      --accent-2: #216383;
+      --accent-text: #216383;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -1338,9 +1338,10 @@
       animation: pillGlow 2.6s var(--ease-soft) infinite;
     }
 
+    /* Хвиля світіння лише розходиться і тане (без "стягування" назад) */
     @keyframes pillGlow {
-      0%, 100% { box-shadow: 0 2px 6px rgba(229, 50, 45, 0.35), 0 0 0 0 rgba(229, 50, 45, 0.35); }
-      50% { box-shadow: 0 2px 6px rgba(229, 50, 45, 0.35), 0 0 0 5px rgba(229, 50, 45, 0); }
+      0% { box-shadow: 0 2px 6px rgba(229, 50, 45, 0.35), 0 0 0 0 rgba(229, 50, 45, 0.4); }
+      70%, 100% { box-shadow: 0 2px 6px rgba(229, 50, 45, 0.35), 0 0 0 6px rgba(229, 50, 45, 0); }
     }
 
     .link-card .nested-btn .new-pill {
@@ -1376,8 +1377,8 @@
     }
 
     @keyframes purpleGlow {
-      0%, 100% { box-shadow: 0 2px 10px rgba(168, 85, 247, 0.45), 0 0 0 0 rgba(168, 85, 247, 0.4); }
-      50% { box-shadow: 0 2px 10px rgba(168, 85, 247, 0.45), 0 0 0 5px rgba(168, 85, 247, 0); }
+      0% { box-shadow: 0 2px 10px rgba(168, 85, 247, 0.45), 0 0 0 0 rgba(168, 85, 247, 0.4); }
+      70%, 100% { box-shadow: 0 2px 10px rgba(168, 85, 247, 0.45), 0 0 0 6px rgba(168, 85, 247, 0); }
     }
 
     /* Підсвічена кнопка у відкритій картці (SongRate — фіолетова, Основний канал — червона).
@@ -1434,7 +1435,8 @@
     .link-card.is-open .nested-btn.is-highlight-red {
       outline-color: var(--hl-line) !important;
       color: #fff;
-      animation: hlGlow 2.8s var(--ease-soft) 0.6s infinite;
+      /* Світіння плавно наростає з нуля, а тоді переходить у спокійну пульсацію */
+      animation: hlGlowIn 0.7s var(--ease-soft) 0.1s both, hlGlow 2.8s var(--ease-soft) 0.8s infinite;
     }
 
     .link-card.is-open .nested-btn.is-highlight-purple .nested-btn-badge,
@@ -1450,6 +1452,11 @@
     }
 
     /* Зовнішнє сяйво не ширше ~8px (вміщається у відступ), плюс внутрішнє */
+    @keyframes hlGlowIn {
+      from { box-shadow: 0 0 0 -1px transparent, inset 0 0 0 rgba(255, 255, 255, 0); }
+      to { box-shadow: 0 0 6px -1px var(--hl-glow), inset 0 0 10px rgba(255, 255, 255, 0.06); }
+    }
+
     @keyframes hlGlow {
       0%, 100% { box-shadow: 0 0 6px -1px var(--hl-glow), inset 0 0 10px rgba(255, 255, 255, 0.06); }
       50% { box-shadow: 0 0 10px 0 var(--hl-glow), inset 0 0 18px rgba(255, 255, 255, 0.16); }
@@ -2619,7 +2626,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.2",
+      footer: "Артем Гай · 2026 · v4.2.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3391,7 +3398,9 @@
     //    Угорі сторінки активна перша картка, далі — по черзі до останньої.
     const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
-    if (isTouchDevice) {
+    // Підсвічування карток під час гортання вимкнено (на прохання) — блоки на телефоні не "вистрибують"
+    const SCROLL_ELEVATION = false;
+    if (isTouchDevice && SCROLL_ELEVATION) {
       const cards = Array.from(document.querySelectorAll('.link-card'));
       let ticking = false;
 
