@@ -194,6 +194,9 @@
 
     /* Тема Aqua */
     [data-theme="aqua"] {
+      --accent-1: #71bfbc;
+      --accent-2: #216383;
+      --accent-text: #bff0ec;
       --bg: transparent;
       --surface: rgba(255, 255, 255, 0.12);
       --surface-hover: rgba(255, 255, 255, 0.2);
@@ -1683,7 +1686,7 @@
 
     .pull-ring-fill {
       fill: none;
-      stroke: var(--text);
+      stroke: var(--accent-text, #71bfbc);
       stroke-width: 3.2;
       stroke-linecap: round;
     }
@@ -1865,8 +1868,9 @@
     }
 
     .egg3d-toggle[aria-pressed="true"] {
-      background: var(--egg-pressed-bg);
-      color: var(--egg-pressed-fg);
+      background: linear-gradient(135deg, var(--accent-1, #71bfbc), var(--accent-2, #216383)) !important;
+      color: #fff;
+      box-shadow: 0 6px 18px -6px rgba(33, 99, 131, 0.7) !important;
     }
 
     #egg3dToggle[aria-pressed="true"] svg {
@@ -2156,7 +2160,7 @@
 
     .egg-counter b {
       display: inline-block;
-      color: #ffe14d;
+      color: var(--accent-text, #71bfbc);
       font-variant-numeric: tabular-nums;
     }
 
@@ -2232,7 +2236,7 @@
       border: 1px solid var(--card-border);
     }
 
-    /* Значок досягнення — золотий кружечок з векторною іконкою */
+    /* Значок досягнення — кружечок у кольорах логотипа з векторною іконкою */
     .egg-trophy-emoji,
     .egg-toast-emoji {
       width: 40px;
@@ -2242,9 +2246,9 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: #3a2400;
-      background: linear-gradient(135deg, #ffe27a, #f5a524);
-      box-shadow: 0 4px 12px rgba(245, 165, 36, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-1, #71bfbc), var(--accent-2, #216383));
+      box-shadow: 0 4px 12px rgba(33, 99, 131, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
     .egg-trophy-emoji .ic,
@@ -2449,7 +2453,7 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #e0a400;
+      color: var(--accent-text, #71bfbc);
     }
 
     .egg-toast-title {
@@ -2645,7 +2649,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.2.3",
+      footer: "Артем Гай · 2026 · v4.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
