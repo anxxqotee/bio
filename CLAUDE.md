@@ -7,3 +7,9 @@ Bump it in **every** change that gets published (the owner asked for this explic
 - bug fix / small tweak / performance → patch: v3.1 → v3.1.1
 - huge overhaul → major: v3.x → v4.0
 Mention the new version in the reply to the user.
+
+## CSS gotcha (happened twice)
+Buttons/cards here have an invisible `1px` border. Any gradient `background`/`background-image` on such an element
+must use `background-origin: border-box; background-repeat: no-repeat;` (or `... border-box no-repeat` in the
+`background` shorthand) — otherwise the gradient repeats inside the border and shows a light/dark stripe at the edges.
+Check every new gradient on a bordered element with a zoomed screenshot (deviceScaleFactor 4).

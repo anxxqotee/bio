@@ -428,6 +428,8 @@
     [data-theme="aqua"] .nested-btn-badge {
       background-color: rgba(255, 255, 255, 0.10) !important;
       background-image: var(--glass-sheen);
+      background-origin: border-box;   /* без смужок у невидимій рамці */
+      background-repeat: no-repeat;
       border-color: transparent !important;
       outline-color: transparent !important;
     }
@@ -1868,7 +1870,8 @@
     }
 
     .egg3d-toggle[aria-pressed="true"] {
-      background: linear-gradient(135deg, var(--accent-1, #71bfbc), var(--accent-2, #216383)) !important;
+      /* border-box: градієнт на всю кнопку разом з рамкою, інакше в рамці проступає смужка */
+      background: linear-gradient(135deg, var(--accent-1, #71bfbc), var(--accent-2, #216383)) border-box no-repeat !important;
       color: #fff;
       box-shadow: 0 6px 18px -6px rgba(33, 99, 131, 0.7) !important;
     }
@@ -2649,7 +2652,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.3",
+      footer: "Артем Гай · 2026 · v4.3.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
