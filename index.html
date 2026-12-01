@@ -672,6 +672,20 @@
       background-color: rgba(255, 255, 255, 0.14) !important;
     }
 
+    /* ПК (миша): сильніше й чистіше матове скло. Більший радіус стирає "плями" від деталей фото під карткою,
+       а насиченість повертає кольору розмитому фону. На телефонах лишається легке розмиття (економія батареї) */
+    @media (hover: hover) and (pointer: fine) {
+      [data-theme="aqua"] .link-card {
+        backdrop-filter: blur(26px) saturate(1.45) brightness(1.04);
+        -webkit-backdrop-filter: blur(26px) saturate(1.45) brightness(1.04);
+      }
+      [data-theme="aqua"] .username-badge,
+      [data-theme="aqua"] .theme-toggle {
+        backdrop-filter: blur(14px) saturate(1.4);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      }
+    }
+
     /* Іконка — того ж кольору, що й скло картки (форму дають лише тіні) */
     [data-theme="aqua"] .link-icon-box {
       --icon-glow: #d6f7f3;
@@ -2950,7 +2964,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.12",
+      footer: "Артем Гай · 2026 · v4.12.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
