@@ -313,36 +313,49 @@
       --glow-on: 0;
     }
 
-    html::before,
-    html::after,
-    body::after {
-      content: "";
+    /* Звичайний елемент зі position: fixed — поводиться так само, як кнопки, що стоять на місці при гортанні
+       (псевдоелементи кореня на деяких телефонах їхали разом зі сторінкою) */
+    .bg-glow {
       position: fixed;
-      /* Розмір у lvh (найбільший вигляд екрана): коли на телефоні при гортанні ховається/з'являється
-         рядок адреси, шар не змінює розмір і плями не "їдуть". vh — запасний варіант для старих браузерів */
-      left: -14vw;
-      width: 128vw;
-      top: -14vh;
-      height: 128vh;
-      top: -14lvh;
-      height: 128lvh;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100vh;
+      height: 100lvh;   /* найбільший вигляд екрана: рядок адреси при гортанні не змінює розмір шару */
+      overflow: hidden;
       pointer-events: none;
       z-index: -1;
+      transform: translateZ(0);
+      contain: layout paint;
+    }
+
+    .bg-glow i {
+      position: absolute;
+      width: 80vmax;
+      height: 80vmax;
+      margin: -40vmax 0 0 -40vmax;
+      border-radius: 50%;
       will-change: transform, opacity;
     }
 
-    html::before {
-      background: radial-gradient(46% 36% at 18% 14%, rgba(113, 191, 188, calc(var(--glow-a) * var(--glow-on))), transparent 70%);
+    .bg-glow i:nth-child(1) {
+      left: 18%;
+      top: 14%;
+      background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-a) * var(--glow-on))), transparent);
       animation: glowDriftA 34s ease-in-out infinite alternate, glowPulse 13s ease-in-out -4s infinite;
     }
 
-    html::after {
-      background: radial-gradient(42% 38% at 90% 50%, rgba(33, 99, 131, calc(var(--glow-b) * var(--glow-on))), transparent 72%);
+    .bg-glow i:nth-child(2) {
+      left: 92%;
+      top: 50%;
+      background: radial-gradient(closest-side, rgba(33, 99, 131, calc(var(--glow-b) * var(--glow-on))), transparent);
       animation: glowDriftB 42s ease-in-out infinite alternate, glowPulse 17s ease-in-out -11s infinite;
     }
 
-    body::after {
-      background: radial-gradient(48% 34% at 34% 92%, rgba(113, 191, 188, calc(var(--glow-c) * var(--glow-on))), transparent 70%);
+    .bg-glow i:nth-child(3) {
+      left: 34%;
+      top: 92%;
+      background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-c) * var(--glow-on))), transparent);
       animation: glowDriftC 38s ease-in-out infinite alternate, glowPulse 21s ease-in-out -1s infinite;
     }
 
@@ -353,30 +366,26 @@
 
     @keyframes glowDriftA {
       from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(5%, 4%, 0) scale(1.12); }
+      to { transform: translate3d(5vw, 4vh, 0) scale(1.12); }
     }
 
     @keyframes glowDriftB {
       from { transform: translate3d(0, 0, 0) scale(1.06); }
-      to { transform: translate3d(-5%, -3%, 0) scale(1); }
+      to { transform: translate3d(-5vw, -3vh, 0) scale(1); }
     }
 
     @keyframes glowDriftC {
       from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(4%, -5%, 0) scale(1.1); }
+      to { transform: translate3d(4vw, -5vh, 0) scale(1.1); }
     }
 
     /* Поки відкрита пасхалка — рух на паузі (економимо відеокарту для фізики) */
-    html.egg-open::before,
-    html.egg-open::after,
-    html.egg-open body::after {
+    html.egg-open .bg-glow i {
       animation-play-state: paused;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      html::before,
-      html::after,
-      body::after {
+      .bg-glow i {
         animation: none;
         opacity: 0.5;
       }
@@ -2630,6 +2639,9 @@
 
   <canvas id="rayCanvas"></canvas>
 
+  <!-- Фонове світіння: три точки, прибиті до екрана -->
+  <div class="bg-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+
   <div class="container" id="mainContainer">
     <!-- Кнопка зміни теми (Light -> Dark -> Aqua) -->
     <button class="theme-toggle" id="themeBtn" aria-label="Змінити тему">
@@ -2754,7 +2766,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.5.2",
+      footer: "Артем Гай · 2026 · v4.5.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -2961,9 +2973,11 @@
         pxTick = false;
         loadPhoto();
         if (document.documentElement.getAttribute('data-theme') !== 'aqua') return;
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const prog = Math.min(1, Math.max(0, (window.scrollY || 0) / max));
-        bgEl.style.transform = `translate3d(0, ${((0.5 - prog) * H0 * 0.3).toFixed(1)}px, 0)`;
+        // Фото їде вгору повільніше за сторінку (30% її швидкості) і плавно впирається в запас 20% висоти.
+        // Залежить лише від того, наскільки прогорнули, а не від довжини сторінки (раніше при короткій сторінці їхало надто швидко).
+        const cap = H0 * 0.2;
+        const off = cap * Math.tanh(((window.scrollY || 0) * 0.3) / cap);
+        bgEl.style.transform = `translate3d(0, ${(-off).toFixed(1)}px, 0)`;
       };
       window.addEventListener('scroll', () => { if (!pxTick) { pxTick = true; requestAnimationFrame(parallax); } }, { passive: true });
       window.addEventListener('resize', () => { fixSize(); parallax(); });
