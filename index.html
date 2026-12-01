@@ -2911,7 +2911,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.10.1",
+      footer: "Артем Гай · 2026 · v4.10.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3667,15 +3667,20 @@
       const manual = readManualTheme();
       const activeTheme = manual || getSystemTheme();
 
-      htmlEl.setAttribute('data-theme', activeTheme);
-
       // В Aqua світіння не потрібне: після згасання вимикаємо його шари зовсім (економія відеокарти)
       clearTimeout(window.__glowOffTimer);
       if (activeTheme === 'aqua') {
+        htmlEl.setAttribute('data-theme', activeTheme);
         if (!window.__glowSynced) htmlEl.classList.add('glow-off');
         else window.__glowOffTimer = setTimeout(() => htmlEl.classList.add('glow-off'), 800);
       } else {
-        htmlEl.classList.remove('glow-off');
+        // Спершу повертаємо шар (display:none → block) з прозорістю 0 і фіксуємо стиль, і лише потім міняємо тему:
+        // інакше з display:none перехід opacity не стартує і світіння з'являється різко
+        if (htmlEl.classList.contains('glow-off')) {
+          htmlEl.classList.remove('glow-off');
+          void htmlEl.offsetWidth;
+        }
+        htmlEl.setAttribute('data-theme', activeTheme);
       }
       window.__glowSynced = true;
 
