@@ -113,6 +113,11 @@
       --accent-2: #216383;
       --accent-text: #216383;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
+      --sh-angle: 180deg;
+      --sh0: rgba(255, 255, 255, 0.55);
+      --sh1: rgba(255, 255, 255, 0.25);
+      --sh2: rgba(255, 255, 255, 0);
+      --sh3: rgba(0, 0, 0, 0.035);
       --surface-solid: #f2f2f2;
       --glow-a: 0.55;
       --glow-b: 0.32;
@@ -142,6 +147,11 @@
         --accent-2: #216383;
         --accent-text: #71bfbc;
         --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+        --sh-angle: 180deg;
+        --sh0: rgba(255, 255, 255, 0.075);
+        --sh1: rgba(255, 255, 255, 0.034);
+        --sh2: rgba(255, 255, 255, 0);
+        --sh3: rgba(0, 0, 0, 0.14);
         --surface-solid: #272727;
         --glow-a: 0.5;
         --glow-b: 0.62;
@@ -171,6 +181,11 @@
       --accent-2: #216383;
       --accent-text: #71bfbc;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+      --sh-angle: 180deg;
+      --sh0: rgba(255, 255, 255, 0.075);
+      --sh1: rgba(255, 255, 255, 0.034);
+      --sh2: rgba(255, 255, 255, 0);
+      --sh3: rgba(0, 0, 0, 0.14);
       --surface-solid: #272727;
       --glow-a: 0.5;
       --glow-b: 0.62;
@@ -199,6 +214,11 @@
       --accent-2: #216383;
       --accent-text: #216383;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
+      --sh-angle: 180deg;
+      --sh0: rgba(255, 255, 255, 0.55);
+      --sh1: rgba(255, 255, 255, 0.25);
+      --sh2: rgba(255, 255, 255, 0);
+      --sh3: rgba(0, 0, 0, 0.035);
       --surface-solid: #f2f2f2;
       --glow-a: 0.55;
       --glow-b: 0.32;
@@ -407,12 +427,35 @@
       }
     }
 
-    /* Легкий вертикальний градієнт на кнопках, як у YouTube: світліше зверху, темніше знизу */
-    :root:not([data-theme="aqua"]) .link-card,
-    :root:not([data-theme="aqua"]) .username-badge,
-    :root:not([data-theme="aqua"]) .theme-toggle,
-    :root:not([data-theme="aqua"]) .nested-btn:not([class*="is-highlight"]),
-    :root:not([data-theme="aqua"]) .link-icon-box,
+    /* Градієнт на кнопках — один для всіх тем: світліше зверху, темніше знизу (як у YouTube) у світлій і темній,
+       діагональний блік скла в Aqua. Кут і кольори його стопів зареєстровані як анімовані змінні й плавно
+       змінюються на :root, тому при зміні теми градієнт проявляється/згасає, а не вмикається стрибком. */
+    @property --sh-angle { syntax: '<angle>'; inherits: true; initial-value: 180deg; }
+    @property --sh0 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+    @property --sh1 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+    @property --sh2 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+    @property --sh3 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+
+    :root {
+      transition:
+        --sh-angle 0.6s var(--ease-soft),
+        --sh0 0.6s var(--ease-soft),
+        --sh1 0.6s var(--ease-soft),
+        --sh2 0.6s var(--ease-soft),
+        --sh3 0.6s var(--ease-soft);
+    }
+
+    .link-card,
+    .username-badge,
+    .theme-toggle,
+    .nested-btn:not([class*="is-highlight"]),
+    .link-icon-box {
+      background-image: linear-gradient(var(--sh-angle), var(--sh0) 0%, var(--sh1) 30%, var(--sh2) 58%, var(--sh3) 100%);
+      background-origin: border-box;
+      background-repeat: no-repeat;
+    }
+
+    /* Кнопки пасхалки — старий варіант (лише світла/темна теми) */
     :root:not([data-theme="aqua"]) .egg-close,
     :root:not([data-theme="aqua"]) .egg-actions button {
       background-image: var(--chip-sheen);
@@ -579,6 +622,11 @@
       --shadow-light: rgba(255, 255, 255, 0);
       --shadow-dark: rgba(6, 28, 46, 0.22);
       --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.10) 32%, rgba(255, 255, 255, 0.04) 62%, rgba(255, 255, 255, 0.14) 100%);
+      --sh-angle: 160deg;
+      --sh0: rgba(255, 255, 255, 0.30);
+      --sh1: rgba(255, 255, 255, 0.10);
+      --sh2: rgba(255, 255, 255, 0.04);
+      --sh3: rgba(255, 255, 255, 0.14);
       --glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.18) 28%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.22) 80%, rgba(255, 255, 255, 0.55) 100%);
     }
 
@@ -591,11 +639,14 @@
     [data-theme="aqua"] .link-icon-box,
     [data-theme="aqua"] .nested-btn-badge {
       background-color: rgba(255, 255, 255, 0.10) !important;
-      background-image: var(--glass-sheen);
       background-origin: border-box;   /* без смужок у невидимій рамці */
       background-repeat: no-repeat;
       border-color: transparent !important;
       outline-color: transparent !important;
+    }
+
+    [data-theme="aqua"] .nested-btn-badge {
+      background-image: var(--glass-sheen);
     }
 
     [data-theme="aqua"] .link-card {
@@ -619,7 +670,6 @@
     /* Іконка — того ж кольору, що й скло картки (форму дають лише тіні) */
     [data-theme="aqua"] .link-icon-box {
       background-color: transparent !important;
-      background-image: none;
     }
 
     .username-badge {
@@ -2857,7 +2907,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.7.2",
+      footer: "Артем Гай · 2026 · v4.7.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
