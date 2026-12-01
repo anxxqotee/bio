@@ -342,7 +342,7 @@
       z-index: -1;
       background: url('img/noise.png') 0 0 / 128px 128px repeat;
       mix-blend-mode: overlay;
-      opacity: 0.6;
+      opacity: 0.4;
     }
 
     .bg-glow i {
@@ -354,23 +354,24 @@
       will-change: transform, opacity;
     }
 
+    /* Центри плям — за межами екрана (видно лише їхнє м'яке спадання, без яскравих "центрів") */
     .bg-glow i:nth-child(1) {
-      left: 18%;
-      top: 14%;
+      left: -10%;
+      top: -4%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-a) * var(--glow-on))), transparent);
       animation: glowDriftA 34s ease-in-out infinite alternate, glowPulse 13s ease-in-out -4s infinite;
     }
 
     .bg-glow i:nth-child(2) {
-      left: 92%;
-      top: 50%;
+      left: 110%;
+      top: 48%;
       background: radial-gradient(closest-side, rgba(33, 99, 131, calc(var(--glow-b) * var(--glow-on))), transparent);
       animation: glowDriftB 42s ease-in-out infinite alternate, glowPulse 17s ease-in-out -11s infinite;
     }
 
     .bg-glow i:nth-child(3) {
-      left: 34%;
-      top: 100%;
+      left: -8%;
+      top: 104%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-c) * var(--glow-on))), transparent);
       animation: glowDriftC 38s ease-in-out infinite alternate, glowPulse 21s ease-in-out -1s infinite;
     }
@@ -448,6 +449,8 @@
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
       z-index: 0;
+      /* Повільний нескінченний оберт (властивість rotate — окремо від transform, яким крутиться тап) */
+      animation: ringIdle 16s linear infinite;
     }
 
     :root:not([data-theme="aqua"]) .avatar-inner {
@@ -456,7 +459,18 @@
 
     /* Тап по аватарці — як сторіс в Instagram: кільце робить оберт, аватарка пружинить */
     :root:not([data-theme="aqua"]) .avatar-wrapper.is-ring-tap::before {
-      animation: ringSpin 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+      animation: ringIdle 16s linear infinite, ringSpin 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+    }
+
+    @keyframes ringIdle {
+      from { rotate: 0deg; }
+      to { rotate: 360deg; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-theme="aqua"]) .avatar-wrapper::before {
+        animation: none;
+      }
     }
 
     :root:not([data-theme="aqua"]) .avatar-wrapper.is-ring-tap .avatar-inner {
@@ -2783,7 +2797,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.6",
+      footer: "Артем Гай · 2026 · v4.6.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
