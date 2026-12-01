@@ -88,7 +88,7 @@
 
     :root {
       /* Поверхні інтерфейсу пасхалки (у темі Aqua — непрозорі) */
-      --egg-surface: var(--surface, var(--bg));
+      --egg-surface: var(--surface-solid, var(--bg));
       --egg-pressed-bg: var(--text);
       --egg-pressed-fg: var(--bg);
       /* Плавні криві для всіх анімацій */
@@ -96,23 +96,27 @@
       --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
       --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
       --bg: #ffffff;
-      --surface: #f2f2f2;
-      --surface-hover: #e5e5e5;
+      --surface: rgba(0, 0, 0, 0.05);
+      --surface-hover: rgba(0, 0, 0, 0.10);
       --text: #0f0f0f;
       --subtext: #606060;
       --shadow-light: transparent;
       --shadow-dark: transparent;
       --card-border: transparent;
-      --icon-bg: #e5e5e5;
+      --icon-bg: rgba(0, 0, 0, 0.055);
       --icon-fill: #0f0f0f;
-      --tag-bg: #f2f2f2;
+      --tag-bg: rgba(0, 0, 0, 0.05);
       --tag-text: #0f0f0f;
-      --sub-card-bg: #e5e5e5;
-      --sub-card-hover: #d9d9d9;
+      --sub-card-bg: rgba(0, 0, 0, 0.06);
+      --sub-card-hover: rgba(0, 0, 0, 0.11);
       --accent-1: #71bfbc;
       --accent-2: #216383;
       --accent-text: #216383;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
+      --surface-solid: #f2f2f2;
+      --glow-a: 0.55;
+      --glow-b: 0.32;
+      --glow-c: 0.18;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -121,23 +125,27 @@
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]):not([data-theme="aqua"]) {
         --bg: #0f0f0f;
-        --surface: #272727;
-        --surface-hover: #3a3a3a;
+        --surface: rgba(255, 255, 255, 0.10);
+        --surface-hover: rgba(255, 255, 255, 0.17);
         --text: #f1f1f1;
         --subtext: #aaaaaa;
         --shadow-light: transparent;
         --shadow-dark: transparent;
         --card-border: transparent;
-        --icon-bg: #3f3f3f;
+        --icon-bg: rgba(255, 255, 255, 0.12);
         --icon-fill: #f1f1f1;
-        --tag-bg: #272727;
+        --tag-bg: rgba(255, 255, 255, 0.10);
         --tag-text: #f1f1f1;
-        --sub-card-bg: #3a3a3a;
-        --sub-card-hover: #4a4a4a;
+        --sub-card-bg: rgba(255, 255, 255, 0.08);
+        --sub-card-hover: rgba(255, 255, 255, 0.14);
         --accent-1: #71bfbc;
         --accent-2: #216383;
         --accent-text: #71bfbc;
         --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+        --surface-solid: #272727;
+        --glow-a: 0.5;
+        --glow-b: 0.62;
+        --glow-c: 0.30;
         --copied-bg: #1e6b3b;
         --copied-text: #ffffff;
         --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -146,23 +154,27 @@
 
     [data-theme="dark"] {
       --bg: #0f0f0f;
-      --surface: #272727;
-      --surface-hover: #3a3a3a;
+      --surface: rgba(255, 255, 255, 0.10);
+      --surface-hover: rgba(255, 255, 255, 0.17);
       --text: #f1f1f1;
       --subtext: #aaaaaa;
       --shadow-light: transparent;
       --shadow-dark: transparent;
       --card-border: transparent;
-      --icon-bg: #3f3f3f;
+      --icon-bg: rgba(255, 255, 255, 0.12);
       --icon-fill: #f1f1f1;
-      --tag-bg: #272727;
+      --tag-bg: rgba(255, 255, 255, 0.10);
       --tag-text: #f1f1f1;
-      --sub-card-bg: #3a3a3a;
-      --sub-card-hover: #4a4a4a;
+      --sub-card-bg: rgba(255, 255, 255, 0.08);
+      --sub-card-hover: rgba(255, 255, 255, 0.14);
       --accent-1: #71bfbc;
       --accent-2: #216383;
       --accent-text: #71bfbc;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+      --surface-solid: #272727;
+      --glow-a: 0.5;
+      --glow-b: 0.62;
+      --glow-c: 0.30;
       --copied-bg: #1e6b3b;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.2);
@@ -170,23 +182,27 @@
 
     [data-theme="light"] {
       --bg: #ffffff;
-      --surface: #f2f2f2;
-      --surface-hover: #e5e5e5;
+      --surface: rgba(0, 0, 0, 0.05);
+      --surface-hover: rgba(0, 0, 0, 0.10);
       --text: #0f0f0f;
       --subtext: #606060;
       --shadow-light: transparent;
       --shadow-dark: transparent;
       --card-border: transparent;
-      --icon-bg: #e5e5e5;
+      --icon-bg: rgba(0, 0, 0, 0.055);
       --icon-fill: #0f0f0f;
-      --tag-bg: #f2f2f2;
+      --tag-bg: rgba(0, 0, 0, 0.05);
       --tag-text: #0f0f0f;
-      --sub-card-bg: #e5e5e5;
-      --sub-card-hover: #d9d9d9;
+      --sub-card-bg: rgba(0, 0, 0, 0.06);
+      --sub-card-hover: rgba(0, 0, 0, 0.11);
       --accent-1: #71bfbc;
       --accent-2: #216383;
       --accent-text: #216383;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
+      --surface-solid: #f2f2f2;
+      --glow-a: 0.55;
+      --glow-b: 0.32;
+      --glow-c: 0.18;
       --copied-bg: #2b824c;
       --copied-text: #ffffff;
       --copied-badge-bg: rgba(255, 255, 255, 0.25);
@@ -283,6 +299,40 @@
       background-color: rgba(127, 127, 127, 0.16);
     }
 
+    /* Фонове світіння з кольорів логотипа (світла й темна теми) — об'єм сторінки.
+       Верхнє їде разом зі сторінкою, нижнє тримається на екрані. Статичні градієнти — нічого не коштують. */
+    html::before,
+    html::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      z-index: -1;
+      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    html::before {
+      top: 0;
+      height: max(640px, 88vh);
+      background:
+        radial-gradient(78% 58% at 18% 0%, rgba(113, 191, 188, var(--glow-a)), transparent 72%),
+        radial-gradient(70% 62% at 92% 4%, rgba(33, 99, 131, var(--glow-b)), transparent 76%);
+    }
+
+    html::after {
+      position: fixed;
+      top: auto;
+      bottom: 0;
+      height: 46vh;
+      background: radial-gradient(90% 100% at 50% 118%, rgba(33, 99, 131, var(--glow-c)), transparent 70%);
+    }
+
+    [data-theme="aqua"]::before,
+    [data-theme="aqua"]::after {
+      opacity: 0;
+    }
+
     /* Легкий вертикальний градієнт на кнопках, як у YouTube: світліше зверху, темніше знизу */
     :root:not([data-theme="aqua"]) .link-card,
     :root:not([data-theme="aqua"]) .username-badge,
@@ -320,11 +370,13 @@
       inset: 0;
       border-radius: 50%;
       background: conic-gradient(from 135deg, var(--accent-1), var(--accent-2), var(--accent-1));
+      /* Лише тонке кільце по краю — проміжок до аватарки прозорий, крізь нього видно світіння */
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
       z-index: 0;
     }
 
     :root:not([data-theme="aqua"]) .avatar-inner {
-      box-shadow: 0 0 0 4px var(--bg);
       z-index: 1;
     }
 
@@ -2652,7 +2704,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.3.3",
+      footer: "Артем Гай · 2026 · v4.4",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
