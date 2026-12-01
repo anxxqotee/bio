@@ -1247,8 +1247,8 @@
       width: 100%;
       display: flex;
       flex-direction: column;
-      padding: 12px 18px;
-      border-radius: 36px;
+      padding: 12px;                 /* однаковий відступ з усіх боків: зовнішній радіус 37 = радіус іконки 24 + відступ 12 + рамка 1 */
+      border-radius: 37px;
       background: var(--surface);
       text-decoration: none;
       color: inherit;
@@ -1384,7 +1384,9 @@
     .link-arrow {
       width: 20px;
       height: 20px;
-      margin-left: 10px;
+      padding: 14px;                 /* коло 48×48 — дзеркало іконки зліва, стрілка ідеально по центру */
+      box-sizing: content-box;
+      margin-left: 0;
       color: var(--subtext);
       opacity: 0.7;
       transition: transform 0.7s var(--ease-spring), opacity 0.5s var(--ease-soft), color 0.16s var(--ease-soft) 0.02s;
@@ -1486,15 +1488,18 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 0 10px;
-      transition: padding-top 0.6s var(--ease-smooth), padding-bottom 0.6s var(--ease-smooth);
+      gap: 12px;
+      /* Бічні відступи дає сама картка (12px); тут лише запас під тіні, який компенсує від'ємний margin */
+      margin-inline: -8px;
+      padding: 0 8px;
+      transition: padding-top 0.6s var(--ease-smooth), padding-bottom 0.6s var(--ease-smooth), margin-bottom 0.6s var(--ease-smooth);
       transform: translate3d(0, 0, 0);
       backface-visibility: hidden;
     }
 
     .link-card.is-open .inner-tray-content {
-      padding: 14px 10px 14px;
+      padding: 12px 8px 8px;
+      margin-bottom: -8px;
     }
 
     /* Кнопки не стискаються, поки картка розкривається (інакше підсвічена з overflow:hidden сплющується) */
@@ -1509,8 +1514,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 16px;
-      border-radius: 20px;
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: 24px;           /* 37 (картка) − 13 (відступ + рамка) */
       background-color: var(--sub-card-bg);
       border: none !important;
       outline: 1px solid var(--card-border);
@@ -1800,16 +1806,15 @@
     .insta-gallery-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 12px;
       width: 100%;
-      padding: 4px 6px 8px; /* Запас для вільного розсіювання тіней */
       box-sizing: border-box;
     }
 
     .insta-preview-card {
       position: relative;
       aspect-ratio: 1 / 1;
-      border-radius: 18px;
+      border-radius: 24px;
       overflow: hidden;
       background: var(--sub-card-bg);
       border: 1px solid var(--card-border);
@@ -1861,7 +1866,6 @@
 
     .insta-profile-btn {
       width: 100%;
-      margin-top: 2px;
     }
 
     .footer {
@@ -1869,6 +1873,7 @@
       font-size: 0.8rem;
       color: var(--subtext);
       letter-spacing: 0.04em;
+      text-indent: 0.04em;            /* letter-spacing додає простір і після останньої літери — вирівнюємо */
       text-align: center;
     }
 
@@ -2440,7 +2445,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px 16px;
+      padding: 72px 16px 112px;       /* знизу — місце під кнопки 3D / Кидання / досягнення */
       background: rgba(0, 0, 0, 0.35);
     }
 
@@ -2451,10 +2456,11 @@
     .egg-trophies-card {
       width: 100%;
       max-width: 420px;
-      max-height: 80vh;
+      max-height: calc(100vh - 184px);
+      max-height: calc(100dvh - 184px);
       display: flex;
       flex-direction: column;
-      border-radius: 28px;
+      border-radius: 36px;
       background: var(--egg-surface);
       color: var(--text);
       border: 1px solid var(--card-border);
@@ -2467,14 +2473,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 18px 10px;
+      padding: 18px 18px 10px 26px;   /* кнопка закриття r=18 + відступ 18 = радіус картки 36 */
       font-size: 1.1rem;
       font-weight: 800;
     }
 
     .egg-trophies-close {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       border: 1px solid var(--card-border);
       background: var(--sub-card-bg);
@@ -2484,7 +2490,7 @@
 
     .egg-trophies-list {
       overflow-y: auto;
-      padding: 4px 12px 16px;
+      padding: 4px 8px 8px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -2494,8 +2500,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 12px;
-      border-radius: 18px;
+      padding: 8px 20px 8px 8px;      /* кружечок 40 (r=20) + відступ 8 = радіус рядка 28 = 36 (картка) − 8 */
+      border-radius: 28px;
       background: var(--sub-card-bg);
       border: 1px solid var(--card-border);
     }
@@ -2911,7 +2917,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.10.2",
+      footer: "Артем Гай · 2026 · v4.11",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
