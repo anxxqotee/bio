@@ -318,7 +318,14 @@
     body::after {
       content: "";
       position: fixed;
-      inset: -14%;
+      /* Розмір у lvh (найбільший вигляд екрана): коли на телефоні при гортанні ховається/з'являється
+         рядок адреси, шар не змінює розмір і плями не "їдуть". vh — запасний варіант для старих браузерів */
+      left: -14vw;
+      width: 128vw;
+      top: -14vh;
+      height: 128vh;
+      top: -14lvh;
+      height: 128lvh;
       pointer-events: none;
       z-index: -1;
       will-change: transform, opacity;
@@ -1709,11 +1716,10 @@
     /* ПАСХАЛКА: потягни пальцем угору в самому низу сторінки */
     .easter-spacer {
       width: 100%;
-      min-height: 45vh;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
-      padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+      padding: 10px 0 calc(6px + env(safe-area-inset-bottom, 0px));
       pointer-events: none;
       user-select: none;
     }
@@ -1727,13 +1733,15 @@
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
-      opacity: 0.4;
-      animation: chevronNudge 2.4s var(--ease-soft) infinite;
+      opacity: 0;
+      /* 1,5 с вона схована, 1,5 с видна — і так по колу (щоб не кидалась в очі) */
+      animation: chevronBlink 3s ease-in-out infinite;
     }
 
-    @keyframes chevronNudge {
-      0%, 60%, 100% { transform: translateY(0); }
-      30% { transform: translateY(-6px); }
+    @keyframes chevronBlink {
+      0%, 46% { opacity: 0; }
+      54%, 96% { opacity: 0.45; }
+      100% { opacity: 0; }
     }
 
     /* Кільце прогресу — фіксоване, тож сторінка під ним не смикається */
@@ -2746,7 +2754,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.5.1",
+      footer: "Артем Гай · 2026 · v4.5.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
