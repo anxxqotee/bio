@@ -1869,7 +1869,7 @@
     }
 
     .footer {
-      margin-top: 40px;
+      margin-top: 28px;               /* відступ від блоків до тексту = відступ від тексту до стрілочки (--gap-foot) */
       font-size: 0.8rem;
       color: var(--subtext);
       letter-spacing: 0.04em;
@@ -1883,29 +1883,37 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 27px 0 calc(6px + env(safe-area-inset-bottom, 0px));   /* 27 + 3 (поле в SVG до штриха) компенсує внутрішні поля тексту: видимий відступ до стрілочки = відступу від блоків до тексту */
       pointer-events: none;
       user-select: none;
     }
 
-    /* Ледь помітна стрілочка-підказка без тексту */
+    /* Підказка "потягни вгору": дві стрілочки по черзі підпливають угору й розчиняються.
+       1,5 с пауза, 1,5 с рух — ледь помітно, щоб не кидалась в очі */
     .easter-chevron {
-      width: 22px;
+      width: 24px;
       height: 22px;
+      overflow: visible;
       stroke: var(--subtext);
       fill: none;
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
-      opacity: 0;
-      /* 1,5 с вона схована, 1,5 с видна — і так по колу (щоб не кидалась в очі) */
-      animation: chevronBlink 3s ease-in-out infinite;
     }
 
-    @keyframes chevronBlink {
-      0%, 46% { opacity: 0; }
-      54%, 96% { opacity: 0.45; }
-      100% { opacity: 0; }
+    .easter-chevron polyline {
+      opacity: 0;
+      transform-box: fill-box;
+      animation: chevronRise 3s cubic-bezier(0.33, 0, 0.2, 1) infinite;
+    }
+
+    .easter-chevron polyline:nth-child(1) { animation-delay: 0.22s; }
+
+    @keyframes chevronRise {
+      0%, 48% { opacity: 0; transform: translateY(5px); }
+      62% { opacity: 0.5; }
+      86% { opacity: 0.5; }
+      100% { opacity: 0; transform: translateY(-4px); }
     }
 
     /* Кільце прогресу — фіксоване, тож сторінка під ним не смикається */
@@ -2837,7 +2845,7 @@
 
     <!-- Пасхалка: запас для гортання; в самому низу треба потягнути пальцем угору -->
     <div class="easter-spacer" aria-hidden="true">
-      <svg class="easter-chevron" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"></polyline></svg>
+      <svg class="easter-chevron" viewBox="0 0 24 22"><polyline points="5 11 12 4 19 11"></polyline><polyline points="5 18 12 11 19 18"></polyline></svg>
     </div>
   </div>
 
@@ -2917,7 +2925,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.11",
+      footer: "Артем Гай · 2026 · v4.11.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
