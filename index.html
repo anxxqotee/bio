@@ -368,32 +368,37 @@
       display: none;
     }
 
+    .bg-glow {
+      --wv: min(100vw, 460px);              /* ширина колонки контенту: плями рахуються від неї, а не від ширини вікна */
+      --vm: max(var(--wv), 100lvh);
+    }
+
     .bg-glow i {
       position: absolute;
-      width: 70vmax;
-      height: 70vmax;
-      margin: -35vmax 0 0 -35vmax;
+      width: calc(0.7 * var(--vm));
+      height: calc(0.7 * var(--vm));
+      margin: calc(-0.35 * var(--vm)) 0 0 calc(-0.35 * var(--vm));
       border-radius: 50%;
       will-change: transform, opacity;
     }
 
     /* Центри плям — за межами екрана (видно лише їхнє м'яке спадання, без яскравих "центрів") */
     .bg-glow i:nth-child(1) {
-      left: -10%;
+      left: calc(50% - 0.6 * var(--wv));
       top: -4%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, var(--glow-a)), transparent);
       animation: glowDriftA 34s ease-in-out infinite alternate, glowPulse 13s ease-in-out -4s infinite;
     }
 
     .bg-glow i:nth-child(2) {
-      left: 110%;
+      left: calc(50% + 0.6 * var(--wv));
       top: 48%;
       background: radial-gradient(closest-side, rgba(33, 99, 131, var(--glow-b)), transparent);
       animation: glowDriftB 42s ease-in-out infinite alternate, glowPulse 17s ease-in-out -11s infinite;
     }
 
     .bg-glow i:nth-child(3) {
-      left: -8%;
+      left: calc(50% - 0.58 * var(--wv));
       top: 104%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, var(--glow-c)), transparent);
       animation: glowDriftC 38s ease-in-out infinite alternate, glowPulse 21s ease-in-out -1s infinite;
@@ -406,17 +411,17 @@
 
     @keyframes glowDriftA {
       from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(5vw, 4vh, 0) scale(1.12); }
+      to { transform: translate3d(calc(0.05 * var(--wv)), 4vh, 0) scale(1.12); }
     }
 
     @keyframes glowDriftB {
       from { transform: translate3d(0, 0, 0) scale(1.06); }
-      to { transform: translate3d(-5vw, -3vh, 0) scale(1); }
+      to { transform: translate3d(calc(-0.05 * var(--wv)), -3vh, 0) scale(1); }
     }
 
     @keyframes glowDriftC {
       from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(4vw, -5vh, 0) scale(1.1); }
+      to { transform: translate3d(calc(0.04 * var(--wv)), -5vh, 0) scale(1.1); }
     }
 
     /* Поки відкрита пасхалка — рух на паузі (економимо відеокарту для фізики) */
@@ -2964,7 +2969,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.12.1",
+      footer: "Артем Гай · 2026 · v4.12.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -6124,6 +6129,6 @@
   <!-- 3D-режим пасхалки (модель телефона) -->
   <script src="js/egg3d.js?v=20261128b"></script>
   <!-- Фонове світіння у WebGL2 з дизерінгом (запасний варіант — CSS-плями) -->
-  <script src="js/glow-gl.js?v=20261201b"></script>
+  <script src="js/glow-gl.js?v=20261201c"></script>
 </body>
 </html>

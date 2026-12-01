@@ -158,7 +158,9 @@
   function draw(now) {
     if (!ok || !gl || gl.isContextLost() || !cssW) return;
     const t = motion() ? now / 1000 : 0;                           // без руху — фіксований кадр
-    const vmax = Math.max(cssW, cssH), H = window.innerHeight;
+    // На широкому екрані плями прив'язані до колонки контенту (460px по центру), а не до країв вікна:
+    // так вони лежать під блоками, як на телефоні, а не розїжджаються по боках
+    const Wv = Math.min(cssW, 460), x0 = cssW / 2, vmax = Math.max(Wv, cssH), H = window.innerHeight;
     for (let i = 0; i < 3; i++) {
       const b = BLOBS[i];
       const ph = (t % (2 * b.T)) / b.T, e = ease(ph <= 1 ? ph : 2 - ph);      // дрейф туди-назад
@@ -166,7 +168,7 @@
       const c = b.cap * H, par = motion() ? -c * Math.tanh((scrollCur * b.k) / c) : 0;   // паралакс
       const pul = motion() ? 0.12 + 0.88 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t + b.d) / b.P)) : 0.56;   // дихання
       uCol.set([b.col[0] / 255, b.col[1] / 255, b.col[2] / 255], i * 3);
-      uCen[i * 2] = b.left * cssW + b.dx * cssW * e;
+      uCen[i * 2] = x0 + (b.left - 0.5) * Wv + b.dx * Wv * e;
       uCen[i * 2 + 1] = b.top * cssH + b.dy * cssH * e + par;
       uRad[i] = 0.35 * vmax * sc;
       uAmp[i] = P.amp[i] * pul;
