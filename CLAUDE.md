@@ -14,11 +14,9 @@ must use `background-origin: border-box; background-repeat: no-repeat;` (or `...
 `background` shorthand) — otherwise the gradient repeats inside the border and shows a light/dark stripe at the edges.
 Check every new gradient on a bordered element with a zoomed screenshot (deviceScaleFactor 4).
 
-## Background grain / banding (lessons learned)
-- Gradient banding is dithered with **blue-noise grain** (`img/grain.png`, void-and-cluster tile, 128×128 *device* px). The tile "jumps" to random offsets
-  10×/s (Web Animations, `transform` only) so the eye doesn't read a static pattern. Offsets are whole device px; `image-rendering: pixelated`.
-- Light/dark: grain is `mix-blend-mode: overlay` **inside the isolated `.bg-glow` group** (opaque bg + blobs). Never put a blend-mode layer at root level
-  (it forces the whole page into a render surface — big scroll cost). The glow animations are `steps()` (≈6 fps) so that group repaints rarely.
-- Low-alpha white/black speckle PNGs do NOT work on very dark/light backgrounds (8-bit alpha ≈ 1 level steps, white speckles vanish) —
-  they are used only for Aqua (mid-tone background): `img/noise-aqua.png`.
-- Measure banding on real screenshots (share of pixels with a perfectly flat 4-neighbourhood, only inside the tinted area), not on theory.
+## Background glow: no grain (decided with the owner)
+We tried dithering the glow gradients with noise (static alpha PNG, then animated blue noise with `mix-blend-mode: overlay`).
+The owner disliked the result (stepped/"slideshow" look) and chose to **remove the grain entirely** and keep the plain, smooth glow.
+Do not re-add a noise/grain layer or `steps()` animations on the glow unless asked. Notes if ever revisited:
+- A blend-mode layer at root level forces the whole page into a render surface (expensive on scroll).
+- Low-alpha white/black speckle PNGs don't dither very dark/light backgrounds (8-bit alpha).

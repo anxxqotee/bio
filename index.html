@@ -336,40 +336,8 @@
       z-index: -1;
       transform: translateZ(0);
       contain: layout paint;
-      /* Ізольована група з власним фоном: зерно нижче змішується (overlay) лише зі світінням і кольором фону,
-         а не з усім вмістом сторінки — тому ціна змішування мала й не залежить від гортання */
-      isolation: isolate;
-      background-color: var(--bg);
       opacity: 1;
-      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-
-    /* Зерно для світлої й темної тем: блакитний шум у режимі overlay всередині групи світіння.
-       Сила overlay залежить від яскравості фону (на дуже темному й дуже світлому прозорі крапки втрачаються),
-       тому це єдиний спосіб дати симетричне (±) зерно, що не залежить від фону. */
-    .bg-grain {
-      --nt: 128px;
-      position: absolute;
-      top: calc(-1 * var(--nt));
-      left: calc(-1 * var(--nt));
-      width: calc(100% + 2 * var(--nt));
-      height: calc(100% + 2 * var(--nt));
-      background: url('img/grain.png') 0 0 / 128px 128px repeat;
-      image-rendering: pixelated;
-      mix-blend-mode: overlay;
-      opacity: 0.2;          /* темна: відхилення зерна ≈ 1 рівень, сходинки 72% → 8% */
-      will-change: transform;
-    }
-
-    /* Світла: фон майже білий, де overlay слабший, тому сила більша (на чистому білому зерна немає взагалі —
-       воно з'являється лише там, де світіння підфарбовує фон, тобто де й бувають сходинки) */
-    [data-theme="light"] .bg-grain,
-    :root:not([data-theme]) .bg-grain {
-      opacity: 0.35;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme]) .bg-grain { opacity: 0.2; }
+      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
     [data-theme="aqua"] .bg-glow {
@@ -382,31 +350,6 @@
 
     /* Дрібне зерно поверх розмитих градієнтів: розбиває "сходинки" через обмежену кількість відтінків
        (дизерінг). Режим overlay — зерно не міняє загальну яскравість і колір фону. */
-    .bg-noise {
-      position: fixed;
-      /* Полотно більше за екран на один тайл з кожного боку: коли воно «стрибає» (плівкове зерно),
-         краї не з'являються. --nt — розмір тайла в CSS-пікселях (виставляє скрипт; 128 фізичних пікселів) */
-      --nt: 128px;
-      top: calc(-1 * var(--nt));
-      left: calc(-1 * var(--nt));
-      width: calc(100% + 2 * var(--nt));
-      height: calc(100vh + 2 * var(--nt));
-      height: calc(100lvh + 2 * var(--nt));
-      pointer-events: none;
-      z-index: -1;
-      will-change: transform;
-      display: none;
-      /* Зерно — готова картинка з прозорістю (білі й чорні крапки), звичайне накладання без mix-blend-mode:
-         режим overlay змушував відеокарту щокадру читати все, що під шаром */
-      background: url('img/noise-aqua.png') 0 0 / 128px 128px repeat;
-      image-rendering: pixelated;   /* без згладжування: зерно рівно 1:1 до пікселів екрана */
-    }
-
-    /* Для Aqua (середній за яскравістю фон) прозорі білі й чорні крапки працюють нормально */
-    [data-theme="aqua"] .bg-noise {
-      display: block;
-    }
-
     .bg-glow i {
       position: absolute;
       width: 70vmax;
@@ -421,21 +364,21 @@
       left: -10%;
       top: -4%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, var(--glow-a)), transparent);
-      animation: glowDriftA 34s steps(204) infinite alternate, glowPulse 13s steps(39) -4s infinite;   /* крокові: 6 кадрів/с (steps = тривалість × 6) */
+      animation: glowDriftA 34s ease-in-out infinite alternate, glowPulse 13s ease-in-out -4s infinite;
     }
 
     .bg-glow i:nth-child(2) {
       left: 110%;
       top: 48%;
       background: radial-gradient(closest-side, rgba(33, 99, 131, var(--glow-b)), transparent);
-      animation: glowDriftB 42s steps(252) infinite alternate, glowPulse 17s steps(51) -11s infinite;
+      animation: glowDriftB 42s ease-in-out infinite alternate, glowPulse 17s ease-in-out -11s infinite;
     }
 
     .bg-glow i:nth-child(3) {
       left: -8%;
       top: 104%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, var(--glow-c)), transparent);
-      animation: glowDriftC 38s steps(228) infinite alternate, glowPulse 21s steps(63) -1s infinite;
+      animation: glowDriftC 38s ease-in-out infinite alternate, glowPulse 21s ease-in-out -1s infinite;
     }
 
     @keyframes glowPulse {
@@ -2829,8 +2772,7 @@
   <canvas id="rayCanvas"></canvas>
 
   <!-- Фонове світіння: три точки, прибиті до екрана -->
-  <div class="bg-glow" aria-hidden="true"><i></i><i></i><i></i><span class="bg-grain"></span></div>
-  <div class="bg-noise" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <div class="container" id="mainContainer">
     <!-- Кнопка зміни теми (Light -> Dark -> Aqua) -->
@@ -2951,7 +2893,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.8",
+      footer: "Артем Гай · 2026 · v4.9",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3201,55 +3143,6 @@
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', apply);
       onScroll();
-    })();
-
-    // ---------- Плівкове зерно ----------
-    // Текстура — блакитний шум (void-and-cluster), безшовний тайл 128×128 фізичних пікселів.
-    // Щоб око не "читало" статичний візерунок, полотно кожні 100 мс стрибає на нове зміщення в межах одного тайла
-    // (10 кадрів/с, як у плівки). Рух — лише transform (без перемальовування), зміщення кратні фізичному
-    // пікселю, тому зерно не розмивається.
-    (function filmGrain() {
-      const layers = Array.from(document.querySelectorAll('.bg-grain, .bg-noise'));
-      if (!layers.length) return;
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-      let anims = [];
-      const setup = () => {
-        const dpr = window.devicePixelRatio || 1;
-        const tile = 128 / dpr;                       // тайл = рівно 128 фізичних пікселів
-        anims.forEach((a) => a.cancel());
-        anims = [];
-        layers.forEach((noise) => {
-          noise.style.setProperty('--nt', tile + 'px');
-          noise.style.backgroundSize = tile + 'px';
-        });
-        if (reduce.matches) return;                   // без руху — статичне зерно
-        layers.forEach((noise, li) => {
-        if (!noise.animate) return;
-        const N = 10;                                 // кадрів у циклі (1 с) = 10 кадрів/с
-        const frames = [];
-        let px = 0, py = 0;
-        for (let i = 0; i < N; i++) {
-          // нове зміщення помітно відрізняється від попереднього
-          let nx, ny;
-          do { nx = Math.floor(Math.random() * 128); ny = Math.floor(Math.random() * 128); }
-          while (i && Math.abs(nx - px) + Math.abs(ny - py) < 40);
-          px = nx; py = ny;
-          frames.push({ transform: `translate3d(${(-px / dpr).toFixed(4)}px, ${(-py / dpr).toFixed(4)}px, 0)`, easing: 'steps(1, end)' });
-        }
-        frames.push({ transform: frames[0].transform });   // замикаємо цикл
-        const anim = noise.animate(frames, { duration: 1000, iterations: Infinity });
-        if (document.documentElement.classList.contains('egg-open')) anim.pause();
-        anims.push(anim);
-        });
-      };
-      setup();
-      window.addEventListener('resize', setup);
-      if (reduce.addEventListener) reduce.addEventListener('change', setup);
-      // Поки відкрита пасхалка — зерно стоїть (економимо відеокарту для фізики)
-      new MutationObserver(() => {
-        const paused = document.documentElement.classList.contains('egg-open');
-        anims.forEach((a) => { if (paused) a.pause(); else a.play(); });
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     })();
 
     // ---------- Плавне прокручування коліщатком миші (ПК) ----------
