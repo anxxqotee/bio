@@ -329,6 +329,22 @@
       contain: layout paint;
     }
 
+    /* Дрібне зерно поверх розмитих градієнтів: розбиває "сходинки" через обмежену кількість відтінків
+       (дизерінг). Режим overlay — зерно не міняє загальну яскравість і колір фону. */
+    .bg-noise {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100vh;
+      height: 100lvh;
+      pointer-events: none;
+      z-index: -1;
+      background: url('img/noise.png') 0 0 / 128px 128px repeat;
+      mix-blend-mode: overlay;
+      opacity: 0.6;
+    }
+
     .bg-glow i {
       position: absolute;
       width: 80vmax;
@@ -354,7 +370,7 @@
 
     .bg-glow i:nth-child(3) {
       left: 34%;
-      top: 92%;
+      top: 100%;
       background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-c) * var(--glow-on))), transparent);
       animation: glowDriftC 38s ease-in-out infinite alternate, glowPulse 21s ease-in-out -1s infinite;
     }
@@ -2641,6 +2657,7 @@
 
   <!-- Фонове світіння: три точки, прибиті до екрана -->
   <div class="bg-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="bg-noise" aria-hidden="true"></div>
 
   <div class="container" id="mainContainer">
     <!-- Кнопка зміни теми (Light -> Dark -> Aqua) -->
@@ -2766,7 +2783,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.5.3",
+      footer: "Артем Гай · 2026 · v4.6",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -2984,6 +3001,41 @@
       new MutationObserver(parallax).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       parallax();
     }
+
+    // ---------- Паралакс фонового світіння ----------
+    // Кожна з трьох точок має свою глибину: при гортанні вона їде вгору повільніше за сторінку
+    // (швидкість k від швидкості прокрутки) і плавно впирається в свій ліміт, тож залишається в кадрі.
+    (function glowParallax() {
+      const glow = document.querySelector('.bg-glow');
+      if (!glow) return;
+      const noise = document.querySelector('.bg-noise');
+      // Зерно рівно 1:1 до пікселів екрана (інакше на щільних екранах воно розмивається)
+      if (noise) noise.style.backgroundSize = (128 / (window.devicePixelRatio || 1)) + 'px';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const blobs = Array.from(glow.children);
+      const cfg = [{ k: 0.25, cap: 0.25 }, { k: 0.45, cap: 0.4 }, { k: 0.7, cap: 0.55 }];
+      let target = 0, cur = 0, raf = null;
+      const apply = () => {
+        const H = window.innerHeight;
+        blobs.forEach((b, i) => {
+          const c = cfg[i].cap * H;
+          b.style.translate = `0 ${(-c * Math.tanh((cur * cfg[i].k) / c)).toFixed(1)}px`;
+        });
+      };
+      const tick = () => {
+        cur += (target - cur) * 0.14;   // легке запізнення — світіння "пливе" за сторінкою
+        if (Math.abs(target - cur) < 0.3) cur = target;
+        apply();
+        raf = cur === target ? null : requestAnimationFrame(tick);
+      };
+      const onScroll = () => {
+        target = window.scrollY || window.pageYOffset || 0;
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', apply);
+      onScroll();
+    })();
 
     // ---------- Плавне прокручування коліщатком миші (ПК) ----------
     // Сторінка доїжджає з інерцією, а не стрибає рядками. Тачпади й телефони не чіпаємо — там і так плавно.
