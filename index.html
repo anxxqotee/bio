@@ -302,19 +302,8 @@
     /* Фонове світіння з кольорів логотипа (світла й темна теми): лише ТРИ м'які точки,
        прибиті до вікна (при гортанні стоять). Кожна "дихає" у своєму темпі: то світиться,
        то ледь помітна, тому вони рідко яскраві одночасно. Анімація — transform і opacity (безкоштовно для відеокарти). */
-    @property --glow-on { syntax: '<number>'; inherits: true; initial-value: 1; }
-
-    :root {
-      --glow-on: 1;
-      transition: --glow-on 0.7s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-
-    :root[data-theme="aqua"] {
-      --glow-on: 0;
-    }
-
-    /* Звичайний елемент зі position: fixed — поводиться так само, як кнопки, що стоять на місці при гортанні
-       (псевдоелементи кореня на деяких телефонах їхали разом зі сторінкою) */
+    /* Світіння гаснe через звичайну opacity контейнера (зміна кастомної змінної змушувала б
+       перераховувати стилі всієї сторінки). Після згасання в Aqua воно взагалі вимикається (клас glow-off). */
     .bg-glow {
       position: fixed;
       top: 0;
@@ -327,6 +316,16 @@
       z-index: -1;
       transform: translateZ(0);
       contain: layout paint;
+      opacity: 1;
+      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    [data-theme="aqua"] .bg-glow {
+      opacity: 0;
+    }
+
+    html.glow-off .bg-glow {
+      display: none;
     }
 
     /* Дрібне зерно поверх розмитих градієнтів: розбиває "сходинки" через обмежену кількість відтінків
@@ -340,16 +339,16 @@
       height: 100lvh;
       pointer-events: none;
       z-index: -1;
+      /* Зерно — готова картинка з прозорістю (білі й чорні крапки), звичайне накладання без mix-blend-mode:
+         режим overlay змушував відеокарту щокадру читати все, що під шаром */
       background: url('img/noise.png') 0 0 / 128px 128px repeat;
-      mix-blend-mode: overlay;
-      opacity: 0.4;
     }
 
     .bg-glow i {
       position: absolute;
-      width: 80vmax;
-      height: 80vmax;
-      margin: -40vmax 0 0 -40vmax;
+      width: 70vmax;
+      height: 70vmax;
+      margin: -35vmax 0 0 -35vmax;
       border-radius: 50%;
       will-change: transform, opacity;
     }
@@ -358,21 +357,21 @@
     .bg-glow i:nth-child(1) {
       left: -10%;
       top: -4%;
-      background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-a) * var(--glow-on))), transparent);
+      background: radial-gradient(closest-side, rgba(113, 191, 188, var(--glow-a)), transparent);
       animation: glowDriftA 34s ease-in-out infinite alternate, glowPulse 13s ease-in-out -4s infinite;
     }
 
     .bg-glow i:nth-child(2) {
       left: 110%;
       top: 48%;
-      background: radial-gradient(closest-side, rgba(33, 99, 131, calc(var(--glow-b) * var(--glow-on))), transparent);
+      background: radial-gradient(closest-side, rgba(33, 99, 131, var(--glow-b)), transparent);
       animation: glowDriftB 42s ease-in-out infinite alternate, glowPulse 17s ease-in-out -11s infinite;
     }
 
     .bg-glow i:nth-child(3) {
       left: -8%;
       top: 104%;
-      background: radial-gradient(closest-side, rgba(113, 191, 188, calc(var(--glow-c) * var(--glow-on))), transparent);
+      background: radial-gradient(closest-side, rgba(113, 191, 188, var(--glow-c)), transparent);
       animation: glowDriftC 38s ease-in-out infinite alternate, glowPulse 21s ease-in-out -1s infinite;
     }
 
@@ -599,11 +598,17 @@
       outline-color: transparent !important;
     }
 
-    [data-theme="aqua"] .link-card,
+    [data-theme="aqua"] .link-card {
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Дрібні елементи — без розмиття (воно дороге), лише трохи щільніше скло */
     [data-theme="aqua"] .theme-toggle,
     [data-theme="aqua"] .username-badge {
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: rgba(255, 255, 255, 0.17) !important;
     }
 
     [data-theme="aqua"] .nested-btn-badge,
@@ -2852,7 +2857,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.7.1",
+      footer: "Артем Гай · 2026 · v4.7.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3098,6 +3103,7 @@
         raf = cur === target ? null : requestAnimationFrame(tick);
       };
       const onScroll = () => {
+        if (document.documentElement.classList.contains('glow-off')) return;   // в Aqua світіння вимкнене — нічого не рахуємо
         target = window.scrollY || window.pageYOffset || 0;
         if (!raf) raf = requestAnimationFrame(tick);
       };
@@ -3610,6 +3616,17 @@
       const activeTheme = manual || getSystemTheme();
 
       htmlEl.setAttribute('data-theme', activeTheme);
+
+      // В Aqua світіння не потрібне: після згасання вимикаємо його шари зовсім (економія відеокарти)
+      clearTimeout(window.__glowOffTimer);
+      if (activeTheme === 'aqua') {
+        if (!window.__glowSynced) htmlEl.classList.add('glow-off');
+        else window.__glowOffTimer = setTimeout(() => htmlEl.classList.add('glow-off'), 800);
+      } else {
+        htmlEl.classList.remove('glow-off');
+      }
+      window.__glowSynced = true;
+
       
       if (themeIcon) {
         if (activeTheme === 'dark') {
@@ -5902,7 +5919,11 @@
       });
       window.addEventListener('blur', () => { mouse.active = false; mouse.clicking = false; mouse.grabbing = false; });
 
+      let cursorDirty = true;   // чи є що стирати з полотна
       function renderFrame() {
+        // Миші немає на сторінці й полотно вже чисте — нічого не малюємо й не очищуємо (раніше це робилось щокадру)
+        if (!mouse.active && !cursorDirty) { requestAnimationFrame(renderFrame); return; }
+        cursorDirty = mouse.active;
         ctx.clearRect(0, 0, cssWidth, cssHeight);
 
         if (mouse.active) {
