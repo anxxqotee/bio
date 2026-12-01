@@ -246,8 +246,10 @@
   if (reduce.addEventListener) reduce.addEventListener('change', () => { kick(); requestDraw(); });
   if (window.ResizeObserver) new ResizeObserver(resize).observe(holder);
   new MutationObserver((muts) => {
-    for (const m of muts) if (m.attributeName === 'data-theme') applyTheme();
     ensure();
+    for (const m of muts) if (m.attributeName === 'data-theme') applyTheme();
+    // Негайно малюємо кадр: інакше після Aqua (полотно щойно показали) на один кадр видно чорний буфер або старий колір
+    if (canvas && wanted()) { try { draw(performance.now()); } catch (e) {} }
   }).observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
 
   ensure();
