@@ -361,7 +361,24 @@
       z-index: -1;
       /* Зерно — готова картинка з прозорістю (білі й чорні крапки), звичайне накладання без mix-blend-mode:
          режим overlay змушував відеокарту щокадру читати все, що під шаром */
-      background: url('img/noise.png') 0 0 / 128px 128px repeat;
+      background: url('img/noise-light.png') 0 0 / 128px 128px repeat;
+      image-rendering: pixelated;   /* без згладжування: зерно рівно 1:1 до пікселів екрана */
+    }
+
+    /* Зерно підібране під яскравість фону кожної теми: на темному фоні чорні крапки майже нічого не віднімають,
+       тому там вони сильніші, а білі слабші — щоб відхилення було симетричним (±) і справді ламало сходинки */
+    [data-theme="dark"] .bg-noise {
+      background-image: url('img/noise-dark.png');
+    }
+
+    [data-theme="aqua"] .bg-noise {
+      background-image: url('img/noise-aqua.png');
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) .bg-noise {
+        background-image: url('img/noise-dark.png');
+      }
     }
 
     .bg-glow i {
@@ -2908,7 +2925,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.7.4",
+      footer: "Артем Гай · 2026 · v4.7.5",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
