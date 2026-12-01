@@ -14,9 +14,10 @@ must use `background-origin: border-box; background-repeat: no-repeat;` (or `...
 `background` shorthand) — otherwise the gradient repeats inside the border and shows a light/dark stripe at the edges.
 Check every new gradient on a bordered element with a zoomed screenshot (deviceScaleFactor 4).
 
-## Background glow: no grain (decided with the owner)
-We tried dithering the glow gradients with noise (static alpha PNG, then animated blue noise with `mix-blend-mode: overlay`).
-The owner disliked the result (stepped/"slideshow" look) and chose to **remove the grain entirely** and keep the plain, smooth glow.
-Do not re-add a noise/grain layer or `steps()` animations on the glow unless asked. Notes if ever revisited:
-- A blend-mode layer at root level forces the whole page into a render surface (expensive on scroll).
-- Low-alpha white/black speckle PNGs don't dither very dark/light backgrounds (8-bit alpha).
+## Background glow: WebGL + shader dithering (v4.10)
+The glow is drawn by `js/glow-gl.js` (WebGL2 canvas inside `.bg-glow`, adds `html.gl-on`, which hides the CSS blobs).
+CSS blobs stay as the fallback (no WebGL2, context loss, slow device via the adaptive guard, `?nogl`). `?forcegl` disables the guard/caveat check.
+Dithering lives **inside the shader** (interleaved gradient noise, TPDF, new pattern each frame) — this is what removed the banding.
+Idle draws are throttled to ~30 fps; scroll/theme tween run at full rate.
+Still do NOT add noise/grain overlay layers (PNG speckles, `mix-blend-mode`) or `steps()` animations on the glow — the owner rejected them (stepped/"slideshow" look, blend-mode at root is expensive).
+`glow-test.html` is a hidden CSS-vs-WebGL comparison page.
