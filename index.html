@@ -114,10 +114,10 @@
       --accent-text: #216383;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
       --sh-angle: 180deg;
-      --sh0: rgba(255, 255, 255, 0.55);
-      --sh1: rgba(255, 255, 255, 0.25);
+      --sh0: rgba(255, 255, 255, 0.30);
+      --sh1: rgba(255, 255, 255, 0.12);
       --sh2: rgba(255, 255, 255, 0);
-      --sh3: rgba(0, 0, 0, 0.035);
+      --sh3: rgba(0, 0, 0, 0.025);
       --surface-solid: #f2f2f2;
       --glow-a: 0.55;
       --glow-b: 0.32;
@@ -148,10 +148,10 @@
         --accent-text: #71bfbc;
         --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
         --sh-angle: 180deg;
-        --sh0: rgba(255, 255, 255, 0.075);
-        --sh1: rgba(255, 255, 255, 0.034);
+        --sh0: rgba(255, 255, 255, 0.05);
+        --sh1: rgba(255, 255, 255, 0.022);
         --sh2: rgba(255, 255, 255, 0);
-        --sh3: rgba(0, 0, 0, 0.14);
+        --sh3: rgba(0, 0, 0, 0.09);
         --surface-solid: #272727;
         --glow-a: 0.5;
         --glow-b: 0.62;
@@ -182,10 +182,10 @@
       --accent-text: #71bfbc;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
       --sh-angle: 180deg;
-      --sh0: rgba(255, 255, 255, 0.075);
-      --sh1: rgba(255, 255, 255, 0.034);
+      --sh0: rgba(255, 255, 255, 0.05);
+      --sh1: rgba(255, 255, 255, 0.022);
       --sh2: rgba(255, 255, 255, 0);
-      --sh3: rgba(0, 0, 0, 0.14);
+      --sh3: rgba(0, 0, 0, 0.09);
       --surface-solid: #272727;
       --glow-a: 0.5;
       --glow-b: 0.62;
@@ -215,10 +215,10 @@
       --accent-text: #216383;
       --chip-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.035));
       --sh-angle: 180deg;
-      --sh0: rgba(255, 255, 255, 0.55);
-      --sh1: rgba(255, 255, 255, 0.25);
+      --sh0: rgba(255, 255, 255, 0.30);
+      --sh1: rgba(255, 255, 255, 0.12);
       --sh2: rgba(255, 255, 255, 0);
-      --sh3: rgba(0, 0, 0, 0.035);
+      --sh3: rgba(0, 0, 0, 0.025);
       --surface-solid: #f2f2f2;
       --glow-a: 0.55;
       --glow-b: 0.32;
@@ -445,11 +445,12 @@
         --sh3 0.6s var(--ease-soft);
     }
 
-    .link-card,
-    .username-badge,
-    .theme-toggle,
-    .nested-btn:not([class*="is-highlight"]),
-    .link-icon-box {
+    /* Специфічність підвищена через :root — нижче в стилях є скорочені записи `background: …`, які скидають background-image */
+    :root .link-card,
+    :root .username-badge,
+    :root .theme-toggle,
+    :root .nested-btn:not([class*="is-highlight"]),
+    :root .link-icon-box {
       background-image: linear-gradient(var(--sh-angle), var(--sh0) 0%, var(--sh1) 30%, var(--sh2) 58%, var(--sh3) 100%);
       background-origin: border-box;
       background-repeat: no-repeat;
@@ -623,10 +624,10 @@
       --shadow-dark: rgba(6, 28, 46, 0.22);
       --glass-sheen: linear-gradient(160deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.10) 32%, rgba(255, 255, 255, 0.04) 62%, rgba(255, 255, 255, 0.14) 100%);
       --sh-angle: 160deg;
-      --sh0: rgba(255, 255, 255, 0.30);
-      --sh1: rgba(255, 255, 255, 0.10);
-      --sh2: rgba(255, 255, 255, 0.04);
-      --sh3: rgba(255, 255, 255, 0.14);
+      --sh0: rgba(255, 255, 255, 0.20);
+      --sh1: rgba(255, 255, 255, 0.07);
+      --sh2: rgba(255, 255, 255, 0.025);
+      --sh3: rgba(255, 255, 255, 0.09);
       --glass-rim: linear-gradient(155deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.18) 28%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.22) 80%, rgba(255, 255, 255, 0.55) 100%);
     }
 
@@ -2907,7 +2908,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.7.3",
+      footer: "Артем Гай · 2026 · v4.7.4",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
