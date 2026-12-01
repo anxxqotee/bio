@@ -337,7 +337,7 @@
       transform: translateZ(0);
       contain: layout paint;
       opacity: 1;
-      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);   /* рівна S-крива: без різкого старту */
     }
 
     [data-theme="aqua"] .bg-glow {
@@ -674,6 +674,7 @@
 
     /* Іконка — того ж кольору, що й скло картки (форму дають лише тіні) */
     [data-theme="aqua"] .link-icon-box {
+      --icon-glow: #d6f7f3;
       background-color: transparent !important;
     }
 
@@ -745,12 +746,22 @@
       background-size: cover;
       background-repeat: no-repeat;
       opacity: 0;
-      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
       will-change: transform;
     }
 
     [data-theme="aqua"] .aqua-bg-image.is-loaded {
       opacity: 0.35;
+    }
+
+    /* Вихід з Aqua з WebGL-світінням: непрозоре світіння саме проявляється поверх фото (перехресне розчинення),
+       тому фото зникає вже під ним, коли воно повністю з'явилось. Інакше два згасання накладаються і фото "вмикається" різко */
+    html.gl-on .aqua-bg-image {
+      transition: opacity 0s linear 0.95s;
+    }
+
+    html.gl-on[data-theme="aqua"] .aqua-bg-image.is-loaded {
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     /* Прибираємо підкладку навколо логотипу в темі Aqua */
@@ -793,6 +804,7 @@
 
     @property --ib-in { syntax: '<number>'; inherits: false; initial-value: 1; }
     @property --ib-out { syntax: '<number>'; inherits: false; initial-value: 0; }
+    @property --ib-glow { syntax: '<number>'; inherits: false; initial-value: 0; }
 
     * {
       box-sizing: border-box;
@@ -1324,7 +1336,11 @@
         inset calc(2px * var(--ib-in)) calc(2px * var(--ib-in)) calc(4px * var(--ib-in)) var(--shadow-dark),
         inset calc(-2px * var(--ib-in)) calc(-2px * var(--ib-in)) calc(4px * var(--ib-in)) var(--shadow-light),
         calc(3px * var(--ib-out)) calc(4px * var(--ib-out)) calc(9px * var(--ib-out)) var(--shadow-dark),
-        calc(-3px * var(--ib-out)) calc(-3px * var(--ib-out)) calc(8px * var(--ib-out)) var(--shadow-light);
+        calc(-3px * var(--ib-out)) calc(-3px * var(--ib-out)) calc(8px * var(--ib-out)) var(--shadow-light),
+        /* Світіння навколо кружка: при наведенні, під час гортання (телефон) і в розкритій картці */
+        0 0 calc(12px * var(--ib-glow)) calc(1px * var(--ib-glow)) color-mix(in srgb, var(--icon-glow, #71bfbc) calc(55% * var(--ib-glow)), transparent),
+        0 0 calc(26px * var(--ib-glow)) 0 color-mix(in srgb, var(--icon-glow, #71bfbc) calc(25% * var(--ib-glow)), transparent);
+      --ib-glow: 0;
       /* Без збільшення: випуклість дають лише тіні */
       transform: translate3d(0, 0, 0);
 
@@ -1332,6 +1348,7 @@
       transition:
         --ib-out 0.12s cubic-bezier(0.55, 0, 1, 0.45),
         --ib-in 0.14s cubic-bezier(0, 0.55, 0.45, 1) 0.12s,
+        --ib-glow 0.55s var(--ease-soft),
         background-color 0.6s var(--ease-soft);
       will-change: transform, box-shadow;
     }
@@ -1409,10 +1426,12 @@
     .link-card.is-elevated .link-icon-box {
       --ib-in: 0;
       --ib-out: 1;
+      --ib-glow: 1;
       /* Виринання: спершу зникає ямка, потім з'являється випуклість */
       transition:
         --ib-in 0.12s cubic-bezier(0.55, 0, 1, 0.45),
         --ib-out 0.14s cubic-bezier(0, 0.55, 0.45, 1) 0.12s,
+        --ib-glow 0.55s var(--ease-soft),
         background-color 0.6s var(--ease-soft);
     }
 
@@ -1443,9 +1462,11 @@
       .link-card:not(.is-open):hover .link-icon-box {
         --ib-in: 0;
         --ib-out: 1;
+        --ib-glow: 1;
         transition:
           --ib-in 0.12s cubic-bezier(0.55, 0, 1, 0.45),
           --ib-out 0.14s cubic-bezier(0, 0.55, 0.45, 1) 0.12s,
+          --ib-glow 0.55s var(--ease-soft),
           background-color 0.6s var(--ease-soft);
       }
       .link-card:not(.is-open):hover .link-arrow {
@@ -1463,6 +1484,10 @@
       transform: translateY(-1px);
     }
 
+
+    .link-card.is-open .link-icon-box {
+      --ib-glow: 1;
+    }
 
     .link-card.is-open .link-arrow {
       transform: rotate(180deg) !important;
@@ -2925,7 +2950,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.11.1",
+      footer: "Артем Гай · 2026 · v4.12",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3686,7 +3711,7 @@
       if (activeTheme === 'aqua') {
         htmlEl.setAttribute('data-theme', activeTheme);
         if (!window.__glowSynced) htmlEl.classList.add('glow-off');
-        else window.__glowOffTimer = setTimeout(() => htmlEl.classList.add('glow-off'), 800);
+        else window.__glowOffTimer = setTimeout(() => htmlEl.classList.add('glow-off'), 1000);
       } else {
         // Спершу повертаємо шар (display:none → block) з прозорістю 0 і фіксуємо стиль, і лише потім міняємо тему:
         // інакше з display:none перехід opacity не стартує і світіння з'являється різко
