@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Тест: WebGL-світіння з дизерінгом</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --text: #f1f1f1;
+    --sub: #aaaaaa;
+    --card: rgba(255, 255, 255, 0.10);
+    --sheen: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0) 58%, rgba(0,0,0,.09));
+    --panel: rgba(20, 20, 20, 0.86);
+    --panel-text: #f1f1f1;
+    --glow-a: 0.5; --glow-b: 0.62; --glow-c: 0.30;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --text: #0f0f0f;
+    --sub: #606060;
+    --card: rgba(0, 0, 0, 0.05);
+    --sheen: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,0) 58%, rgba(0,0,0,.025));
+    --panel: rgba(255, 255, 255, 0.9);
+    --panel-text: #0f0f0f;
+    --glow-a: 0.55; --glow-b: 0.32; --glow-c: 0.18;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Фон — лише на html: інакше фон body малювався б поверх сцени з z-index: -1 */
+  html { background: var(--bg); }
+  html, body { color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 260vh; padding: 0 16px 120px; }
+
+  /* ---------- сцена: два варіанти світіння під контентом ---------- */
+  #stage { position: fixed; inset: 0; z-index: -1; background: var(--bg); overflow: hidden; }
+  #stage.boost-dark { filter: brightness(8); }
+  #stage.boost-light { filter: invert(1) brightness(8); }
+  .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #glLayer { display: block; }
+  body.mode-css #glLayer, body.mode-gl #cssLayer { display: none; }
+  body.mode-split #cssLayer { clip-path: inset(0 50% 0 0); }
+  body.mode-split #glLayer { clip-path: inset(0 0 0 50%); }
+  #divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: rgba(127,127,127,.7); display: none; }
+  body.mode-split #divider { display: block; }
+  .tag { position: absolute; top: 10px; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--panel); color: var(--panel-text); border: 1px solid rgba(127,127,127,.45); display: none; }
+  #tagCss { left: 10px; } #tagGl { right: 10px; }
+  body.mode-split .tag { display: block; }
+
+  /* CSS-світіння — точно те, що було на сайті (3 радіальні градієнти, дрейф і дихання) */
+  #cssLayer i { position: absolute; width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax; border-radius: 50%; will-change: transform, opacity; }
+  #cssLayer i:nth-child(1) { left: -10%; top: -4%; background: radial-gradient(closest-side, rgba(113,191,188,var(--glow-a)), transparent); animation: dA 34s ease-in-out infinite alternate, pulse 13s ease-in-out -4s infinite; }
+  #cssLayer i:nth-child(2) { left: 110%; top: 48%; background: radial-gradient(closest-side, rgba(33,99,131,var(--glow-b)), transparent); animation: dB 42s ease-in-out infinite alternate, pulse 17s ease-in-out -11s infinite; }
+  #cssLayer i:nth-child(3) { left: -8%; top: 104%; background: radial-gradient(closest-side, rgba(113,191,188,var(--glow-c)), transparent); animation: dC 38s ease-in-out infinite alternate, pulse 21s ease-in-out -1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: .12; } 50% { opacity: 1; } }
+  @keyframes dA { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(5vw,4vh,0) scale(1.12); } }
+  @keyframes dB { from { transform: translate3d(0,0,0) scale(1.06); } to { transform: translate3d(-5vw,-3vh,0) scale(1); } }
+  @keyframes dC { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(4vw,-5vh,0) scale(1.1); } }
+
+  /* ---------- вміст ---------- */
+  main { max-width: 560px; margin: 0 auto; padding-top: 28px; }
+  h1 { font-size: 22px; margin-bottom: 6px; }
+  p.lead { color: var(--sub); margin-bottom: 18px; }
+  .card { background: var(--card); background-image: var(--sheen); background-origin: border-box; background-repeat: no-repeat; border-radius: 28px; padding: 16px 20px; margin-bottom: 14px; }
+  .card b { display: block; }
+  .card span { color: var(--sub); font-size: 13px; }
+  h2 { font-size: 16px; margin: 26px 0 6px; }
+  ul { padding-left: 20px; color: var(--sub); }
+  li { margin: 4px 0; }
+
+  /* ---------- панель керування ---------- */
+  #panel { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 20px)); max-height: 78vh; overflow: auto;
+           background: var(--panel); color: var(--panel-text); border: 1px solid rgba(127,127,127,.35); border-radius: 18px; padding: 10px 14px 12px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 10; font-size: 13px; }
+  #panel summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 4px 0; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 9px 0; flex-wrap: wrap; }
+  .row > label { min-width: 92px; color: var(--sub); }
+  .seg { display: inline-flex; border: 1px solid rgba(127,127,127,.45); border-radius: 99px; overflow: hidden; }
+  .seg button { all: unset; cursor: pointer; padding: 5px 11px; font-size: 13px; }
+  .seg button.on { background: #71bfbc; color: #06242a; font-weight: 700; }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: #71bfbc; }
+  .chk { display: flex; gap: 8px; align-items: center; }
+  #info { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(127,127,127,.3); font-size: 12px; color: var(--sub); line-height: 1.55; font-variant-numeric: tabular-nums; }
+  #info b { color: var(--panel-text); font-weight: 600; }
+  .warn { color: #ffb020; }
+  .dis { opacity: .45; pointer-events: none; }
+</style>
+</head>
+<body class="mode-split">
+
+<div id="stage">
+  <div id="cssLayer" class="layer"><i></i><i></i><i></i></div>
+  <canvas id="glLayer" class="layer"></canvas>
+  <div id="divider"></div>
+  <span class="tag" id="tagCss">CSS</span><span class="tag" id="tagGl">WebGL</span>
+</div>
+
+<main>
+  <h1>Тест: світіння у WebGL з дизерінгом</h1>
+  <p class="lead">Ліворуч — те, що було на сайті (звичайні CSS-градієнти, 8 біт). Праворуч — той самий малюнок, але порахований у шейдері з плаваючою комою; перед записом у 8-бітний кадр до кожного пікселя додається крихітний шум (дизерінг), тому сходинок немає. Гортай сторінку: плями рухаються з паралаксом, як на сайті.</p>
+
+  <div class="card"><b>Підтримати</b><span>monoБанка або картка</span></div>
+  <div class="card"><b>Telegram-канал</b><span>Новини, бекстейдж та анонси</span></div>
+  <div class="card"><b>YouTube</b><span>Основний та ігровий канали</span></div>
+
+  <h2>Що перевірити</h2>
+  <ul>
+    <li>Увімкни «Показати сходинки (×8)»: яскравість множиться на 8, тому кожен рівень 8-бітного кольору стає видимою смугою. Ліворуч (CSS) мають бути концентричні кільця, праворуч (WebGL з дизерінгом) — рівна текстура.</li>
+    <li>Постав дизерінг «Вимкнено»: праворуч теж з'являться сходинки — це доказ, що прибирає їх саме дизерінг.</li>
+    <li>«Статичний» і «Анімований»: у анімованому шум міняється ~10 разів на секунду (як плівкове зерно) — сходинки зникають ще краще, але може бути видно легке мерехтіння.</li>
+    <li>Якщо підтримується, спробуй «Display P3» і «float16» — вони дають браузеру більше біт на канал перед виведенням на екран.</li>
+    <li>Дивись на цифри внизу в панелі: частота екрана, FPS і скільки мілісекунд іде на кадр.</li>
+  </ul>
+  <h2>Як усе влаштовано</h2>
+  <ul>
+    <li>Один повноекранний полотно WebGL2, один трикутник, у фрагментному шейдері: фон + 3 радіальні плями (ті самі кольори й форма, що в CSS), дихання й дрейф рахуються за часом.</li>
+    <li>Дизерінг — «interleaved gradient noise» (Jimenez) двічі, з трикутним розподілом (TPDF) і амплітудою ±1 рівень яскравості.</li>
+    <li>Малюється на повній частоті екрана через requestAnimationFrame, швидкість не залежить від частоти (все від часу).</li>
+  </ul>
+</main>
+
+<details id="panel" open>
+  <summary>Налаштування тесту (натисни, щоб розгорнути/згорнути)</summary>
+  <div class="row"><label>Режим</label>
+    <div class="seg" id="segMode"><button data-v="css">CSS</button><button data-v="gl">WebGL</button><button data-v="split" class="on">Порівняти</button></div></div>
+  <div class="row"><label>Тема</label>
+    <div class="seg" id="segTheme"><button data-v="dark" class="on">Темна</button><button data-v="light">Світла</button></div></div>
+  <div class="row"><label>Дизерінг</label>
+    <div class="seg" id="segDither"><button data-v="off">Вимк.</button><button data-v="static">Статичний</button><button data-v="anim" class="on">Анімований</button></div></div>
+  <div class="row"><label>Сила (рівні)</label><input type="range" id="amt" min="0" max="3" step="0.1" value="1.2"><span id="amtV">1.2</span></div>
+  <div class="row" id="rowSpace"><label>Колір. простір</label>
+    <div class="seg" id="segSpace"><button data-v="srgb" class="on">sRGB</button><button data-v="p3">Display P3</button></div></div>
+  <div class="row" id="rowFmt"><label>Буфер</label>
+    <div class="seg" id="segFmt"><button data-v="rgba8" class="on">8 біт</button><button data-v="rgba16f">float16</button></div></div>
+  <label class="chk"><input type="checkbox" id="boost"> Показати сходинки (яскравість ×8)</label>
+  <div id="info">…</div>
+</details>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const body = document.body, stage = $('#stage'), canvas = $('#glLayer'), info = $('#info');
+  const state = { mode: 'split', theme: 'dark', dither: 'anim', amount: 1.2, space: 'srgb', fmt: 'rgba8', boost: false };
+
+  // ---------- WebGL2 ----------
+  // alpha: true потрібен, щоб працював drawingBufferStorage (float16-буфер); пікселі все одно виводимо з alpha = 1
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: false });
+  let prog = null, U = {};
+  const caps = { webgl2: !!gl, p3: false, f16: false, renderer: '—' };
+
+  const VS = `#version 300 es
+  void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+  const FS = `#version 300 es
+  precision highp float;
+  uniform vec2 uRes;          // розмір буфера в фізичних пікселях
+  uniform float uDpr;
+  uniform vec3 uBg;           // фон 0..1
+  uniform vec3 uCol[3];       // кольори плям
+  uniform vec2 uCen[3];       // центри плям, CSS-пікселі (початок зліва вгорі)
+  uniform float uRad[3];      // радіуси, CSS-пікселі
+  uniform float uAmp[3];      // непрозорість у центрі (з урахуванням дихання)
+  uniform float uDither;      // амплітуда шуму в рівнях 0..255
+  uniform float uFrame;       // номер "кадру" шуму
+  uniform float uP3;
+  out vec4 o;
+
+  float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+  vec3 toLin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+  vec3 toSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+
+  void main() {
+    vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;      // CSS-пікселі, початок зліва вгорі
+    vec3 col = uBg;
+    for (int i = 0; i < 3; i++) {
+      float t = clamp(length(p - uCen[i]) / uRad[i], 0.0, 1.0);
+      float a = uAmp[i] * (1.0 - t);                                     // як radial-gradient(closest-side): лінійне спадання
+      col = col * (1.0 - a) + uCol[i] * a;
+    }
+    if (uP3 > 0.5) {                                                     // sRGB → Display P3, щоб вигляд лишився тим самим
+      mat3 M = mat3(0.8224621, 0.0331941, 0.0170827, 0.1775380, 0.9668058, 0.0723974, 0.0, 0.0, 0.9105199);
+      col = toSrgb(M * toLin(col));
+    }
+    // дизерінг: два незалежні шуми дають трикутний розподіл (TPDF), діапазон [-1, 1] рівня
+    vec2 q = gl_FragCoord.xy + uFrame * vec2(47.0, 17.0);
+    float n = ign(q) + ign(q * 1.0 + 71.0 + uFrame * vec2(11.0, 59.0)) - 1.0;
+    col += n * uDither / 255.0;
+    o = vec4(col, 1.0);
+  }`;
+
+  function compile() {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    ['uRes','uDpr','uBg','uCol','uCen','uRad','uAmp','uDither','uFrame','uP3'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  }
+
+  if (gl) {
+    try {
+      compile();
+      caps.p3 = 'drawingBufferColorSpace' in gl;
+      caps.f16 = typeof gl.drawingBufferStorage === 'function';
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      caps.renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    } catch (e) { caps.error = String(e.message || e); }
+  }
+  if (!gl || caps.error) { $('#segMode button[data-v="gl"]').classList.add('dis'); }
+  if (!caps.p3) $('#rowSpace').classList.add('dis');
+  if (!caps.f16) $('#rowFmt').classList.add('dis');
+
+  // ---------- розмір буфера ----------
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    W = Math.round(innerWidth * DPR); H = Math.round(innerHeight * DPR);
+    if (!gl) return;
+    canvas.width = W; canvas.height = H;
+    if (caps.f16) { try { gl.drawingBufferStorage(state.fmt === 'rgba16f' ? gl.RGBA16F : gl.RGBA8, W, H); } catch (e) { caps.f16Err = String(e.message || e); } }
+    if (caps.p3) { try { gl.drawingBufferColorSpace = state.space === 'p3' ? 'display-p3' : 'srgb'; } catch (e) {} }
+    gl.viewport(0, 0, W, H);
+  }
+  addEventListener('resize', resize);
+
+  // ---------- анімація: ті самі криві, що в CSS ----------
+  const BLOB = [
+    { col: [113,191,188], left: -0.10, top: -0.04, drift: { T: 34, dx: 0.05, dy: 0.04, s0: 1.00, s1: 1.12, ux: 'vw', uy: 'vh' }, pulse: { P: 13, d: -4 },  k: 0.25, cap: 0.25 },
+    { col: [33, 99, 131], left: 1.10,  top: 0.48,  drift: { T: 42, dx: -0.05, dy: -0.03, s0: 1.06, s1: 1.00 },                         pulse: { P: 17, d: -11 }, k: 0.45, cap: 0.40 },
+    { col: [113,191,188], left: -0.08, top: 1.04,  drift: { T: 38, dx: 0.04, dy: -0.05, s0: 1.00, s1: 1.10 },                          pulse: { P: 21, d: -1 },  k: 0.70, cap: 0.55 }
+  ];
+  const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x);            // ease-in-out
+  let scrollTarget = 0, scrollCur = 0;
+  addEventListener('scroll', () => { scrollTarget = scrollY || 0; }, { passive: true });
+
+  const cssBlobs = Array.from(document.querySelectorAll('#cssLayer i'));
+  function parallaxShift(i) {                                          // така ж формула, як на сайті
+    const c = BLOB[i].cap * innerHeight;
+    return -c * Math.tanh((scrollCur * BLOB[i].k) / c);
+  }
+  function updateCssParallax() { cssBlobs.forEach((el, i) => { el.style.translate = `0 ${parallaxShift(i).toFixed(1)}px`; }); }
+
+  // ---------- кадр ----------
+  const uCol = new Float32Array(9), uCen = new Float32Array(6), uRad = new Float32Array(3), uAmp = new Float32Array(3);
+  let lastT = performance.now(), frameN = 0, noiseFrame = 0, noiseClock = 0;
+  const dts = []; let gpuMs = 0;
+
+  function draw(t) {
+    const time = t / 1000;
+    const vmax = Math.max(innerWidth, innerHeight);
+    const amps = state.theme === 'dark' ? [0.5, 0.62, 0.30] : [0.55, 0.32, 0.18];
+    for (let i = 0; i < 3; i++) {
+      const b = BLOB[i];
+      // дрейф (alternate, ease-in-out) і дихання
+      const ph = (time % (2 * b.drift.T)) / b.drift.T, x = ph <= 1 ? ph : 2 - ph, e = ease(x);
+      const sc = b.drift.s0 + (b.drift.s1 - b.drift.s0) * e;
+      const cx = b.left * innerWidth + b.drift.dx * innerWidth * e;
+      const cy = b.top * innerHeight + b.drift.dy * innerHeight * e + parallaxShift(i);
+      const pul = 0.12 + 0.88 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (time + b.pulse.d) / b.pulse.P));
+      uCol.set([b.col[0] / 255, b.col[1] / 255, b.col[2] / 255], i * 3);
+      uCen[i * 2] = cx; uCen[i * 2 + 1] = cy;
+      uRad[i] = 0.35 * vmax * sc;
+      uAmp[i] = amps[i] * pul;
+    }
+    const bg = state.theme === 'dark' ? [15, 15, 15] : [255, 255, 255];
+    gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, DPR);
+    gl.uniform3f(U.uBg, bg[0] / 255, bg[1] / 255, bg[2] / 255);
+    gl.uniform3fv(U.uCol, uCol); gl.uniform2fv(U.uCen, uCen); gl.uniform1fv(U.uRad, uRad); gl.uniform1fv(U.uAmp, uAmp);
+    gl.uniform1f(U.uDither, state.dither === 'off' ? 0 : state.amount);
+    gl.uniform1f(U.uFrame, state.dither === 'anim' ? noiseFrame : 0);
+    gl.uniform1f(U.uP3, state.space === 'p3' && caps.p3 ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function frame(now) {
+    const dt = now - lastT; lastT = now; frameN++;
+    dts.push(dt); if (dts.length > 180) dts.shift();
+    scrollCur += (scrollTarget - scrollCur) * (1 - Math.exp(-dt / 1000 * 9));   // швидкість не залежить від частоти кадрів
+    updateCssParallax();
+    noiseClock += dt; if (noiseClock >= 100) { noiseClock = 0; noiseFrame = (noiseFrame + 1) % 1000; }   // 10 змін шуму на секунду
+    if (gl && prog && state.mode !== 'css') { const t0 = performance.now(); draw(now); gpuMs += (performance.now() - t0 - gpuMs) * 0.05; }
+    if (frameN % 20 === 0) report();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- інформація ----------
+  function median(a) { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] || 16.7; }
+  function report() {
+    const md = median(dts), hz = 1000 / md;
+    const gamut = matchMedia('(color-gamut: p3)').matches ? 'P3' : (matchMedia('(color-gamut: srgb)').matches ? 'sRGB' : '?');
+    const hdr = matchMedia('(dynamic-range: high)').matches ? 'так' : 'ні';
+    info.innerHTML =
+      `Частота кадрів: <b>${hz.toFixed(0)} Гц</b> (кадр ${md.toFixed(1)} мс) · найповільніший 5%: <b>${[...dts].sort((a, b) => a - b)[Math.floor(dts.length * 0.95)]?.toFixed(1) || '–'} мс</b><br>` +
+      `Екран: ${screen.width}×${screen.height}, DPR ${(window.devicePixelRatio || 1).toFixed(2)} (буфер ${W}×${H}) · гамма: <b>${gamut}</b> · HDR-екран: ${hdr}<br>` +
+      (gl ? `WebGL2: <b>так</b> · ${caps.renderer}<br>` : `<span class="warn">WebGL2 недоступний у цьому браузері — працює лише CSS-варіант.</span><br>`) +
+      (caps.error ? `<span class="warn">Помилка шейдера: ${caps.error}</span><br>` : '') +
+      (gl ? `Display P3: <b>${caps.p3 ? 'є' : 'немає'}</b> · float16-буфер: <b>${caps.f16 ? 'є' : 'немає'}</b>${caps.f16Err ? ' <span class="warn">(' + caps.f16Err + ')</span>' : ''}<br>` : '') +
+      (gl && state.mode !== 'css' ? `Час JS на кадр (WebGL): ${gpuMs.toFixed(2)} мс` : '');
+  }
+
+  // ---------- керування ----------
+  function seg(id, key, after) {
+    const el = $(id);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || b.classList.contains('dis')) return;
+      el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      state[key] = b.dataset.v; after && after();
+    });
+  }
+  const applyMode = () => { body.className = 'mode-' + state.mode; if (state.mode === 'gl' || state.mode === 'split') resize(); };
+  const applyTheme = () => { document.documentElement.dataset.theme = state.theme; applyBoost(); };
+  const applyBoost = () => { stage.classList.remove('boost-dark', 'boost-light'); if (state.boost) stage.classList.add(state.theme === 'dark' ? 'boost-dark' : 'boost-light'); };
+  seg('#segMode', 'mode', applyMode);
+  seg('#segTheme', 'theme', applyTheme);
+  seg('#segDither', 'dither');
+  seg('#segSpace', 'space', resize);
+  seg('#segFmt', 'fmt', resize);
+  $('#amt').addEventListener('input', (e) => { state.amount = +e.target.value; $('#amtV').textContent = state.amount.toFixed(1); });
+  $('#boost').addEventListener('change', (e) => { state.boost = e.target.checked; applyBoost(); });
+
+  // стартова тема: за системою
+  if (matchMedia('(prefers-color-scheme: light)').matches) { state.theme = 'light'; $('#segTheme').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'light')); }
+  if (innerWidth < 700) $('#panel').open = false;   // на телефоні панель згорнута, щоб було видно саме світіння
+  applyTheme(); applyMode(); resize();
+  if (!gl) { state.mode = 'css'; applyMode(); }
+  requestAnimationFrame(frame);
+
+  // для автоматичних перевірок
+  window.__glowTest = { state, caps, draw: () => { resize(); draw(performance.now()); } };
+})();
+</script>
+</body>
+</html>
