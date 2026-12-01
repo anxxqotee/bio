@@ -299,33 +299,57 @@
       background-color: rgba(127, 127, 127, 0.16);
     }
 
-    /* Фонове світіння з кольорів логотипа (світла й темна теми) — об'єм сторінки.
-       Верхнє їде разом зі сторінкою, нижнє тримається на екрані. Статичні градієнти — нічого не коштують. */
+    /* Фонове світіння з кольорів логотипа (світла й темна теми): м'які плями розкидані по всьому екрані,
+       прибиті до вікна (при гортанні стоять на місці) і ледь помітно дрейфують.
+       Анімація — лише transform на двох шарах: відеокарта робить її майже безкоштовно. */
     html::before,
     html::after {
       content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
+      position: fixed;
+      inset: -14%;
       pointer-events: none;
       z-index: -1;
+      will-change: transform;
       transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
     html::before {
-      top: 0;
-      height: max(640px, 88vh);
       background:
-        radial-gradient(78% 58% at 18% 0%, rgba(113, 191, 188, var(--glow-a)), transparent 72%),
-        radial-gradient(70% 62% at 92% 4%, rgba(33, 99, 131, var(--glow-b)), transparent 76%);
+        radial-gradient(52% 40% at 16% 14%, rgba(113, 191, 188, var(--glow-a)), transparent 70%),
+        radial-gradient(48% 42% at 90% 46%, rgba(33, 99, 131, var(--glow-b)), transparent 72%),
+        radial-gradient(46% 36% at 24% 88%, rgba(33, 99, 131, var(--glow-c)), transparent 72%);
+      animation: glowDriftA 34s ease-in-out infinite alternate;
     }
 
     html::after {
-      position: fixed;
-      top: auto;
-      bottom: 0;
-      height: 46vh;
-      background: radial-gradient(90% 100% at 50% 118%, rgba(33, 99, 131, var(--glow-c)), transparent 70%);
+      background:
+        radial-gradient(50% 38% at 86% 10%, rgba(33, 99, 131, var(--glow-b)), transparent 72%),
+        radial-gradient(52% 38% at 74% 92%, rgba(113, 191, 188, var(--glow-c)), transparent 70%),
+        radial-gradient(40% 34% at 6% 52%, rgba(113, 191, 188, var(--glow-c)), transparent 72%);
+      animation: glowDriftB 42s ease-in-out infinite alternate;
+    }
+
+    @keyframes glowDriftA {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(5%, 4%, 0) scale(1.1); }
+    }
+
+    @keyframes glowDriftB {
+      from { transform: translate3d(0, 0, 0) scale(1.06); }
+      to { transform: translate3d(-5%, -4%, 0) scale(1); }
+    }
+
+    /* Поки відкрита пасхалка — дрейф на паузі (економимо відеокарту для фізики) */
+    html.egg-open::before,
+    html.egg-open::after {
+      animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html::before,
+      html::after {
+        animation: none;
+      }
     }
 
     [data-theme="aqua"]::before,
@@ -2704,7 +2728,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.4",
+      footer: "Артем Гай · 2026 · v4.5",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
