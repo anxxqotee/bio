@@ -439,7 +439,7 @@
     }
 
     /* Кільце — окремий шар, щоб крутитись без аватарки */
-    :root:not([data-theme="aqua"]) .avatar-wrapper::before {
+    .avatar-wrapper::before {
       content: "";
       position: absolute;
       inset: 0;
@@ -449,16 +449,27 @@
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
       z-index: 0;
-      /* Повільний нескінченний оберт (властивість rotate — окремо від transform, яким крутиться тап) */
+      /* Повільний нескінченний оберт (властивість rotate — окремо від transform, яким крутиться тап,
+         і від scale/opacity, якими кільце ховається в Aqua) */
       animation: ringIdle 16s linear infinite;
+      opacity: 1;
+      scale: 1;
+      transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1), scale 0.75s cubic-bezier(0.34, 1.2, 0.64, 1);
     }
 
-    :root:not([data-theme="aqua"]) .avatar-inner {
+    /* В Aqua кільце "втягується" в аватарку і тане; виходячи з Aqua — виринає назад */
+    [data-theme="aqua"] .avatar-wrapper::before {
+      opacity: 0;
+      scale: 0.82;
+      transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), scale 0.6s cubic-bezier(0.55, 0, 0.7, 0.35);
+    }
+
+    .avatar-inner {
       z-index: 1;
     }
 
     /* Тап по аватарці — як сторіс в Instagram: кільце робить оберт, аватарка пружинить */
-    :root:not([data-theme="aqua"]) .avatar-wrapper.is-ring-tap::before {
+    .avatar-wrapper.is-ring-tap::before {
       animation: ringIdle 16s linear infinite, ringSpin 0.9s cubic-bezier(0.45, 0, 0.2, 1);
     }
 
@@ -468,7 +479,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      :root:not([data-theme="aqua"]) .avatar-wrapper::before {
+      .avatar-wrapper::before {
         animation: none;
       }
     }
@@ -490,11 +501,25 @@
     }
 
     /* Іконки — градієнтом */
-    :root:not([data-theme="aqua"]) .link-icon-masked {
-      background-color: var(--accent-2);
-      background-image: var(--accent-grad);
+    /* Іконки: градієнт --ic-1 → --ic-2. Спокійно — бірюзовий з логотипа, в Aqua й на активній картці — білий */
+    .link-icon-masked {
+      --ic-1: #fff;
+      --ic-2: #fff;
+      background-color: transparent;
+      background-image: linear-gradient(135deg, var(--ic-1), var(--ic-2));
+      background-origin: border-box;
+      background-repeat: no-repeat;
       position: relative;
       z-index: 1;
+      transition:
+        transform 0.8s var(--ease-spring),
+        --ic-1 0.16s var(--ease-soft) 0.02s,
+        --ic-2 0.16s var(--ease-soft) 0.02s;
+    }
+
+    :root:not([data-theme="aqua"]) .link-icon-masked {
+      --ic-1: var(--accent-1);
+      --ic-2: var(--accent-2);
     }
 
     /* Активна картка: круг під іконкою заливається градієнтом, іконка біліє */
@@ -515,8 +540,8 @@
 
     :root:not([data-theme="aqua"]) .link-card.is-elevated .link-icon-masked,
     :root:not([data-theme="aqua"]) .link-card.is-open .link-icon-masked {
-      background-image: none;
-      background-color: #fff;
+      --ic-1: #fff;
+      --ic-2: #fff;
     }
 
     :root:not([data-theme="aqua"]) .link-card.is-elevated .link-arrow,
@@ -530,8 +555,8 @@
         opacity: 1;
       }
       :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-icon-masked {
-        background-image: none;
-        background-color: #fff;
+        --ic-1: #fff;
+        --ic-2: #fff;
       }
       :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-arrow,
       :root:not([data-theme="aqua"]) .nested-btn:not([class*="is-highlight"]):hover .nested-btn-right,
@@ -592,27 +617,39 @@
       background-image: none;
     }
 
-    [data-theme="aqua"] .username-badge {
+    .username-badge {
       position: relative;
     }
 
     /* Світлий обідок по краю скла: яскравий згори-зліва, гасне до середини, відблиск знизу-справа */
-    [data-theme="aqua"] .link-card::after,
-    [data-theme="aqua"] .theme-toggle::after,
-    [data-theme="aqua"] .username-badge::after,
-    [data-theme="aqua"] .nested-btn:not([class*="is-highlight"])::after,
-    [data-theme="aqua"] .link-icon-box::after {
+    /* Обідок існує завжди, але невидимий поза Aqua — тому плавно проявляється/зникає при зміні теми,
+       а не вискакує одразу */
+    .link-card::after,
+    .theme-toggle::after,
+    .username-badge::after,
+    .nested-btn:not([class*="is-highlight"])::after,
+    .link-icon-box::after {
       content: "";
       position: absolute;
       inset: 0;
       border-radius: inherit;
       padding: 1.2px;
-      background: var(--glass-rim);
+      background: var(--glass-rim, linear-gradient(135deg, #fff, transparent));
       -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
       -webkit-mask-composite: xor;
       mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
       pointer-events: none;
       z-index: 2;
+      opacity: 0;
+      transition: opacity 0.6s var(--ease-soft);
+    }
+
+    [data-theme="aqua"] .link-card::after,
+    [data-theme="aqua"] .theme-toggle::after,
+    [data-theme="aqua"] .username-badge::after,
+    [data-theme="aqua"] .nested-btn:not([class*="is-highlight"])::after,
+    [data-theme="aqua"] .link-icon-box::after {
+      opacity: 1;
     }
 
     /* М'яке внутрішнє світіння скла */
@@ -690,6 +727,10 @@
     }
 
     /* Числові змінні, які браузер уміє плавно анімувати (глибина іконок) */
+    /* Кольори кінців градієнта іконок — анімовані, тому іконка плавно переходить між градієнтом і білим */
+    @property --ic-1 { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+    @property --ic-2 { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+
     @property --ib-in { syntax: '<number>'; inherits: false; initial-value: 1; }
     @property --ib-out { syntax: '<number>'; inherits: false; initial-value: 0; }
 
@@ -723,7 +764,6 @@
     .profile-desc, 
     .link-card, 
     .link-icon-box, 
-    .link-icon-masked,
     .link-title, 
     .link-subtitle, 
     .link-arrow, 
@@ -731,8 +771,10 @@
     .nested-btn-badge,
     .nested-btn-right,
     .footer {
+      /* Фон міняється з різким стартом (більша частина за ~0.1 с), тому текст перемикається так само швидко
+         (0.12 с) — на середині переходу не буває "сірий на сірому" */
       transition: 
-        color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+        color 0.12s cubic-bezier(0.4, 0, 0.2, 1) 0.02s,
         background-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
         outline-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
         border-color 0.4s cubic-bezier(0.25, 1, 0.5, 1),
@@ -955,26 +997,42 @@
       will-change: opacity, filter;
     }
 
-    /* Аватар зібраний з двох шарів: бірюзове коло + лого.
-       Теми лише плавно міняють прозорість кола і колір лого — без накладання різних картинок. */
+    /* Аватар: бірюзове коло + біле лого + (у темній темі) темне лого зверху.
+       Темне лого "заливається" по колу від центру — як чорнило, а не перемикається через сірий. */
     .avatar-bg {
       z-index: 1;
       opacity: 1;
-      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+      scale: 1;
+      transition: opacity 0.7s cubic-bezier(0.25, 1, 0.5, 1), scale 0.8s cubic-bezier(0.25, 1, 0.5, 1);
     }
+
+    /* Лого — один шар: форма береться з прозорого PNG як маска, а колір усередині — радіальна заливка.
+       --fill — радіус білої заливки: у темній темі він мінусовий (все темне), в інших — більше за аватарку.
+       Перехід анімує саме --fill, тому біле «розливається» від центру (або стягується назад). Жодних облямівок по краях. */
+    @property --fill { syntax: '<percentage>'; inherits: false; initial-value: 125%; }
 
     .avatar-mark {
+      position: absolute;
+      inset: 0;
       z-index: 2;
-      filter: brightness(1);
-      transition: filter 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+      --fill: 125%;
+      background: radial-gradient(circle at 50% 50%, #fff var(--fill), #191919 calc(var(--fill) + 3%));
+      -webkit-mask: url('img/logo-trn.webp') center / 100% 100% no-repeat;
+      mask: url('img/logo-trn.webp') center / 100% 100% no-repeat;
+      transition: --fill 0.9s cubic-bezier(0.55, 0, 0.25, 1);
     }
+
+    :root[data-theme="dark"] .avatar-mark { --fill: -8%; }
 
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme]) .avatar-mark { filter: brightness(0.1); }
+      :root:not([data-theme]) .avatar-mark { --fill: -8%; }
     }
 
-    :root[data-theme="dark"] .avatar-mark { filter: brightness(0.1); }
-    :root[data-theme="aqua"] .avatar-bg { opacity: 0; }
+    /* В Aqua бірюзовий круг тане й трохи стискається, лишаючи біле лого на скляному фоні */
+    :root[data-theme="aqua"] .avatar-bg {
+      opacity: 0;
+      scale: 0.9;
+    }
 
     .avatar-placeholder-svg {
       width: 54px;
@@ -1071,7 +1129,7 @@
       transition: 
         transform 0.6s var(--ease-spring),
         box-shadow 0.6s var(--ease-smooth),
-        color 0.4s var(--ease-soft),
+        color 0.12s var(--ease-soft) 0.02s,
         background-color 0.4s var(--ease-soft),
         border-color 0.4s var(--ease-soft);
     }
@@ -1220,7 +1278,7 @@
     .link-icon-masked {
       width: 24px;
       height: 24px;
-      background-color: var(--icon-fill);
+      background-color: transparent;
       -webkit-mask-size: contain;
       mask-size: contain;
       -webkit-mask-position: center;
@@ -1231,7 +1289,8 @@
       transform: translate3d(0, 0, 0);
       transition: 
         transform 0.8s var(--ease-spring),
-        background-color 0.6s var(--ease-soft);
+        --ic-1 0.16s var(--ease-soft) 0.02s,
+        --ic-2 0.16s var(--ease-soft) 0.02s;
     }
 
     .link-content {
@@ -1267,7 +1326,7 @@
       margin-left: 10px;
       color: var(--subtext);
       opacity: 0.7;
-      transition: transform 0.7s var(--ease-spring), opacity 0.5s var(--ease-soft), color 0.6s var(--ease-soft);
+      transition: transform 0.7s var(--ease-spring), opacity 0.5s var(--ease-soft), color 0.16s var(--ease-soft) 0.02s;
       flex-shrink: 0;
     }
 
@@ -1638,7 +1697,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      transition: color 0.3s ease;
+      transition: color 0.12s ease 0.02s;
     }
 
     .nested-action-icon {
@@ -2688,12 +2747,7 @@
           class="avatar-img avatar-bg"
           onerror="this.onerror=null; this.src='img/logo-bg.jpg';"
         >
-        <img 
-          src="img/logo-trn.webp" 
-          alt="Logo" 
-          class="avatar-img avatar-mark"
-          onerror="if(this.dataset.f){this.onerror=null;this.style.display='none';document.getElementById('fallback-avatar').style.display='block';}else{this.dataset.f=1;this.src='img/logo-trn-sm.png';}"
-        >
+        <span class="avatar-mark" role="img" aria-label="Logo"></span>
         <svg id="fallback-avatar" class="avatar-placeholder-svg" style="display: none;" viewBox="0 0 24 24">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
@@ -2797,7 +2851,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.6.1",
+      footer: "Артем Гай · 2026 · v4.7",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
