@@ -2340,7 +2340,10 @@
       pointer-events: none;
     }
 
-    /* Секрет: глітч-режим */
+    /* Секрет: глітч-режим.
+       Важливо: тут не можна ставити transform/translate/filter на .container чи body — вони роблять їх containing block
+       для position:fixed, і кнопка теми (на ПК fixed у куті вікна) стрибала б. Тому тремтіння — через left/top
+       (position:relative, containing block не змінюється), а кольоровий зсув — окремим повноекранним шаром з backdrop-filter. */
     body.is-glitch .container {
       animation: glitchJitter 0.12s steps(2) infinite;
     }
@@ -2350,21 +2353,26 @@
       text-shadow: 2px 0 #ff2d6f, -2px 0 #22e1ff;
     }
 
-    body.is-glitch {
+    body.is-glitch::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      pointer-events: none;
       animation: glitchHue 0.6s steps(3) infinite;
     }
 
     @keyframes glitchJitter {
-      0% { translate: 0 0; }
-      50% { translate: -3px 1px; }
-      100% { translate: 2px -1px; }
+      0% { left: 0; top: 0; }
+      50% { left: -3px; top: 1px; }
+      100% { left: 2px; top: -1px; }
     }
 
     @keyframes glitchHue {
-      0% { filter: none; }
-      33% { filter: hue-rotate(90deg) saturate(1.6); }
-      66% { filter: invert(0.08) hue-rotate(-60deg); }
-      100% { filter: none; }
+      0% { -webkit-backdrop-filter: none; backdrop-filter: none; }
+      33% { -webkit-backdrop-filter: hue-rotate(90deg) saturate(1.6); backdrop-filter: hue-rotate(90deg) saturate(1.6); }
+      66% { -webkit-backdrop-filter: invert(0.08) hue-rotate(-60deg); backdrop-filter: invert(0.08) hue-rotate(-60deg); }
+      100% { -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
 
     /* Секрет: дискотека */
@@ -2969,7 +2977,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.12.3",
+      footer: "Артем Гай · 2026 · v4.12.4",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
