@@ -310,7 +310,7 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover {
+      :root:not([data-theme="aqua"]) .link-item-wrapper:hover .link-card:not(.is-open) {
         background-color: var(--surface-hover);
       }
     }
@@ -603,14 +603,14 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-icon-box::before {
+      :root:not([data-theme="aqua"]) .link-item-wrapper:hover .link-card:not(.is-open) .link-icon-box::before {
         opacity: 1;
       }
-      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-icon-masked {
+      :root:not([data-theme="aqua"]) .link-item-wrapper:hover .link-card:not(.is-open) .link-icon-masked {
         --ic-1: #fff;
         --ic-2: #fff;
       }
-      :root:not([data-theme="aqua"]) .link-card:not(.is-open):hover .link-arrow,
+      :root:not([data-theme="aqua"]) .link-item-wrapper:hover .link-card:not(.is-open) .link-arrow,
       :root:not([data-theme="aqua"]) .nested-btn:not([class*="is-highlight"]):hover .nested-btn-right,
       :root:not([data-theme="aqua"]) .username-badge:hover,
       :root:not([data-theme="aqua"]) .theme-toggle:hover {
@@ -747,7 +747,7 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      [data-theme="aqua"] .link-card:hover {
+      [data-theme="aqua"] .link-item-wrapper:hover .link-card {
         background-color: rgba(255, 255, 255, 0.14) !important;
       }
     }
@@ -1465,20 +1465,20 @@
 
     /* Hover на ПК */
     @media (hover: hover) and (pointer: fine) {
-      .link-card:not(.is-open):hover {
+      .link-item-wrapper:hover .link-card:not(.is-open) {
         transform: translateY(-3px);
         border-color: rgba(255, 255, 255, 0.25);
         box-shadow: 
           8px 10px 22px var(--shadow-dark),
           -8px -10px 22px var(--shadow-light);
       }
-      .link-card:not(.is-open):hover .link-icon-masked {
+      .link-item-wrapper:hover .link-card:not(.is-open) .link-icon-masked {
         transform: scale(1.1) rotate(-7deg);
       }
-      .link-card:hover .link-subtitle {
+      .link-item-wrapper:hover .link-card .link-subtitle {
         color: var(--text);
       }
-      .link-card:not(.is-open):hover .link-icon-box {
+      .link-item-wrapper:hover .link-card:not(.is-open) .link-icon-box {
         --ib-in: 0;
         --ib-out: 1;
         --ib-glow: 1;
@@ -1488,7 +1488,7 @@
           --ib-glow 0.55s var(--ease-soft),
           background-color 0.6s var(--ease-soft);
       }
-      .link-card:not(.is-open):hover .link-arrow {
+      .link-item-wrapper:hover .link-card:not(.is-open) .link-arrow {
         opacity: 1;
         transform: translateX(3px);
       }
@@ -2977,7 +2977,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.12.4",
+      footer: "Артем Гай · 2026 · v4.12.5",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3441,7 +3441,11 @@
         setCardOpen(card, willOpen);
       };
 
-      row.addEventListener('click', toggle);
+      // Клік по всій картці (включно з її відступами), крім розкритого списку всередині
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.inner-tray')) return;
+        toggle();
+      });
       row.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -6022,7 +6026,9 @@
         mouse.y = e.clientY;
         mouse.active = true;
 
-        const target = e.target.closest('a, button, [role="button"], .username-badge, .nested-btn, .link-main-row, .insta-preview-card');
+        let target = e.target.closest('a, button, [role="button"], .username-badge, .nested-btn, .link-main-row, .insta-preview-card');
+        // Розкривна картка натискається вся (а не лише рядок із заголовком), крім списку всередині
+        if (!target) { const ec = e.target.closest('.expandable-card'); if (ec && !e.target.closest('.inner-tray')) target = ec; }
         mouse.grabbable = !!e.target.closest(GRAB_SELECTOR);
         mouse.hovering = !!target && !mouse.grabbable;
       });
