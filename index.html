@@ -2969,7 +2969,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.12.2",
+      footer: "Артем Гай · 2026 · v4.12.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -6072,6 +6072,12 @@
           } else {
             ringColor = mouse.hovering ? 'rgba(0, 0, 0, 0.75)' : 'rgba(35, 37, 42, 0.35)';
             dotColor = '#23252a';
+          }
+
+          // Пасхалка відкрита: фон під курсором завжди темний (затемнення), тож курсор білий у будь-якій темі
+          if (htmlEl.classList.contains('egg-open')) {
+            ringColor = mouse.hovering ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.55)';
+            dotColor = '#ffffff';
           }
 
           const grabMode = mouse.grabbable || mouse.grabbing;
