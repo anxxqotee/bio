@@ -1,0 +1,149 @@
+/* SongRate — фінальний шар дизайну: єдина шкала радіусів/відступів, поверхні з глибиною, акуратні кнопки й картки.
+   Підключається ПІСЛЯ style.css і features.css. Кольори беремо зі змінних теми (--color-purple*), щоб динамічна тема обкладинки працювала.
+   Градієнти на елементах із рамкою 1px — завжди з background-origin: border-box і no-repeat (інакше по краях видно смужку). */
+
+:root {
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --text-dim: #94a3b8;
+  --surface: rgba(17, 15, 25, 0.88);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 42%);
+}
+
+html { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; scrollbar-width: thin; }
+::selection { background: rgba(139, 92, 246, 0.45); color: #fff; }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+h1, h2, h3 { text-wrap: balance; }
+
+/* ---------- Доступність: видимий фокус з клавіатури ---------- */
+:where(button, a, input, [role="button"], .music-card, .mode-card):focus-visible {
+  outline: 2px solid var(--color-purple-light);
+  outline-offset: 3px;
+}
+.search-box input:focus-visible { outline: none; }
+
+/* ---------- Типографіка ---------- */
+.view-title { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.25rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.1; }
+.view-subtitle { color: var(--text-dim); font-size: 0.98rem; margin-top: 6px; letter-spacing: -0.005em; }
+.section-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.view-header { margin-bottom: 30px; }
+.badge-tag { font-size: 0.7rem; letter-spacing: 0.1em; padding: 5px 13px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border-color: var(--hairline); }
+.item-title, .card-title { letter-spacing: -0.015em; }
+
+/* ---------- Поверхні ---------- */
+.frosted {
+  background: var(--sheen) border-box no-repeat, var(--surface);
+  border-color: var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 44px -14px rgba(0, 0, 0, 0.7);
+}
+.header.frosted, .bottom-nav.frosted, .modal-card.frosted, .sc-card.frosted {
+  background: var(--sheen) border-box no-repeat, rgba(16, 14, 24, 0.72);
+}
+.wide-page-card { border-radius: var(--r-xl); }
+
+/* ---------- Шапка ---------- */
+.header { padding: 12px 28px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 30px -16px rgba(0, 0, 0, 0.8); }
+.brand-name { letter-spacing: -0.03em; }
+.search-box input { background: rgba(255, 255, 255, 0.045); border-color: var(--hairline); transition: background 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.search-box input:hover { background: rgba(255, 255, 255, 0.07); }
+.profile-btn { border-color: var(--hairline); }
+
+/* ---------- Кнопки ---------- */
+.btn { letter-spacing: -0.005em; transition: transform 0.25s var(--ease), background 0.25s, border-color 0.25s, box-shadow 0.25s, filter 0.25s; }
+.btn-primary {
+  background: linear-gradient(180deg, var(--color-purple-light) 0%, var(--color-purple) 100%) border-box no-repeat;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px -6px color-mix(in srgb, var(--color-purple) 70%, transparent);
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, var(--color-purple-light) 0%, var(--color-purple) 100%) border-box no-repeat;
+  filter: brightness(1.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 12px 28px -6px color-mix(in srgb, var(--color-purple) 85%, transparent);
+}
+.btn-inactive { background: rgba(255, 255, 255, 0.05); border-color: var(--hairline); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.btn-inactive:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); }
+.action-round-btn { border-color: var(--hairline); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -8px rgba(0, 0, 0, 0.7); }
+
+/* ---------- Картки релізів ---------- */
+.grid-cards { gap: 22px; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
+.music-card { padding: 14px 14px 16px; border-radius: var(--r-lg); transition: transform 0.4s var(--ease), border-color 0.4s, box-shadow 0.4s; }
+.music-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--color-purple-light) 38%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 50px -16px rgba(0, 0, 0, 0.85), 0 14px 44px -14px color-mix(in srgb, var(--color-purple) 55%, transparent);
+}
+.music-card .card-thumb { border-radius: var(--r-md); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 24px -10px rgba(0, 0, 0, 0.7); background: linear-gradient(135deg, rgba(88, 28, 135, 0.4), rgba(30, 27, 75, 0.6)); }
+.music-card .card-title { font-size: 1.02rem; font-weight: 700; }
+.music-card .card-artist { color: var(--text-dim); }
+.dropdown-item img, .history-thumb { background: linear-gradient(135deg, rgba(88, 28, 135, 0.4), rgba(30, 27, 75, 0.6)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+
+/* ---------- Списки ---------- */
+.dropdown-item { border-radius: var(--r-md); }
+.history-item-card { border-radius: var(--r-md); transition: transform 0.3s var(--ease), background 0.25s, border-color 0.25s; }
+.history-item-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.16); }
+.type-pill { border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--hairline); }
+.leaderboard-card { border-radius: var(--r-xl); padding: 26px; }
+.sidebar-title { letter-spacing: -0.02em; }
+
+/* ---------- Головна: привітання та режими ---------- */
+.home-hero { border-radius: var(--r-lg); padding: 18px 22px; margin-bottom: 34px; }
+.hero-avatar { border-width: 2px; box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.14), 0 10px 24px -8px rgba(0, 0, 0, 0.7); }
+.mode-card { border-radius: var(--r-lg); padding: 20px 18px 18px; }
+.modes-grid { gap: 16px; }
+
+/* ---------- Нижня навігація ---------- */
+.bottom-nav { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 50px -12px rgba(0, 0, 0, 0.85); }
+.bottom-nav button.is-active {
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.28), rgba(139, 92, 246, 0.16)) border-box no-repeat;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Мобільні ---------- */
+@media (max-width: 768px) {
+  .header { padding: 10px 16px; }
+  .app-container { padding-left: 16px; padding-right: 16px; }
+  .grid-cards { gap: 14px; }
+  .music-card { padding: 12px 12px 14px; border-radius: var(--r-md); }
+  .music-card .card-thumb { border-radius: var(--r-sm); }
+  .wide-page-card { border-radius: var(--r-lg); }
+  .music-card:hover { transform: none; }
+}
+
+/* ---------- Менше руху ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .music-card, .history-item-card, .btn { transition: none; }
+  .music-card:hover, .history-item-card:hover { transform: none; }
+}
+
+/* ---------- Профіль ---------- */
+.profile-top { gap: 22px; }
+.stat-card { border-radius: var(--r-lg); padding: 24px 20px; display: flex; flex-direction: column-reverse; gap: 6px; }
+.stat-num {
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-desc { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+.genre-chip { border-radius: 999px; padding: 8px 16px; border-color: var(--hairline); background: rgba(255, 255, 255, 0.05); font-weight: 600; }
+.profile-genres-block, .profile-history-block { margin-top: 8px; }
+.profile-genres-block .section-title, .profile-history-block .section-title { margin-bottom: 14px; }
+.username-input { border-radius: var(--r-sm); }
+
+/* ---------- Оцінювання / підсумок ---------- */
+.summary-highlights > * { border-radius: var(--r-md); }
+.hl-title { letter-spacing: -0.02em; }
+.album-details-hero { gap: 28px; }
+.album-page-cover { border-radius: var(--r-lg); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 30px 60px -20px rgba(0, 0, 0, 0.85); }
+.album-tracks-list > * { border-radius: var(--r-md); }
+.rating-top-bar { border-bottom-color: var(--hairline); }
+
+/* ---------- Порожні стани, сповіщення, модалки ---------- */
+.leaderboard-list .item-sub { padding: 10px 0 4px; text-align: center; color: var(--text-dim) !important; }
+.toast-notify { border-radius: 999px; background: var(--sheen) border-box no-repeat, rgba(20, 18, 30, 0.94); border-color: var(--hairline); box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.8); }
+.modal-card { border-radius: var(--r-xl); }
+
+/* ---------- Футер ---------- */
+.site-footer { color: var(--text-dim); letter-spacing: 0.08em; font-size: 0.78rem; }
