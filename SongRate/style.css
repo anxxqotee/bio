@@ -56,7 +56,8 @@ body {
   z-index: 1;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden;   /* поки невидимий — не малюється взагалі (економить GPU) */
+  transition: opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 1.8s;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,6 +65,8 @@ body {
 
 .ambient-blur-cover-wrap.active {
   opacity: 0.65;
+  visibility: visible;
+  transition: opacity 1.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
 }
 
 .ambient-blur-cover-wrap img {
@@ -87,12 +90,22 @@ body {
 .ambient-glow {
   position: fixed;
   border-radius: 50%;
-  filter: blur(130px);
   pointer-events: none;
   z-index: 0;
   opacity: 0.45;
-  transition: background-color 1.5s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
+}
+
+/* Розмиття лежить на статичному дочірньому шарі, а рухається батько (лише transform) —
+   браузер один раз розмиває шар і далі просто зсуває його, без перерахунку розмиття на кожному кадрі */
+.ambient-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: var(--glow-color);
+  filter: blur(130px);
+  transition: background-color 1.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glow-1 {
@@ -102,7 +115,7 @@ body {
   max-height: 650px;
   top: -10%;
   left: -10%;
-  background-color: var(--accent-1);
+  --glow-color: var(--accent-1);
   animation: floatOrb 18s ease-in-out infinite alternate;
 }
 
@@ -113,7 +126,7 @@ body {
   max-height: 550px;
   bottom: -10%;
   right: -5%;
-  background-color: var(--accent-2);
+  --glow-color: var(--accent-2);
   animation: floatOrb 22s ease-in-out infinite alternate-reverse;
 }
 
@@ -124,23 +137,33 @@ body {
   max-height: 450px;
   top: 40%;
   left: 35%;
-  background-color: var(--accent-3);
+  --glow-color: var(--accent-3);
   animation: floatOrb 14s ease-in-out infinite alternate;
 }
 
 @keyframes floatOrb {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(40px, 30px) scale(1.08); }
-  100% { transform: translate(-30px, -25px) scale(0.95); }
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(40px, 30px, 0); }
+  100% { transform: translate3d(-30px, -25px, 0); }
 }
 
 .frosted {
-  background: rgba(18, 16, 26, 0.76);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
+  /* Без backdrop-filter: на десятках карток він змушував GPU розмивати фон на кожному кадрі (лаги).
+     Фон майже непрозорий, тож різниці не видно. Розмиття лишилось тільки на шапці, нижній панелі й модалках. */
+  background: rgba(18, 16, 26, 0.86);
   border: 1px solid var(--color-gray-border);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   transition: border-color 0.8s ease, box-shadow 0.8s ease;
+}
+
+.header.frosted, .bottom-nav.frosted, .modal-card.frosted, .sc-card.frosted {
+  background: rgba(18, 16, 26, 0.76);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .glow-1, .glow-2, .glow-3 { animation: none; }
 }
 
 /* Шапка сайту */
@@ -199,6 +222,8 @@ body {
   outline: none;
   transition: all 0.25s ease;
 }
+
+.search-box input::placeholder { text-overflow: ellipsis; }
 
 .search-box input:focus {
   background: rgba(255, 255, 255, 0.09);
@@ -918,10 +943,8 @@ body {
   gap: 4px;
   padding: 4px 10px;
   border-radius: 20px;
-  background: rgba(18, 16, 26, 0.88);
+  background: rgba(18, 16, 26, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
   user-select: none;
@@ -1649,7 +1672,8 @@ body {
 
   .search-box input {
     font-size: 0.88rem;
-    padding: 9px 36px 9px 14px;
+    padding: 9px 40px 9px 14px;
+    text-overflow: ellipsis;
   }
 
   .profile-btn {
