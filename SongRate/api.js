@@ -1,4 +1,51 @@
 const MusicAPI = {
+  // Фото виконавця: iTunes їх не віддає, тому беремо з Deezer (JSONP — його API не має CORS). Кеш у localStorage.
+  _artistImgInflight: {},
+  getArtistImage(name) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return Promise.resolve('');
+    const CK = 'sr_artist_img_v1';
+    let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(CK) || '{}'); } catch (e) {}
+    if (key in cache) return Promise.resolve(cache[key]);
+    if (this._artistImgInflight[key]) return this._artistImgInflight[key];
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
+    const p = new Promise((resolve) => {
+      const cb = `__srDz${Date.now().toString(36)}${Math.floor(Math.random() * 1e6)}`;
+      const sc = document.createElement('script');
+      let done = false;
+      const finish = (val, remember) => {
+        if (done) return; done = true;
+        clearTimeout(timer); delete window[cb]; sc.remove();
+        if (remember) { try { const c = JSON.parse(localStorage.getItem(CK) || '{}'); c[key] = val; localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
+        resolve(val);
+      };
+      const timer = setTimeout(() => finish('', false), 7000);
+      window[cb] = (data) => {
+        const list = (data && data.data) || [];
+        const want = norm(name);
+        const hit = list.find((a) => norm(a.name) === want);
+        const url = hit ? (hit.picture_xl || hit.picture_big || hit.picture_medium || '') : '';
+        finish(url && !/\/artist\/\//.test(url) ? url : '', true);   // порожній хеш у URL = заглушка Deezer
+      };
+      sc.onerror = () => finish('', false);
+      sc.src = `https://api.deezer.com/search/artist?q=${encodeURIComponent(String(name).trim())}&limit=5&output=jsonp&callback=${cb}`;
+      document.head.appendChild(sc);
+    }).finally(() => { delete this._artistImgInflight[key]; });
+    this._artistImgInflight[key] = p;
+    return p;
+  },
+
+  // Ім'я та жанр виконавця за id (для прямих посилань ?artist=)
+  async getArtistInfo(artistId) {
+    try {
+      const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(artistId)}`);
+      const data = await res.json();
+      const a = (data.results || [])[0];
+      return a ? { name: a.artistName, genre: a.primaryGenreName } : null;
+    } catch (e) { return null; }
+  },
+
   // 1. Розумний пошук з ранжуванням та захистом від одруківок
   async search(query, limit = 30) {
     if (!query) return [];
@@ -275,4 +322,4 @@ const MusicAPI = {
 
     img.onerror = () => callback(defaultColors);
   }
-};
+};

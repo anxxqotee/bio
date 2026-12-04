@@ -273,7 +273,7 @@
 
   const quiz = { pool: [], order: [], q: 0, total: 10, score: 0, correct: 0, streak: 0, startedAt: 0, answered: false, extra: 0 };
 
-  async function startPersonalQuiz() {
+  async function startPersonalQuiz(updateUrl = true) {
     showToast('Збираємо треки для вікторини...');
     const { pool, hasRated } = await buildQuizPool();
     if (pool.length < 4) { showToast('Замало треків з прев\'ю. Оціни ще кілька релізів!'); return; }
@@ -285,6 +285,7 @@
     const nRated = Math.min(rated.length, Math.ceil(total * 0.6));
     const order = shuffle([...rated.slice(0, nRated), ...similar.slice(0, total - nRated), ...rated.slice(nRated)]).slice(0, total);
     Object.assign(quiz, { pool, order, q: 0, total: order.length, score: 0, correct: 0, streak: 0 });
+    if (updateUrl === true) setUrl('quiz=me');
     showView('view-quiz');
     renderQuestion();
   }

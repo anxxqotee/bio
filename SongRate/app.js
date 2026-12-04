@@ -158,8 +158,12 @@ function showView(viewId, pushHistory = true) {
   if (target) target.classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  if (pushHistory && viewId === 'view-home' && window.location.search) {
-    history.pushState(null, '', window.location.pathname);
+  // Кожна сторінка має своє посилання: головна — без параметрів, профіль — ?profile, пошук — ?search=...
+  if (pushHistory) {
+    if (viewId === 'view-home') setUrl('');
+    else if (viewId === 'view-profile') setUrl('profile');
+    else if (viewId === 'view-artist' && State.lastArtistId) setUrl(`artist=${encodeURIComponent(State.lastArtistId)}`);
+    else if (viewId === 'view-search' && State.lastSearchQuery) setUrl(`search=${encodeURIComponent(State.lastSearchQuery)}`);
   }
 
   // Якщо сайт відкрили за прямим посиланням (?album=...), головна ще не завантажувалась —
@@ -169,6 +173,13 @@ function showView(viewId, pushHistory = true) {
     loadHomeRecommendations();
     loadLeaderboard();
   }
+}
+
+// Оновлює адресу (query без «?»); не дублює запис в історії, якщо адреса вже така
+function setUrl(qs) {
+  const next = qs ? `?${qs}` : '';
+  if (window.location.search === next) return;
+  history.pushState(null, '', window.location.pathname + next);
 }
 
 function initRouter() {
@@ -204,8 +215,29 @@ async function handleUrlRouting() {
   const albumId = params.get('album');
   const reviewId = params.get('review');
   const userId = params.get('user');
+  const searchQ = params.get('search');
+  const artistId = params.get('artist');
+  const battleId = params.get('battle');
+  const quizId = params.get('quiz');
 
-  if (albumId) {
+  if (searchQ) {
+    await openFullSearch(searchQ, false);
+  } else if (artistId) {
+    await openArtistView(artistId, params.get('name'), null, false);
+  } else if (params.has('profile')) {
+    stopTrackAudio();
+    updateProfileView();
+    showView('view-profile', false);
+  } else if (battleId || quizId) {
+    if (battleId) await window.SRModes?.startBattle(battleId, false);
+    else if (quizId === 'me') await window.SRSmart?.startPersonalQuiz(false);
+    else await window.SRModes?.startQuiz(quizId, false);
+    if (!document.querySelector('#view-battle:not(.hidden), #view-quiz:not(.hidden)')) {
+      // режим не стартував (немає треків з прев'ю) — прибираємо зайвий параметр і показуємо головну
+      history.replaceState(null, '', window.location.pathname);
+      showView('view-home', false);
+    }
+  } else if (albumId) {
     await openAlbumPage(albumId, false);
   } else if (reviewId) {
     await openSharedReview(reviewId, false);
@@ -743,7 +775,7 @@ function renderDropdown(items) {
     const typeBadge = type === 'artist' ? 'Артист' : (type === 'track' ? 'Трек' : 'Альбом');
 
     el.innerHTML = `
-      <img src="${escapeHTML(img)}" alt="" onerror="this.onerror=null; this.src='${fallback}'">
+      <img src="${escapeHTML(img)}" alt="" class="${type === 'artist' ? 'artist-avatar-img' : ''}" onerror="this.onerror=null; this.src='${fallback}'">
       <div class="item-info">
         <span class="item-title">${escapeHTML(title)}</span>
         <span class="item-sub">${escapeHTML(sub)}</span>
@@ -758,17 +790,20 @@ function renderDropdown(items) {
     });
 
     dropdown.appendChild(el);
+    if (type === 'artist') hydrateArtistAvatar(el.querySelector('img'), it.artistName);
   });
 
   dropdown.classList.remove('hidden');
 }
 
-async function openFullSearch(query) {
+async function openFullSearch(query, updateUrl = true) {
   if (!query) return;
+  State.lastSearchQuery = query;
   // Скасовуємо відкладений пошук у дропдауні, щоб він не вискочив поверх результатів
   cancelDropdownSearch();
   stopTrackAudio();
-  showView('view-search');
+  showView('view-search', false);
+  if (updateUrl) setUrl(`search=${encodeURIComponent(query)}`);
   document.getElementById('search-query-label').textContent = `Результати для "${query}"`;
 
   // Скидаємо активний таб на "Всі"
@@ -816,7 +851,7 @@ function filterSearchResults(tab) {
     const typeBadge = type === 'artist' ? 'Артист' : (type === 'track' ? 'Трек' : 'Альбом');
 
     row.innerHTML = `
-      <img src="${escapeHTML(img)}" alt="" onerror="this.onerror=null; this.src='${fallback}'">
+      <img src="${escapeHTML(img)}" alt="" class="${type === 'artist' ? 'artist-avatar-img' : ''}" onerror="this.onerror=null; this.src='${fallback}'">
       <div class="item-info">
         <span class="item-title">${escapeHTML(title)}</span>
         <span class="item-sub">${escapeHTML(sub)}</span>
@@ -829,6 +864,7 @@ function filterSearchResults(tab) {
 
     row.addEventListener('click', () => handleSearchItemClick(it, type));
     container.appendChild(row);
+    if (type === 'artist') hydrateArtistAvatar(row.querySelector('img'), it.artistName);
   });
 }
 
@@ -850,14 +886,38 @@ function handleSearchItemClick(it, type) {
   }
 }
 
+// Підставляє фото виконавця (Deezer) у <img>, коли воно знайдеться; доти лишається те, що було
+function hydrateArtistAvatar(img, name) {
+  if (!img || !name) return;
+  img.dataset.artist = name;
+  MusicAPI.getArtistImage(name).then((url) => {
+    if (url && img.dataset.artist === name) img.src = url;
+  });
+}
+
 // 11. СТОРІНКА АРТИСТА
 let artistViewSeq = 0;
-async function openArtistView(artistId, name, genre) {
+async function openArtistView(artistId, name, genre, updateUrl = true) {
   const seq = ++artistViewSeq;
+  State.lastArtistId = artistId;
   stopTrackAudio();
-  showView('view-artist');
-  document.getElementById('artist-name').textContent = name;
+  showView('view-artist', false);
+  if (updateUrl) setUrl(`artist=${encodeURIComponent(artistId)}`);
+  document.getElementById('artist-name').textContent = name || '';
   document.getElementById('artist-genre').textContent = genre || 'Музика';
+  const av = document.getElementById('artist-avatar');
+  av.onerror = () => { av.onerror = null; av.src = 'icons/artist-placeholder.svg'; };
+  av.src = 'icons/artist-placeholder.svg';
+  if (!name) {   // пряме посилання: ім'я підтягуємо з iTunes
+    const info = await MusicAPI.getArtistInfo(artistId);
+    if (seq !== artistViewSeq) return;
+    if (info) {
+      name = info.name;
+      document.getElementById('artist-name').textContent = name;
+      document.getElementById('artist-genre').textContent = info.genre || 'Музика';
+    }
+  }
+  hydrateArtistAvatar(av, name);
 
   document.getElementById('artist-albums').innerHTML = '<p class="item-sub">Завантаження...</p>';
   document.getElementById('artist-eps').innerHTML = '';

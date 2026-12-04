@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="logo.png">
 
   <link rel="stylesheet" href="style.css?v=20261204a">
-  <link rel="stylesheet" href="features.css?v=20261204d">
+  <link rel="stylesheet" href="features.css?v=20261205a">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -167,9 +167,12 @@
     <!-- 4. Сторінка артиста -->
     <section id="view-artist" class="view hidden">
       <div class="view-header row-between">
-        <div>
-          <h1 class="view-title" id="artist-name">Ім'я Артиста</h1>
-          <p class="view-subtitle" id="artist-genre">Жанр</p>
+        <div class="artist-head">
+          <img id="artist-avatar" class="artist-avatar" src="icons/artist-placeholder.svg" alt="">
+          <div>
+            <h1 class="view-title" id="artist-name">Ім'я Артиста</h1>
+            <p class="view-subtitle" id="artist-genre">Жанр</p>
+          </div>
         </div>
         <button class="btn btn-inactive btn-back">
           <img src="icons/back.svg" alt="Назад" class="svg-icon btn-icon">
@@ -556,10 +559,10 @@
     <p>SongRate 2026</p>
   </footer>
 
-  <script src="api.js?v=20261126a"></script>
-  <script src="app.js?v=20261204a"></script>
-  <script src="features.js?v=20261204a"></script>
-  <script src="smart.js?v=20261126a"></script>
+  <script src="api.js?v=20261205a"></script>
+  <script src="app.js?v=20261205a"></script>
+  <script src="features.js?v=20261205a"></script>
+  <script src="smart.js?v=20261205a"></script>
   <script src="share-card.js?v=20261204d"></script>
 </body>
 </html>

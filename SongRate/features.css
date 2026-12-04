@@ -1374,3 +1374,16 @@ body.sr-blind-on .battle-card .battle-cover img {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+
+/* ---------- Фото виконавців ---------- */
+.artist-avatar-img { border-radius: 50% !important; object-fit: cover; }
+.artist-head { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.artist-avatar {
+  width: 72px; height: 72px; flex: 0 0 auto;
+  border-radius: 50%; object-fit: cover;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 520px) { .artist-avatar { width: 56px; height: 56px; } }

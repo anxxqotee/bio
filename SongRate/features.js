@@ -504,9 +504,10 @@
   // ---------- Батл треків ----------
   const battle = { album: null, round: [], next: [], idx: 0, roundNo: 1, done: 0, total: 0, out: [] };
 
-  async function startBattle(albumId) {
+  async function startBattle(albumId, updateUrl = true) {
     const album = await loadAlbumForMode(albumId, 2);
     if (!album) return;
+    if (updateUrl === true) setUrl(`battle=${encodeURIComponent(albumId)}`);
     Object.assign(battle, {
       album, round: shuffle(album.tracks), next: [], idx: 0, roundNo: 1, done: 0,
       total: album.tracks.length - 1, out: []
@@ -616,9 +617,10 @@
   // ---------- Вгадай трек ----------
   const quiz = { album: null, order: [], q: 0, total: 10, score: 0, correct: 0, streak: 0, startedAt: 0, answered: false, extra: 0 };
 
-  async function startQuiz(albumId) {
+  async function startQuiz(albumId, updateUrl = true) {
     const album = await loadAlbumForMode(albumId, 4);
     if (!album) return;
+    if (updateUrl === true) setUrl(`quiz=${encodeURIComponent(albumId)}`);
     const total = Math.min(10, album.tracks.length);
     Object.assign(quiz, { album, order: shuffle(album.tracks).slice(0, total), q: 0, total, score: 0, correct: 0, streak: 0 });
     showView('view-quiz');
@@ -730,6 +732,7 @@
   }
 
   // =====================================================================
+  window.SRModes = { startBattle, startQuiz };
   window.SR = {
     fillAvatar,
     onAuthChange,
