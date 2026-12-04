@@ -433,10 +433,8 @@
       vibrate(8);
       const where = b.dataset.nav;
       if (where === 'home') { stopTrackAudio(); showView('view-home'); }
-      else if (where === 'modes') {
-        stopTrackAudio(); showView('view-home');
-        setTimeout(() => document.querySelector('.modes-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-      } else if (where === 'search') { window.scrollTo({ top: 0, behavior: 'smooth' }); $('search-input').focus(); }
+      else if (where === 'modes') { stopTrackAudio(); showView('view-modes'); }
+      else if (where === 'search') { stopTrackAudio(); showView('view-find'); }
       else if (where === 'profile') { stopTrackAudio(); updateProfileView(); showView('view-profile'); }
     });
   }
@@ -444,7 +442,7 @@
   function syncNav(viewId) {
     const nav = $('bottom-nav');
     if (!nav) return;
-    const map = { 'view-home': 'home', 'view-profile': 'profile', 'view-search': 'search', 'view-battle': 'modes', 'view-quiz': 'modes' };
+    const map = { 'view-home': 'home', 'view-profile': 'profile', 'view-search': 'search', 'view-find': 'search', 'view-modes': 'modes', 'view-battle': 'modes', 'view-quiz': 'modes' };
     nav.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === map[viewId]));
     // Під час оцінювання і в іграх нижня панель не заважає
     nav.classList.toggle('is-hidden', ['view-rating', 'view-battle', 'view-quiz'].includes(viewId));
@@ -458,14 +456,49 @@
     syncNav(viewId);
     maybeBlindReveal(viewId, fromView);
     if (viewId === 'view-home') renderHero();
+    if (viewId === 'view-find') renderFind();
     return r;
   };
+
+  // ---------- Сторінка «Пошук» ----------
+  const RECENT_KEY = 'sr_recent_searches';
+  const QUICK = ['Hip-Hop', 'Pop', 'Rock', 'R&B', 'Indie', 'Electronic', 'K-Pop', 'Metal', 'Jazz', 'Українська музика'];
+  const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { return []; } };
+  const writeRecent = (l) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(l.slice(0, 10))); } catch (e) {} };
+  window.SRFind = {
+    remember(q) {
+      q = String(q || '').trim();
+      if (!q) return;
+      writeRecent([q, ...readRecent().filter((x) => x.toLowerCase() !== q.toLowerCase())]);
+    }
+  };
+
+  function renderFind() {
+    const recent = readRecent();
+    $('find-recent-wrap').classList.toggle('hidden', !recent.length);
+    const chip = (t) => `<button type="button" class="find-chip" data-q="${esc(t)}">${esc(t)}</button>`;
+    $('find-recent').innerHTML = recent.map(chip).join('');
+    $('find-quick').innerHTML = QUICK.map(chip).join('');
+  }
+
+  function initFind() {
+    const form = $('find-form');
+    if (!form) return;
+    const go = (q) => { q = String(q || '').trim(); if (q) openFullSearch(q); };
+    form.addEventListener('submit', (e) => { e.preventDefault(); go($('find-input').value); });
+    $('view-find').addEventListener('click', (e) => {
+      const c = e.target.closest('.find-chip');
+      if (c) { $('find-input').value = c.dataset.q; go(c.dataset.q); }
+    });
+    $('find-clear').addEventListener('click', () => { writeRecent([]); renderFind(); });
+  }
 
   window.SRSmart = { startPersonalQuiz, tasteProfile };
 
   function init() {
     initBlindToggle();
     initBottomNav();
+    initFind();
     renderHero();
     syncNav(document.querySelector('.view:not(.hidden)')?.id || 'view-home');
   }

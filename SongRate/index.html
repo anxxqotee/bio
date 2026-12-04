@@ -27,7 +27,7 @@
   <link rel="icon" type="image/png" href="logo.png">
 
   <link rel="stylesheet" href="style.css?v=20261204a">
-  <link rel="stylesheet" href="features.css?v=20261205d">
+  <link rel="stylesheet" href="features.css?v=20261205e">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -73,15 +73,6 @@
         
         <!-- Ліва частина: Рекомендації -->
         <div class="home-main-col">
-          <!-- Режими -->
-          <div class="modes-block">
-            <div class="view-header">
-              <h1 class="view-title">Режими</h1>
-              <p class="view-subtitle">Оцінюй, змагайся і вгадуй</p>
-            </div>
-            <div class="modes-grid" id="modes-grid"></div>
-          </div>
-
           <div class="view-header row-between">
             <div>
               <h1 class="view-title">Рекомендовані релізи</h1>
@@ -107,6 +98,41 @@
           </div>
         </aside>
 
+      </div>
+    </section>
+
+    <!-- Режими (вкладка нижньої панелі) -->
+    <section id="view-modes" class="view hidden">
+      <div class="modes-block">
+        <div class="view-header">
+          <h1 class="view-title">Режими</h1>
+          <p class="view-subtitle">Оцінюй, змагайся і вгадуй</p>
+        </div>
+        <div class="modes-grid" id="modes-grid"></div>
+      </div>
+    </section>
+
+    <!-- Пошук (вкладка нижньої панелі): поле, нещодавні запити, швидкі теми -->
+    <section id="view-find" class="view hidden">
+      <div class="view-header">
+        <h1 class="view-title">Пошук</h1>
+        <p class="view-subtitle">Артисти, альбоми й треки</p>
+      </div>
+      <form class="find-box frosted" id="find-form" autocomplete="off">
+        <img src="icons/search.svg" alt="" class="svg-icon find-ico">
+        <input type="search" id="find-input" placeholder="Артист, альбом або трек..." enterkeyhint="search">
+        <button type="submit" class="btn btn-primary">Шукати</button>
+      </form>
+      <div class="find-section" id="find-recent-wrap">
+        <div class="row-between">
+          <h2 class="section-title">Нещодавні запити</h2>
+          <button type="button" class="find-clear" id="find-clear">Очистити</button>
+        </div>
+        <div class="find-chips" id="find-recent"></div>
+      </div>
+      <div class="find-section">
+        <h2 class="section-title">Швидкий пошук</h2>
+        <div class="find-chips" id="find-quick"></div>
       </div>
     </section>
 
@@ -560,9 +586,9 @@
   </footer>
 
   <script src="api.js?v=20261205a"></script>
-  <script src="app.js?v=20261205c"></script>
+  <script src="app.js?v=20261205e"></script>
   <script src="features.js?v=20261205c"></script>
-  <script src="smart.js?v=20261205a"></script>
+  <script src="smart.js?v=20261205e"></script>
   <script src="share-card.js?v=20261204d"></script>
 </body>
 </html>

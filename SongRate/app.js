@@ -162,6 +162,8 @@ function showView(viewId, pushHistory = true) {
   if (pushHistory) {
     if (viewId === 'view-home') setUrl('');
     else if (viewId === 'view-profile') setUrl('profile');
+    else if (viewId === 'view-modes') setUrl('modes');
+    else if (viewId === 'view-find') setUrl('find');
     else if (viewId === 'view-artist' && State.lastArtistId) setUrl(`artist=${encodeURIComponent(State.lastArtistId)}`);
     else if (viewId === 'view-search' && State.lastSearchQuery) setUrl(`search=${encodeURIComponent(State.lastSearchQuery)}`);
   }
@@ -224,6 +226,9 @@ async function handleUrlRouting() {
     await openFullSearch(searchQ, false);
   } else if (artistId) {
     await openArtistView(artistId, params.get('name'), null, false);
+  } else if (params.has('modes') || params.has('find')) {
+    stopTrackAudio();
+    showView(params.has('modes') ? 'view-modes' : 'view-find', false);
   } else if (params.has('profile')) {
     stopTrackAudio();
     updateProfileView();
@@ -799,6 +804,7 @@ function renderDropdown(items) {
 async function openFullSearch(query, updateUrl = true) {
   if (!query) return;
   State.lastSearchQuery = query;
+  if (window.SRFind) window.SRFind.remember(query);
   // Скасовуємо відкладений пошук у дропдауні, щоб він не вискочив поверх результатів
   cancelDropdownSearch();
   stopTrackAudio();
