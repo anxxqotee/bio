@@ -1410,3 +1410,6 @@ body.sr-blind-on .battle-card .battle-cover img {
 }
 .mode-vol-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 10px rgba(167, 139, 250, 0.8); }
 @media (max-width: 420px) { .mode-vol-range { width: 80px; } }
+
+/* Відступ між кнопкою «назад» і підписом у верхній панелі режимів */
+#view-battle .rating-top-bar, #view-quiz .rating-top-bar { gap: 14px; }
