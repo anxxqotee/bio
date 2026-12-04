@@ -289,7 +289,7 @@
     ctx.font = `800 34px ${FONT}`; ctx.fillStyle = '#f8fafc';
     ctx.fillText('SongRate', fx, fy + 4);
     ctx.textAlign = 'right';
-    const who = data.username || (window.State && State.username) || '';
+    const who = data.username || (typeof State !== 'undefined' && State.username) || '';
     const when = data.date || new Date().toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
     ctx.font = `600 26px ${FONT}`; ctx.fillStyle = '#a78bfa';
     ctx.fillText(who ? `@${who}` : 'haiduk.top/SongRate', R, fy - 8);
@@ -372,6 +372,6 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('btn-share-image');
-    if (btn) btn.addEventListener('click', () => open(window.State && State.displayedSummary));
+    if (btn) btn.addEventListener('click', () => open(typeof State !== 'undefined' ? State.displayedSummary : null));
   });
 })();
