@@ -760,7 +760,29 @@
   }
 
   // =====================================================================
-  window.SRModes = { startBattle, startQuiz };
+  // Повзунок гучності у верхній панелі режимів (батл, вікторина): та сама гучність, що й у студії оцінювання
+  function initModeVolume() {
+    document.querySelectorAll('#view-battle .rating-top-bar, #view-quiz .rating-top-bar').forEach((bar) => {
+      if (bar.querySelector('.mode-vol')) return;
+      const box = document.createElement('div');
+      box.className = 'mode-vol';
+      box.innerHTML = `
+        <button type="button" class="mode-vol-btn" aria-label="Вимкнути звук">
+          <img src="icons/volume.svg" alt="" class="svg-icon vol-on"><img src="icons/volume-mute.svg" alt="" class="svg-icon vol-off">
+        </button>
+        <input type="range" class="mode-vol-range" min="0" max="100" step="1" value="${Math.round((State.volume ?? 0.5) * 100)}" aria-label="Гучність">`;
+      bar.appendChild(box);
+      const range = box.querySelector('input');
+      let last = 0.5;
+      range.addEventListener('input', () => { if (window.srApplyVolume) window.srApplyVolume(range.value / 100); });
+      box.querySelector('button').addEventListener('click', () => {
+        const cur = State.volume ?? 0.5;
+        if (cur > 0) { last = cur; window.srApplyVolume(0); } else window.srApplyVolume(last || 0.5);
+      });
+    });
+  }
+  const setAudioVolume = (p) => { modeAudio.volume = p; };
+  window.SRModes = { startBattle, startQuiz, setAudioVolume };
   window.SR = {
     fillAvatar,
     onAuthChange,
@@ -777,6 +799,7 @@
   function init() {
     initAvatarUI();
     initPicker();
+    initModeVolume();
     renderModes();
     renderMyAvatar();
   }

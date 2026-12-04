@@ -1387,3 +1387,26 @@ body.sr-blind-on .battle-card .battle-cover img {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 @media (max-width: 520px) { .artist-avatar { width: 56px; height: 56px; } }
+
+
+/* ---------- Гучність у режимах ---------- */
+.mode-vol { display: flex; align-items: center; gap: 8px; margin-left: auto; padding-left: 12px; }
+.mode-vol-btn {
+  width: 36px; height: 36px; border-radius: 50%; padding: 0; flex: 0 0 auto;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: inherit;
+}
+.mode-vol-btn .svg-icon { width: 18px; height: 18px; grid-area: 1 / 1; transition: opacity 0.2s ease; }
+.mode-vol-btn .vol-off { opacity: 0; }
+.mode-vol.is-muted .vol-on { opacity: 0; }
+.mode-vol.is-muted .vol-off { opacity: 1; }
+.mode-vol-range {
+  -webkit-appearance: none; appearance: none; width: 110px; height: 6px; border-radius: 999px; outline: none;
+  background: rgba(255, 255, 255, 0.14); cursor: pointer; touch-action: none;
+}
+.mode-vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; border: 0; box-shadow: 0 0 10px rgba(167, 139, 250, 0.8);
+}
+.mode-vol-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 10px rgba(167, 139, 250, 0.8); }
+@media (max-width: 420px) { .mode-vol-range { width: 80px; } }

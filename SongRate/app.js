@@ -84,7 +84,7 @@ const State = {
   authMode: 'login',
   lastSearchResults: [],
   previousView: 'view-home',
-  volume: 0.8,
+  volume: (() => { try { const v = parseFloat(localStorage.getItem('songrate_volume')); return v >= 0 && v <= 1 ? v : 0.5; } catch (e) { return 0.5; } })(),
   activeReviewId: null,
   lastSummaryResult: null,
   displayedSummary: null,
@@ -1325,6 +1325,10 @@ function initVolumeControls() {
     const p = Math.max(0, Math.min(1, percent));
     State.volume = p;
     State.audio.volume = p;
+    try { localStorage.setItem('songrate_volume', String(p)); } catch (e) {}
+    document.querySelectorAll('.mode-vol-range').forEach((r) => { r.value = Math.round(p * 100); });
+    document.querySelectorAll('.mode-vol').forEach((m) => m.classList.toggle('is-muted', p === 0));
+    if (window.SRModes && window.SRModes.setAudioVolume) window.SRModes.setAudioVolume(p);
 
     volFill.style.width = `${p * 100}%`;
     volThumb.style.left = `${p * 100}%`;
@@ -1361,6 +1365,7 @@ function initVolumeControls() {
     window.addEventListener('pointercancel', stopVolDrag);
   });
 
+  window.srApplyVolume = applyVolume;
   applyVolume(State.volume);
 }
 
