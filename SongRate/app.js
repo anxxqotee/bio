@@ -229,6 +229,16 @@ function showToast(text) {
   toastTimer = setTimeout(() => toast.classList.add('hidden'), 2500);
 }
 
+// Базова адреса посилань «Поділитися». Порожньо = звичайна адреса сайту.
+// Якщо розгорнуто share-worker (див. share-worker/README.md), впиши сюди його адресу, наприклад
+// 'https://songrate-share.ТВІЙ-АКАУНТ.workers.dev/' — тоді Telegram та інші месенджери покажуть
+// картку з обкладинкою, назвою й оцінкою, а людину перекине на сайт.
+const SHARE_BASE = '';
+function shareUrl(kind, id) {
+  const base = SHARE_BASE || `${window.location.origin}${window.location.pathname}`;
+  return `${base}?${kind}=${encodeURIComponent(id)}`;
+}
+
 function copyToClipboard(url, message = 'Посилання скопійовано!') {
   const legacyCopy = () => {
     let ok = false;
@@ -285,7 +295,7 @@ async function openAlbumPage(albumId, updateUrl = true) {
   };
 
   document.getElementById('btn-share-album').onclick = () => {
-    const url = `${window.location.origin}${window.location.pathname}?album=${album.id}`;
+    const url = shareUrl('album', album.id);
     copyToClipboard(url, 'Посилання на альбом скопійовано!');
   };
 
@@ -399,7 +409,7 @@ async function openPublicProfile(userId, updateUrl = true) {
   }
 
   document.getElementById('btn-share-user-profile').onclick = () => {
-    const url = `${window.location.origin}${window.location.pathname}?user=${userId}`;
+    const url = shareUrl('user', userId);
     copyToClipboard(url, 'Посилання на профіль скопійовано!');
   };
 
@@ -525,7 +535,7 @@ function initSharingButtons() {
         : 'Увійди в акаунт і збережи оцінку, щоб нею поділитися');
       return;
     }
-    const url = `${window.location.origin}${window.location.pathname}?review=${encodeURIComponent(review.id)}`;
+    const url = shareUrl('review', review.id);
     copyToClipboard(url, 'Посилання на результат скопійовано!');
   });
 }

@@ -12,13 +12,22 @@
   <meta property="og:title" content="SongRate — оцінка музики">
   <meta property="og:description" content="Оцінюй альбоми, влаштовуй батли треків і вгадуй пісні за 5 секунд.">
   <meta property="og:url" content="https://haiduk.top/SongRate/">
-  <meta property="og:image" content="https://haiduk.top/SongRate/logo.png">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:locale" content="uk_UA">
+  <meta property="og:image" content="https://haiduk.top/SongRate/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SongRate — оцінка музики">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SongRate — оцінка музики">
+  <meta name="twitter:description" content="Оцінюй альбоми, влаштовуй батли треків і вгадуй пісні за 5 секунд.">
+  <meta name="twitter:image" content="https://haiduk.top/SongRate/og-image.jpg">
+  <link rel="apple-touch-icon" href="logo.png">
   <!-- Іконка на вкладці браузера (Favicon) -->
   <link rel="icon" type="image/png" href="logo.png">
 
-  <link rel="stylesheet" href="style.css?v=20261126a">
-  <link rel="stylesheet" href="features.css?v=20261126a">
+  <link rel="stylesheet" href="style.css?v=20261204a">
+  <link rel="stylesheet" href="features.css?v=20261204a">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -335,6 +344,10 @@
             <img src="icons/check.svg" alt="Поділитися" class="svg-icon btn-icon">
             Поділитися результатом
           </button>
+          <button id="btn-share-image" class="btn btn-inactive">
+            <img src="icons/star.svg" alt="" class="svg-icon btn-icon">
+            Картинка 3:4
+          </button>
           <button id="btn-re-rate" class="btn btn-inactive">
             <img src="icons/replay.svg" alt="Повторити" class="svg-icon btn-icon">
             Оцінити знову
@@ -544,8 +557,9 @@
   </footer>
 
   <script src="api.js?v=20261126a"></script>
-  <script src="app.js?v=20261126a"></script>
-  <script src="features.js?v=20261126a"></script>
+  <script src="app.js?v=20261204a"></script>
+  <script src="features.js?v=20261204a"></script>
   <script src="smart.js?v=20261126a"></script>
+  <script src="share-card.js?v=20261204a"></script>
 </body>
 </html>

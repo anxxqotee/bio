@@ -1334,8 +1334,7 @@ body {
 }
 
 .summary-tracks-scroll {
-  max-height: 280px;
-  overflow-y: auto;
+  /* Без внутрішнього скролу: сторінка просто стає вищою, треклист видно повністю */
   border-top: 1px solid var(--color-gray-border);
   border-bottom: 1px solid var(--color-gray-border);
   padding: 12px 0;
@@ -1497,8 +1496,7 @@ body {
 }
 
 .history-list {
-  max-height: 280px;
-  overflow-y: auto;
+  /* Без внутрішнього скролу: історія розтягує сторінку */
 }
 
 /* ВСПЛИВАЮЧЕ ПОВІДОМЛЕННЯ (TOAST) */
