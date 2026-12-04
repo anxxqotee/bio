@@ -57,6 +57,20 @@
     return lines;
   }
 
+  // Світіння для десяток — як на сайті: золотий текст із двома шарами сяйва
+  const isTen = (v) => Number(v) >= 9.9;
+  function glowText(ctx, text, x, y, color, on) {
+    if (on) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = 'rgba(251,191,36,.4)'; ctx.shadowBlur = 44; ctx.fillText(text, x, y);
+      ctx.shadowColor = 'rgba(251,191,36,.8)'; ctx.shadowBlur = 24; ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
   function placeholderCover(ctx, x, y, s) {
     const g = ctx.createLinearGradient(x, y, x + s, y + s);
     g.addColorStop(0, '#581c87'); g.addColorStop(1, '#831843');
@@ -185,10 +199,8 @@
     ctx.strokeStyle = 'rgba(255,255,255,.09)';
     ctx.beginPath(); ctx.arc(gcx, gcy, GR, 0, Math.PI * 2); ctx.stroke();
     const frac = Math.max(0.02, Math.min(1, avg / 10));
-    const gg = ctx.createLinearGradient(gcx - GR, gcy - GR, gcx + GR, gcy + GR);
-    gg.addColorStop(0, mainColor); gg.addColorStop(1, '#ec4899');
-    ctx.strokeStyle = gg;
-    ctx.shadowColor = mainColor; ctx.shadowBlur = 28;
+    ctx.strokeStyle = mainColor;
+    ctx.shadowColor = isTen(avg) ? 'rgba(251,191,36,.85)' : mainColor; ctx.shadowBlur = isTen(avg) ? 40 : 26;
     ctx.beginPath(); ctx.arc(gcx, gcy, GR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
     ctx.restore();
     // число
@@ -196,47 +208,53 @@
     ctx.textAlign = 'center';
     const numSize = single ? 100 : 88;
     ctx.font = `800 ${numSize}px ${FONT}`;
-    ctx.fillStyle = mainColor;
-    if (avg >= 9.9) { ctx.shadowColor = 'rgba(251,191,36,.8)'; ctx.shadowBlur = 34; }
     ctx.textBaseline = 'middle';
-    ctx.fillText(fmt(avg), gcx, gcy - 6);
-    ctx.shadowBlur = 0;
+    glowText(ctx, fmt(avg), gcx, gcy - 6, mainColor, isTen(avg));
     ctx.font = `600 ${single ? 26 : 22}px ${FONT}`;
     ctx.fillStyle = 'rgba(203,213,225,.8)';
     ctx.fillText(single ? 'з 10' : 'ЗАГАЛОМ', gcx, gcy + numSize * 0.62);
     ctx.restore();
 
-    // найкращий / найнижчий (лише для альбомів)
+    // найкращі / найнижчі треки (лише для альбомів). Якщо таких кілька — показуємо всі (до 3 назв, інакше кількість)
     const valid = tracks.filter((t) => (t.score ?? 0) > 0);
+    let blockBottom = GY + GR * 2 + 12;
     if (!single && valid.length) {
       const mx = Math.max(...valid.map((t) => t.score)), mn = Math.min(...valid.map((t) => t.score));
-      const best = valid.find((t) => t.score === mx), low = valid.find((t) => t.score === mn);
+      const bestTs = valid.filter((t) => t.score === mx), lowTs = valid.filter((t) => t.score === mn);
+      const namesOf = (arr) => (arr.length > 3 ? `${arr.length} треків з однаковим балом` : arr.map((t) => t.title).join(', '));
       const bx = gcx + GR + 56, bw = R - bx;
-      const chip = (y, label, t, col) => {
-        rr(ctx, bx, y, bw, 104, 28);
+      const chipLines = (text, scW) => { ctx.font = `700 30px ${FONT}`; return wrapLines(ctx, text, bw - 52 - scW - 16, 2); };
+      const chip = (y, label, text, score) => {
+        ctx.font = `800 40px ${FONT}`;
+        const sc = fmt(score), scW = ctx.measureText(sc).width;
+        const lines = chipLines(text, scW);
+        const h = 62 + lines.length * 36 + 14;
+        rr(ctx, bx, y, bw, h, 28);
         ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.font = `700 21px ${FONT}`; ctx.fillStyle = 'rgba(203,213,225,.75)';
         ctx.fillText(label, bx + 26, y + 36);
-        const sc = fmt(t.score);
-        ctx.font = `800 40px ${FONT}`;
-        const scW = ctx.measureText(sc).width;
-        ctx.fillStyle = col; ctx.textAlign = 'right';
-        ctx.fillText(sc, bx + bw - 26, y + 76);
+        ctx.font = `800 40px ${FONT}`; ctx.textAlign = 'right';
+        glowText(ctx, sc, bx + bw - 26, y + 76, scoreColor(score), isTen(score));
         ctx.textAlign = 'left';
         ctx.font = `700 30px ${FONT}`; ctx.fillStyle = '#f8fafc';
-        ctx.fillText(fitText(ctx, t.title, bw - 52 - scW - 16), bx + 26, y + 76);
+        lines.forEach((l, k) => ctx.fillText(l, bx + 26, y + 76 + k * 36));
+        return h;
       };
-      chip(GY + 8, mx === mn ? 'ВСІ ТРЕКИ' : 'НАЙКРАЩИЙ ТРЕК', best, scoreColor(mx));
-      if (mx !== mn) chip(GY + 8 + 104 + 20, 'НАЙНИЖЧИЙ БАЛ', low, scoreColor(mn));
-    } else if (single) {
-      // для одного треку: назва вже зверху, поруч лише підпис
+      let cy = GY + 8;
+      if (mx === mn) {
+        cy += chip(cy, 'ВСІ ТРЕКИ', valid.length > 1 ? `${valid.length} треків з однаковим балом` : valid[0].title, mx);
+      } else {
+        cy += chip(cy, bestTs.length > 1 ? 'НАЙКРАЩІ ТРЕКИ' : 'НАЙКРАЩИЙ ТРЕК', namesOf(bestTs), mx) + 20;
+        cy += chip(cy, lowTs.length > 1 ? 'НАЙНИЖЧІ БАЛИ' : 'НАЙНИЖЧИЙ БАЛ', namesOf(lowTs), mn);
+      }
+      blockBottom = Math.max(blockBottom, cy);
     }
 
     // — треклист
     const footerTop = H - PY - 128;
     if (!single && tracks.length) {
-      const ly = GY + GR * 2 + 64;
+      const ly = blockBottom + 52;
       ctx.font = `700 24px ${FONT}`; ctx.fillStyle = 'rgba(203,213,225,.8)';
       ctx.fillText('ОЦІНКИ ТРЕКІВ', L, ly);
       ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(L + 232, ly - 8, IW - 232, 2);
@@ -264,8 +282,8 @@
         const label = s > 0 ? fmt(s) : '—';
         ctx.font = `800 ${fs + 2}px ${FONT}`;
         const lw = ctx.measureText('10').width;
-        ctx.fillStyle = s > 0 ? col : '#64748b'; ctx.textAlign = 'right';
-        ctx.fillText(label, x + colW - 18, my);
+        ctx.textAlign = 'right';
+        glowText(ctx, label, x + colW - 18, my, s > 0 ? col : '#64748b', isTen(s));
         ctx.textAlign = 'left';
         const barW = cols === 1 ? 150 : cols === 2 ? 70 : 0;
         if (barW) {
