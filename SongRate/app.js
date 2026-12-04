@@ -142,6 +142,13 @@ function resetSiteTheme() {
   if (ambientWrap) ambientWrap.classList.remove('active');
 }
 
+// Мініатюри обкладинок: у списках, пошуку й картках беремо маленький розмір (iTunes віддає будь-який через URL) —
+// менше пам'яті й декодування, FPS не падає. Під час оцінювання лишаємо повну якість (там thumbArt не викликається).
+function thumbArt(url, size = 300) {
+  if (!url || typeof url !== 'string') return url;
+  return url.replace(/\/\d+x\d+(bb)?(-\d+)?\.(jpg|png|webp)/i, `/${size}x${size}bb.$3`);
+}
+
 // 2. НАВІГАЦІЯ ТА РОУТЕР
 function showView(viewId, pushHistory = true) {
   const currentActive = document.querySelector('.view:not(.hidden)');
@@ -320,7 +327,7 @@ async function openAlbumPage(albumId, updateUrl = true) {
     return;
   }
 
-  document.getElementById('album-page-cover').src = album.artwork;
+  document.getElementById('album-page-cover').src = thumbArt(album.artwork, 600);
   document.getElementById('album-page-title').textContent = album.title;
   const artistEl = document.getElementById('album-page-artist');
   artistEl.textContent = album.artist;
@@ -464,7 +471,7 @@ async function openPublicProfile(userId, updateUrl = true) {
     const scoreText = (score === 10) ? '10' : score.toFixed(1);
 
     card.innerHTML = `
-      <img src="${escapeHTML(item.artwork || 'icons/album-placeholder.svg')}" class="history-thumb" alt="" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
+      <img src="${escapeHTML(thumbArt(item.artwork, 120) || 'icons/album-placeholder.svg')}" class="history-thumb" alt="" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
       <div class="item-info">
         <span class="item-title">${escapeHTML(item.title)}</span>
         <span class="item-sub">${escapeHTML(item.artist)}</span>
@@ -672,7 +679,7 @@ async function loadHomeRecommendations() {
       const card = document.createElement('div');
       card.className = 'music-card frosted';
       card.innerHTML = `
-        <img src="${escapeHTML(album.artwork)}" alt="${escapeHTML(album.title)}" class="card-thumb" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
+        <img src="${escapeHTML(thumbArt(album.artwork, 300))}" alt="${escapeHTML(album.title)}" class="card-thumb" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
         <div class="card-title">${escapeHTML(album.title)}</div>
         <div class="card-artist">${escapeHTML(album.artist)}</div>
         <button class="btn btn-inactive btn-rate-album">Оцінити альбом</button>
@@ -776,11 +783,11 @@ function renderDropdown(items) {
     const title = it.trackName || it.collectionName || it.artistName;
     const sub = type === 'artist' ? (it.primaryGenreName || 'Артист') : (it.artistName || 'Артист');
     const fallback = type === 'artist' ? 'icons/artist-placeholder.svg' : 'icons/album-placeholder.svg';
-    const img = it.artworkUrl100 ? it.artworkUrl100.replace('100x100bb', '200x200bb') : fallback;
+    const img = it.artworkUrl100 ? thumbArt(it.artworkUrl100, 120) : fallback;
     const typeBadge = type === 'artist' ? 'Артист' : (type === 'track' ? 'Трек' : 'Альбом');
 
     el.innerHTML = `
-      <img src="${escapeHTML(img)}" alt="" class="${type === 'artist' ? 'artist-avatar-img' : ''}" onerror="this.onerror=null; this.src='${fallback}'">
+      <img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" class="${type === 'artist' ? 'artist-avatar-img' : ''}" onerror="this.onerror=null; this.src='${fallback}'">
       <div class="item-info">
         <span class="item-title">${escapeHTML(title)}</span>
         <span class="item-sub">${escapeHTML(sub)}</span>
@@ -853,11 +860,11 @@ function filterSearchResults(tab) {
     const title = it.trackName || it.collectionName || it.artistName;
     const sub = type === 'artist' ? (it.primaryGenreName || 'Виконавець') : it.artistName;
     const fallback = type === 'artist' ? 'icons/artist-placeholder.svg' : 'icons/album-placeholder.svg';
-    const img = it.artworkUrl100 ? it.artworkUrl100.replace('100x100bb', '200x200bb') : fallback;
+    const img = it.artworkUrl100 ? thumbArt(it.artworkUrl100, 120) : fallback;
     const typeBadge = type === 'artist' ? 'Артист' : (type === 'track' ? 'Трек' : 'Альбом');
 
     row.innerHTML = `
-      <img src="${escapeHTML(img)}" alt="" class="${type === 'artist' ? 'artist-avatar-img' : ''}" onerror="this.onerror=null; this.src='${fallback}'">
+      <img src="${escapeHTML(img)}" alt="" loading="lazy" decoding="async" class="${type === 'artist' ? 'artist-avatar-img' : ''}" onerror="this.onerror=null; this.src='${fallback}'">
       <div class="item-info">
         <span class="item-title">${escapeHTML(title)}</span>
         <span class="item-sub">${escapeHTML(sub)}</span>
@@ -947,7 +954,7 @@ function renderReleaseList(containerId, list, kind) {
     const card = document.createElement('div');
     card.className = 'music-card frosted';
     card.innerHTML = `
-      <img src="${escapeHTML(rel.artwork || 'icons/album-placeholder.svg')}" class="card-thumb" alt="" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
+      <img src="${escapeHTML(thumbArt(rel.artwork, 300) || 'icons/album-placeholder.svg')}" class="card-thumb" alt="" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
       <div class="card-title">${escapeHTML(rel.title)}</div>
       <div class="card-artist">${escapeHTML(rel.artist)}</div>
       <button class="btn btn-inactive">${kind === 'single' ? 'Оцінити трек' : 'Оцінити альбом'}</button>
@@ -1837,7 +1844,7 @@ function updateProfileView() {
     const scoreText = (item.avgScore === 10) ? '10' : Number(item.avgScore).toFixed(1);
 
     card.innerHTML = `
-      <img src="${escapeHTML(item.artwork || 'icons/album-placeholder.svg')}" class="history-thumb" alt="" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
+      <img src="${escapeHTML(thumbArt(item.artwork, 120) || 'icons/album-placeholder.svg')}" class="history-thumb" alt="" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
       <div class="item-info">
         <span class="item-title">${escapeHTML(item.title)}</span>
         <span class="item-sub">${escapeHTML(item.artist)}</span>

@@ -354,7 +354,7 @@
     })).slice(0, n);
   }
 
-  const art = (it, size = 600) => (it.artworkUrl100 ? it.artworkUrl100.replace('100x100bb', `${size}x${size}bb`) : 'icons/album-placeholder.svg');
+  const art = (it, size = 600) => (it.artworkUrl100 ? thumbArt(it.artworkUrl100, size) : 'icons/album-placeholder.svg');
 
   // ---------- Рулетка ----------
   async function runRoulette() {
@@ -471,7 +471,7 @@
       const row = document.createElement('div');
       row.className = 'dropdown-item';
       row.innerHTML = `
-        <img src="${esc(art(it, 200))}" alt="" onerror="this.onerror=null;this.src='icons/album-placeholder.svg'">
+        <img src="${esc(art(it, 120))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='icons/album-placeholder.svg'">
         <div class="item-info">
           <span class="item-title">${esc(it.collectionName)}</span>
           <span class="item-sub">${esc(it.artistName)} · ${it.trackCount || '?'} треків</span>
@@ -578,7 +578,7 @@
       card.className = 'battle-card frosted ' + (side ? 'is-right' : 'is-left');
       card.innerHTML = `
         <div class="battle-cover">
-          <img src="${esc(battle.album.artwork)}" alt="" onerror="this.src='icons/album-placeholder.svg'">
+          <img src="${esc(thumbArt(battle.album.artwork, 300))}" alt="" decoding="async" onerror="this.src='icons/album-placeholder.svg'">
           <button class="playback-btn battle-play" aria-label="Слухати"><img src="icons/play.svg" alt="" class="svg-icon"></button>
         </div>
         <div class="battle-title">${document.body.classList.contains('sr-blind-on') ? (side ? 'Трек B' : 'Трек A') : esc(t.title)}</div>
@@ -625,7 +625,7 @@
     arena.innerHTML = `
       <div class="battle-result">
         <div class="battle-trophy">${SRIcon('trophy')}</div>
-        <div class="battle-cover big"><img src="${esc(battle.album.artwork)}" alt=""></div>
+        <div class="battle-cover big"><img src="${esc(thumbArt(battle.album.artwork, 600))}" alt="" decoding="async"></div>
         <div class="battle-winner-label">Твій найкращий трек</div>
         <div class="battle-winner-title">${esc(winner.title)}</div>
         <ol class="battle-ranking">${ranking.map((t, i) => `<li><span>${i + 1}</span>${esc(t.title)}</li>`).join('')}</ol>
@@ -676,7 +676,7 @@
       </div>
       <div class="quiz-disc-wrap">
         <button class="quiz-disc" id="quiz-disc" aria-label="Слухати уривок">
-          <img src="${esc(quiz.album.artwork)}" alt="" onerror="this.src='icons/album-placeholder.svg'">
+          <img src="${esc(thumbArt(quiz.album.artwork, 400))}" alt="" decoding="async" onerror="this.src='icons/album-placeholder.svg'">
           <span class="quiz-disc-hole"></span>
         </button>
       </div>

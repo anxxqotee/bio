@@ -153,7 +153,7 @@
       card.style.animationDelay = `${i * 40}ms`;
       card.innerHTML = `
         <div class="card-thumb-wrap">
-          <img src="${esc(album.artwork)}" alt="${esc(album.title)}" class="card-thumb" loading="lazy" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
+          <img src="${esc(typeof thumbArt === 'function' ? thumbArt(album.artwork, 300) : album.artwork)}" alt="${esc(album.title)}" class="card-thumb" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='icons/album-placeholder.svg'">
           <span class="rec-reason">${esc(album.reason)}</span>
         </div>
         <div class="card-title">${esc(album.title)}</div>
