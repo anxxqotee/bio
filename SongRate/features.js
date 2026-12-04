@@ -423,24 +423,51 @@
   let pickerCb = null;
   let pickerSeq = 0;
 
+  // Уже оцінені альбоми (з історії) — їх зручно брати для режимів, навіть якщо пошук iTunes їх не знаходить
+  function ratedAlbums(q = '') {
+    const hist = (typeof State !== 'undefined' && State.ratingsHistory) || [];
+    const seen = new Set(), out = [];
+    const needle = q.toLowerCase();
+    for (const h of hist) {
+      if (!h || h.isSingleTrack || !h.albumId || seen.has(String(h.albumId))) continue;
+      if (Array.isArray(h.tracks) && h.tracks.length < 2) continue;
+      if (needle && !`${h.title} ${h.artist}`.toLowerCase().includes(needle)) continue;
+      seen.add(String(h.albumId));
+      out.push({ collectionId: h.albumId, collectionName: h.title, artistName: h.artist, artworkUrl100: h.artwork, trackCount: Array.isArray(h.tracks) ? h.tracks.length : 0, rated: true });
+    }
+    return out;
+  }
+
   function openPicker(title, cb) {
     pickerCb = cb;
     $('picker-title').textContent = title;
     $('picker-input').value = '';
     $('modal-picker').classList.remove('hidden');
-    renderPickerList(null);
+    const mine = ratedAlbums().slice(0, 8);
+    renderPickerList(mine.length ? [] : null, '', mine);
     // Одразу кілька пропозицій
     const seq = ++pickerSeq;
-    randomAlbums(6).then((list) => { if (seq === pickerSeq) renderPickerList(list, 'Можна вибрати з цих:'); });
+    randomAlbums(6).then((list) => { if (seq === pickerSeq) renderPickerList(list, 'Можна вибрати з цих:', mine); });
     setTimeout(() => $('picker-input').focus(), 50);
   }
 
-  function renderPickerList(list, caption) {
+  // mine — оцінені альбоми, показуються першими; list — результати пошуку / пропозиції
+  function renderPickerList(list, caption, mine = []) {
     const box = $('picker-results');
-    if (list === null) { box.innerHTML = '<p class="item-sub">Шукаємо альбоми...</p>'; return; }
-    if (!list.length) { box.innerHTML = '<p class="item-sub">Нічого не знайдено</p>'; return; }
-    box.innerHTML = caption ? `<p class="item-sub picker-caption">${esc(caption)}</p>` : '';
-    list.forEach((it) => {
+    const own = new Set(mine.map((m) => String(m.collectionId)));
+    if (list) list = list.filter((it) => !own.has(String(it.collectionId)));
+    if (list === null && !mine.length) { box.innerHTML = '<p class="item-sub">Шукаємо альбоми...</p>'; return; }
+    if (!mine.length && !list.length) { box.innerHTML = '<p class="item-sub">Нічого не знайдено</p>'; return; }
+    box.innerHTML = '';
+    if (mine.length) box.insertAdjacentHTML('beforeend', '<p class="item-sub picker-caption">З твоїх оцінених:</p>');
+    mine.forEach((it) => addPickerRow(box, it));
+    if (list === null) { box.insertAdjacentHTML('beforeend', '<p class="item-sub picker-caption">Шукаємо ще...</p>'); return; }
+    if (list.length && caption) box.insertAdjacentHTML('beforeend', `<p class="item-sub picker-caption">${esc(caption)}</p>`);
+    list.forEach((it) => addPickerRow(box, it));
+  }
+
+  function addPickerRow(box, it) {
+    {
       const row = document.createElement('div');
       row.className = 'dropdown-item';
       row.innerHTML = `
@@ -451,7 +478,7 @@
         </div>`;
       row.addEventListener('click', () => choosePicked(it.collectionId));
       box.appendChild(row);
-    });
+    }
   }
 
   function choosePicked(id) {
@@ -472,11 +499,12 @@
       clearTimeout(t);
       const q = e.target.value.trim();
       if (q.length < 2) return;
+      const mine = ratedAlbums(q);
+      renderPickerList(null, '', mine);   // оцінені з історії — миттєво, без очікування iTunes
       t = setTimeout(async () => {
         const seq = ++pickerSeq;
-        renderPickerList(null);
         const list = await MusicAPI.searchAlbums(q, 15);
-        if (seq === pickerSeq) renderPickerList(list.filter((it) => (it.trackCount || 0) >= 2));
+        if (seq === pickerSeq) renderPickerList(list.filter((it) => (it.trackCount || 0) >= 2), '', mine);
       }, 350);
     });
     $('btn-picker-random').addEventListener('click', async () => {
