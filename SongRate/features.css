@@ -1293,11 +1293,45 @@ body.sr-blind-on .battle-card .battle-cover img {
   gap: 14px;
 }
 
+.sc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: -4px;
+}
+
+.sc-ratio {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sc-ratio-btn {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sc-ratio-btn.active {
+  background: rgba(139, 92, 246, 0.35);
+  color: #fff;
+}
+
 .sc-close {
-  align-self: flex-end;
   padding: 8px !important;
   border-radius: 50% !important;
-  margin: -2px -2px -4px 0;
+  margin: -2px -2px 0 0;
 }
 
 .sc-preview {
@@ -1307,11 +1341,14 @@ body.sr-blind-on .battle-card .battle-cover img {
   align-items: center;
   justify-content: center;
   aspect-ratio: 3 / 4;
-  max-height: calc(100dvh - 210px);
+  max-height: calc(100dvh - 215px);
   margin: 0 auto;
   width: auto;
   max-width: 100%;
 }
+
+.sc-preview[data-ratio="9:16"],
+.sc-preview[data-ratio="9:16"] .sc-img { aspect-ratio: 9 / 16; }
 
 .sc-img {
   display: block;
