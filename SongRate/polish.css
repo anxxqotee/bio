@@ -147,3 +147,44 @@ h1, h2, h3 { text-wrap: balance; }
 
 /* ---------- Футер ---------- */
 .site-footer { color: var(--text-dim); letter-spacing: 0.08em; font-size: 0.78rem; }
+
+/* =====================================================================
+   Другий прохід: знайдені під час перевірки всіх екранів дефекти
+   ===================================================================== */
+
+/* Сітка релізів на телефоні — дві колонки (однa велетенська картка на весь екран виглядала грубо) */
+@media (max-width: 640px) {
+  .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .music-card .card-title, .music-card .card-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .music-card .card-title { font-size: 0.95rem; }
+  .music-card .btn { padding-left: 10px; padding-right: 10px; font-size: 0.85rem; }
+}
+
+/* Зручні цілі натискання на дотикових екранах (мінімум 44px) */
+@media (pointer: coarse) {
+  .btn, .tab-btn, .find-chip { min-height: 44px; }
+  #btn-save-username { min-height: 40px; }
+}
+
+/* Вузькі екрани (320px): вкладки пошуку прокручуються, а не вилазять за межі */
+.search-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-left: -2px; padding: 2px; }
+.search-tabs::-webkit-scrollbar { display: none; }
+.tab-btn { flex: 0 0 auto; white-space: nowrap; }
+.view-header.row-between { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .view-header.row-between > .btn, .view-header.row-between > .btn-back { padding: 9px 16px; }
+  #view-search .view-title, #view-artist .view-title { font-size: 1.6rem; }
+}
+
+/* Рядки треків у альбомі: кнопка не переноситься на два рядки */
+.album-track-row .btn { white-space: nowrap; flex-shrink: 0; padding: 8px 16px; }
+.album-track-row > :first-child, .album-track-row .track-name { min-width: 0; }
+
+/* Сповіщення не накладається на нижню навігацію */
+body:has(#bottom-nav:not(.is-hidden)) .toast-notify { bottom: 104px; }
+.toast-notify { max-width: calc(100vw - 32px); text-align: center; }
+
+/* Вікно вибору альбому: однакові відступи й м'яке затухання списку знизу */
+.picker-results { padding: 0 2px 6px; margin-left: -2px; margin-right: -2px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+.picker-results .dropdown-item { padding: 9px 4px; }
+.picker-caption { padding: 4px 2px 8px; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.72rem; font-weight: 700; color: var(--text-dim) !important; }
