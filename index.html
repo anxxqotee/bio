@@ -2854,18 +2854,18 @@
 <body>
   <!-- Інтро: монограма АГ (відтворює ролик; раз за сесію, клік — пропустити) -->
   <style>
-    #intro-logo{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg);animation:ilBg 2.65s linear forwards}
+    #intro-logo{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg);animation:ilBg 2.35s linear forwards}
     #intro-logo svg{width:clamp(150px,24vw,300px);height:auto;overflow:visible;color:var(--text)}
-    #intro-logo .ip{animation:2.65s linear both}
+    #intro-logo .ip{animation:2.35s linear both}
     #intro-logo .ia{animation-name:ilA}
     #intro-logo .id{animation-name:ilD}
     #intro-logo .iv{animation-name:ilV}
     #intro-logo .ih{animation-name:ilH}
-    @keyframes ilA{0%,1.9%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*-1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}24.5%,39.6%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}49%,77.4%{transform:translate(calc(var(--d)*0px + 24px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.7,0,.78,.4)}100%{transform:translate(calc(var(--d)*0px + 24px),calc(var(--d)*-1px))}}
-    @keyframes ilD{0%,1.9%{transform:translate(calc(var(--d)*-0.7px + 0px),calc(var(--d)*1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}24.5%,39.6%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}49%,77.4%{transform:translate(calc(var(--d)*0px + 24px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.7,0,.78,.4)}100%{transform:translate(calc(var(--d)*-0.7px + 24px),calc(var(--d)*1px))}}
-    @keyframes ilV{0%,1.9%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}24.5%,39.6%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}49%,77.4%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.7,0,.78,.4)}100%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*1px))}}
-    @keyframes ilH{0%,1.9%{transform:translate(calc(var(--d)*1px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}24.5%,39.6%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}49%,80%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.7,0,.78,.4)}100%{transform:translate(calc(var(--d)*1px + -22px),calc(var(--d)*0px))}}
-    @keyframes ilBg{0%,90%{opacity:1}100%{opacity:0;visibility:hidden}}
+    @keyframes ilA{0%,2.1%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*-1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + 24px),calc(var(--d)*0px))}}
+    @keyframes ilD{0%,2.1%{transform:translate(calc(var(--d)*-0.7px + 0px),calc(var(--d)*1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + 24px),calc(var(--d)*0px))}}
+    @keyframes ilV{0%,2.1%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*0px))}}
+    @keyframes ilH{0%,2.1%{transform:translate(calc(var(--d)*1px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*0px))}}
+    @keyframes ilBg{0%,87.2%{opacity:1;animation-timing-function:ease-in}100%{opacity:0;visibility:hidden}}
   </style>
   <div id="intro-logo" aria-hidden="true">
     <svg viewBox="357 190 224 160">
@@ -2879,7 +2879,7 @@
   </div>
   <script>(function(){var el=document.getElementById('intro-logo');try{if(sessionStorage.getItem('intro_seen')||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}sessionStorage.setItem('intro_seen','1')}catch(e){}
   var sv=el.firstElementChild,s=sv.getBoundingClientRect().width/224;el.style.setProperty('--d',Math.ceil(Math.max(innerWidth,innerHeight)/s/1.6));
-  var done=function(){el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(done,2750)})();</script>
+  var done=function(){el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(done,2450)})();</script>
 
 
   <canvas id="rayCanvas"></canvas>
@@ -3006,7 +3006,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.24.1",
+      footer: "Артем Гай · 2026 · v4.24.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
