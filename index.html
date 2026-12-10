@@ -2852,6 +2852,32 @@
   </style>
 </head>
 <body>
+  <!-- Інтро: монограма АГ (раз за сесію, клік — пропустити) -->
+  <style>
+    #intro-logo{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg);animation:ilBg 1.45s ease forwards}
+    #intro-logo svg{overflow:visible;color:var(--text);animation:ilLogo 1.45s cubic-bezier(.5,0,.2,1) forwards}
+    #intro-logo .ip{opacity:0;transform-box:fill-box;transform-origin:center;animation:ilPiece .7s cubic-bezier(.22,1.2,.36,1) forwards}
+    #intro-logo .ip1{--x:-90px;--y:70px}
+    #intro-logo .ip2{--x:0px;--y:-110px;animation-delay:.05s}
+    #intro-logo .ip3{--x:0px;--y:110px;animation-delay:.1s}
+    #intro-logo .ip4{--x:110px;--y:0px;animation-delay:.15s}
+    @keyframes ilPiece{from{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}to{opacity:1;transform:none}}
+    @keyframes ilLogo{0%,68%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
+    @keyframes ilBg{0%,72%{opacity:1}100%{opacity:0;visibility:hidden}}
+  </style>
+  <div id="intro-logo" aria-hidden="true">
+    <svg viewBox="30 20 420 305" width="180" height="131">
+      <g fill="none" stroke="currentColor" stroke-width="72" stroke-linecap="round" stroke-linejoin="round">
+        <path class="ip ip1" d="M73.5 281.5 224.5 67"/>
+        <path class="ip ip2" d="M224.5 67V281"/>
+        <path class="ip ip3" d="M300.5 62V281"/>
+        <path class="ip ip4" d="M300.5 62H404"/>
+      </g>
+    </svg>
+  </div>
+  <script>(function(){var el=document.getElementById('intro-logo');try{if(sessionStorage.getItem('intro_seen')||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}sessionStorage.setItem('intro_seen','1')}catch(e){}
+  var done=function(){el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(done,1500)})();</script>
+
 
   <canvas id="rayCanvas"></canvas>
 
@@ -2977,7 +3003,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.23",
+      footer: "Артем Гай · 2026 · v4.24",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
