@@ -188,3 +188,15 @@ body:has(#bottom-nav:not(.is-hidden)) .toast-notify { bottom: 104px; }
 .picker-results { padding: 0 2px 6px; margin-left: -2px; margin-right: -2px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
 .picker-results .dropdown-item { padding: 9px 4px; }
 .picker-caption { padding: 4px 2px 8px; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.72rem; font-weight: 700; color: var(--text-dim) !important; }
+
+/* ===== Intro splash (monogram) ===== */
+#sr-intro{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg-black,#050508);animation:srIntroBg 1.45s ease forwards;pointer-events:auto}
+#sr-intro svg{overflow:visible;animation:srIntroLogo 1.45s cubic-bezier(.5,0,.2,1) forwards}
+#sr-intro .ip{opacity:0;animation:srIntroPiece .7s cubic-bezier(.22,1.2,.36,1) forwards}
+#sr-intro .ip1{--x:-90px;--y:70px}
+#sr-intro .ip2{--x:0px;--y:-110px;animation-delay:.05s}
+#sr-intro .ip3{--x:0px;--y:110px;animation-delay:.1s}
+#sr-intro .ip4{--x:110px;--y:0px;animation-delay:.15s}
+@keyframes srIntroPiece{from{opacity:0;transform:translate(var(--x),var(--y)) scale(.4);transform-box:fill-box;transform-origin:center}to{opacity:1;transform:none;transform-box:fill-box;transform-origin:center}}
+@keyframes srIntroLogo{0%,68%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
+@keyframes srIntroBg{0%,72%{opacity:1}100%{opacity:0;visibility:hidden}}
