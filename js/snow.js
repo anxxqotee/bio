@@ -18,7 +18,7 @@
   var flakes = [], sprites = null, spriteLight = null, light = false, themeAt = 0;
   var surfaces = [], surfMap = new WeakMap(), ground = null, surfAt = 0, surfDirty = true;
   var level = 0, slow = 0, cut = false;
-  var arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
+  var logoImgEl = null, shOc = null, arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
   var LOGO_SRC = 'img/logo-trn.webp', LOGO_RES = 256;
 
   var SEL = [['.link-card', 5], ['.username-badge', 3], ['.avatar-inner', 6], ['.theme-toggle', 3]];
@@ -133,7 +133,7 @@
           var slope = Math.abs(b - a) / (6 / LOGO_RES);
           cap[k] = Math.max(.1, Math.min(1, 1.1 - slope * .8));
         }
-        logoTops = tops; logoCapImg = cap; surfDirty = true;
+        logoTops = tops; logoCapImg = cap; logoImgEl = im; surfDirty = true;
       } catch (e) { logoTops = null; }
     };
     im.src = LOGO_SRC;
@@ -227,7 +227,7 @@
 
   /* ---------- малювання ---------- */
   function drawLogo(s) {
-    var n = s.n, h = s.h, w = s.x1 - s.x0, v = s.vis, i, run = [];
+    var n = s.n, h = s.h, w = s.x1 - s.x0, v = s.vis, i, run = [], shadows = [];
     function flush() {
       if (run.length < 2) { run = []; return; }
       var minY = 1e9, maxY = -1e9, k, avg = 0;
@@ -241,13 +241,7 @@
       ctx.lineTo(run[run.length - 1].x, run[run.length - 1].y + 1);
       for (k = run.length - 1; k >= 0; k--) ctx.lineTo(run[k].x, run[k].y + 1);
       ctx.closePath(); ctx.fill();
-      // тінь від снігу на самому логотипі: вузька синювата смужка під краєм
-      ctx.strokeStyle = 'rgba(40,75,130,' + Math.min(.42, .12 + avg * .08) + ')';
-      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.shadowColor = 'rgba(40,75,130,.5)'; ctx.shadowBlur = 3;
-      ctx.beginPath(); ctx.moveTo(run[0].x, run[0].y + 2);
-      for (k = 1; k < run.length; k++) ctx.lineTo(run[k].x, run[k].y + 2);
-      ctx.stroke(); ctx.shadowBlur = 0;
+      shadows.push({ pts: run, k: Math.min(1, avg / 3) });
       run = [];
     }
     for (i = 0; i < n; i++) {
@@ -258,6 +252,30 @@
       if (i + 1 < n && s.tops[Math.floor((i + 1.5) / n * LOGO_RES)] < 0) { run[run.length - 1].hh *= .5; }
     }
     flush();
+    if (shadows.length && logoImgEl) {
+      // м'яка тінь від снігу всередині логотипа: кілька тонких смуг з згасанням, обрізаних по формі знака
+      var sc = Math.min(dpr, 2), ow = Math.round(w * sc), oh = Math.round(s.hgt * sc);
+      if (!shOc) shOc = document.createElement('canvas');
+      if (shOc.width !== ow || shOc.height !== oh) { shOc.width = ow; shOc.height = oh; }
+      var o = shOc.getContext('2d');
+      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, ow, oh); o.setTransform(sc, 0, 0, sc, 0, 0);
+      o.lineCap = 'round'; o.lineJoin = 'round'; o.lineWidth = 1.5;
+      for (var q = 0; q < shadows.length; q++) {
+        var pts = shadows[q].pts, kk = shadows[q].k;
+        for (var z = 0; z < 12; z++) {
+          o.strokeStyle = 'rgba(55,90,145,' + (.09 * kk * Math.pow(1 - z / 12, 2.2)).toFixed(3) + ')';
+          o.beginPath();
+          for (var m = 0; m < pts.length; m++) {
+            var px = pts[m].x - s.x0, py = pts[m].y - s.top + .8 + z * .55;
+            if (m === 0) o.moveTo(px, py); else o.lineTo(px, py);
+          }
+          o.stroke();
+        }
+      }
+      o.globalCompositeOperation = 'destination-in'; o.setTransform(1, 0, 0, 1, 0, 0);
+      o.drawImage(logoImgEl, 0, 0, ow, oh); o.globalCompositeOperation = 'source-over';
+      ctx.drawImage(shOc, s.x0, s.top, w, s.hgt);
+    }
   }
   function drawSurface(s) {
     if (s.logo) return drawLogo(s);
@@ -381,9 +399,10 @@
     if (!egg) {
       if (light) { ctx.fillStyle = 'rgba(255,255,255,.97)'; ctx.shadowColor = 'rgba(90,120,170,.55)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = -.5; }
       else { ctx.fillStyle = 'rgba(244,248,255,.94)'; ctx.shadowColor = 'rgba(190,215,255,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 0; }
-      for (var j = 0; j < surfaces.length; j++) drawSurface(surfaces[j]);
+      for (var j = 0; j < surfaces.length; j++) if (!surfaces[j].logo) drawSurface(surfaces[j]);
       if (ground) drawGround();
       ctx.shadowBlur = 0;
+      for (j = 0; j < surfaces.length; j++) if (surfaces[j].logo) drawLogo(surfaces[j]);   // останнім: змінює стиль заливки
     }
     if (drops.length) updateDrops(dt);
   }
