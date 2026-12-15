@@ -152,7 +152,7 @@
       for (j = 0; j < n; j++) logo.h[j] = level * logo.max * cap[j] * (.7 + Math.random() * .3);
     }
     logo.x0 = r.left; logo.x1 = r.right; logo.top = r.top; logo.hgt = r.height; logo.r = 0;
-    logo.el = el;
+    logo.el = el; logo.op = effOpacity(el);
     return logo;
   }
 
@@ -181,7 +181,7 @@
         rv = Math.min(rv, r.width / 2, r.height / 2);
         var m = surfMap.get(el);
         if (!m) { m = makeSurface(p[1], r.width); m.el = el; surfMap.set(el, m); }
-        m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv;
+        m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv; m.op = effOpacity(el);
         if (p[0] === '.avatar-inner') {
           arcSurf = m;
           if (aqua) { var lg = getLogo(el, r); if (lg) list.push(lg); continue; }   // в Aqua кола нема — сніг лягає на логотип
@@ -190,6 +190,15 @@
       }
     });
     surfaces = list;
+  }
+  function effOpacity(el) {          // з урахуванням предків: поява блоків анімує opacity на обгортках
+    var o = 1;
+    while (el && el !== document.documentElement) {
+      var v = parseFloat(getComputedStyle(el).opacity);
+      if (v < 1) o *= v;
+      el = el.parentElement;
+    }
+    return o;
   }
   function yTop(s, x) {
     if (s.logo) {
@@ -228,6 +237,8 @@
 
   /* ---------- малювання ---------- */
   function drawLogo(s) {
+    if (s.op < .02) return;
+    ctx.globalAlpha = s.op == null ? 1 : s.op;
     var n = s.n, h = s.h, w = s.x1 - s.x0, v = s.vis, i, run = [], shadows = [];
     function flush() {
       if (run.length < 2) { run = []; return; }
@@ -277,9 +288,12 @@
       o.drawImage(logoImgEl, 0, 0, ow, oh); o.globalCompositeOperation = 'source-over';
       ctx.drawImage(shOc, s.x0, s.top, w, s.hgt);
     }
+    ctx.globalAlpha = 1;
   }
   function drawSurface(s) {
     if (s.logo) return drawLogo(s);
+    if (s.op < .02) return;
+    ctx.globalAlpha = s.op == null ? 1 : s.op;
     var n = s.n, h = s.h, w = s.x1 - s.x0, sum = 0, i, vis = s.vis == null ? 1 : s.vis;
     for (i = 0; i < n; i++) sum += h[i];
     if (sum < .25) return;
@@ -367,6 +381,7 @@
       if (!sf.el) continue;
       var rr = sf.el.getBoundingClientRect();
       sf.x0 = rr.left; sf.x1 = rr.right; sf.top = rr.top; if (sf.logo) sf.hgt = rr.height;
+      if (t - t0 < 6000) sf.op = effOpacity(sf.el);      // у перші секунди стежимо за появою блоків
     }
     var isAqua = document.documentElement.getAttribute('data-theme') === 'aqua';
     if (aqua === null) { aqua = isAqua; surfDirty = true; }
@@ -387,7 +402,7 @@
         var hit = false, k;
         for (k = 0; k < surfaces.length; k++) {
           var s = surfaces[k];
-          if (f.x > s.x0 + 2 && f.x < s.x1 - 2) {
+          if (s.op > .9 && f.x > s.x0 + 2 && f.x < s.x1 - 2) {
             var ty = yTop(s, f.x);
             if (py < ty && f.y >= ty) { addSnow(s, (f.x - s.x0) / (s.x1 - s.x0), f.mass * RATE, 1.3); hit = true; break; }
           }
@@ -407,8 +422,8 @@
     if (!egg) {
       if (light) { ctx.fillStyle = 'rgba(255,255,255,.97)'; ctx.shadowColor = 'rgba(90,120,170,.55)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = -.5; }
       else { ctx.fillStyle = 'rgba(244,248,255,.94)'; ctx.shadowColor = 'rgba(190,215,255,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 0; }
-      for (var j = 0; j < surfaces.length; j++) if (!surfaces[j].logo) drawSurface(surfaces[j]);
-      if (ground) drawGround();
+      for (var j = 0; j < surfaces.length; j++) if (!surfaces[j].logo) { drawSurface(surfaces[j]); ctx.globalAlpha = 1; }
+      if (ground) { ctx.globalAlpha = Math.min(1, Math.max(0, (t - t0 - 2300) / 800)); drawGround(); ctx.globalAlpha = 1; }   // замет унизу з'являється після інтро
       ctx.shadowBlur = 0;
       for (j = 0; j < surfaces.length; j++) if (surfaces[j].logo) drawLogo(surfaces[j]);   // останнім: змінює стиль заливки
     }

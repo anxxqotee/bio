@@ -2877,9 +2877,12 @@
       </g>
     </svg>
   </div>
-  <script>(function(){var el=document.getElementById('intro-logo');try{if(sessionStorage.getItem('intro_seen')||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}sessionStorage.setItem('intro_seen','1')}catch(e){}
-  var sv=el.firstElementChild,s=sv.getBoundingClientRect().width/224;el.style.setProperty('--d',Math.ceil(Math.max(innerWidth,innerHeight)/s/1.6));
-  var done=function(){el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(done,2450)})();</script>
+  <script>(function(){var el=document.getElementById('intro-logo');
+  // Інтро грає при кожному завантаженні (і при оновленні); анімація появи блоків стартує, коли воно починає згасати
+  var fin=function(){if(window.__introWait){window.__introWait=false;window.dispatchEvent(new Event('introdone'))}};
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}}catch(e){}
+  window.__introWait=true;
+  var done=function(){fin();el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(fin,2050);setTimeout(done,2450)})();</script>
 
 
   <canvas id="rayCanvas"></canvas>
@@ -3006,7 +3009,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.27.2",
+      footer: "Артем Гай · 2026 · v4.28",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3688,6 +3691,8 @@
     const mainContainer = document.getElementById('mainContainer');
     let introTimer = null;
     function startAnimations() {
+      // Поки грає інтро-заставка, поява блоків чекає (стартує на подію introdone)
+      if (window.__introWait) { window.addEventListener('introdone', startAnimations, { once: true }); return; }
       mainContainer.classList.add('ready');
       // Коли поява відіграла — вимикаємо її назавжди, щоб перемикання теми не запускало її знову
       if (!introTimer) {
@@ -6179,6 +6184,6 @@
   <script src="js/egg3d.js?v=20261128b"></script>
   <!-- Фонове світіння у WebGL2 з дизерінгом (запасний варіант — CSS-плями) -->
   <script src="js/glow-gl.js?v=20261201c"></script>
-  <script src="js/snow.js?v=20261215d" defer></script>
+  <script src="js/snow.js?v=20261216a" defer></script>
 </body>
 </html>
