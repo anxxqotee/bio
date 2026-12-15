@@ -152,6 +152,7 @@
       for (j = 0; j < n; j++) logo.h[j] = level * logo.max * cap[j] * (.7 + Math.random() * .3);
     }
     logo.x0 = r.left; logo.x1 = r.right; logo.top = r.top; logo.hgt = r.height; logo.r = 0;
+    logo.el = el;
     return logo;
   }
 
@@ -360,6 +361,13 @@
     if (t - themeAt > 1000) { themeAt = t; pickTheme(); }
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
 
+    // позиції поверхонь оновлюємо щокадру, щоб сніг не відставав від карток, що розкриваються/зсуваються
+    for (var q = 0; q < surfaces.length; q++) {
+      var sf = surfaces[q];
+      if (!sf.el) continue;
+      var rr = sf.el.getBoundingClientRect();
+      sf.x0 = rr.left; sf.x1 = rr.right; sf.top = rr.top; if (sf.logo) sf.hgt = rr.height;
+    }
     var isAqua = document.documentElement.getAttribute('data-theme') === 'aqua';
     if (aqua === null) { aqua = isAqua; surfDirty = true; }
     else if (isAqua !== aqua) themeChanged(isAqua);
