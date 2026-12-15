@@ -18,6 +18,8 @@
   var flakes = [], sprites = null, spriteLight = null, light = false, themeAt = 0;
   var surfaces = [], surfMap = new WeakMap(), ground = null, surfAt = 0, surfDirty = true;
   var level = 0, slow = 0, cut = false;
+  var arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
+  var LOGO_SRC = 'img/logo-trn.webp', LOGO_RES = 256;
 
   var SEL = [['.link-card', 5], ['.username-badge', 3], ['.avatar-inner', 6], ['.theme-toggle', 3]];
   var COL = 4;
@@ -111,6 +113,48 @@
     flakes = out;
   }
 
+  /* ---------- контур логотипа (з тієї ж маски, що й на сторінці) ---------- */
+  function loadLogo() {
+    var im = new Image();
+    im.onload = function () {
+      try {
+        var c = document.createElement('canvas'); c.width = c.height = LOGO_RES;
+        var x = c.getContext('2d'); x.drawImage(im, 0, 0, LOGO_RES, LOGO_RES);
+        var d = x.getImageData(0, 0, LOGO_RES, LOGO_RES).data, tops = new Float32Array(LOGO_RES), r, k;
+        for (k = 0; k < LOGO_RES; k++) {
+          tops[k] = -1;
+          for (r = 0; r < LOGO_RES; r++) if (d[(r * LOGO_RES + k) * 4 + 3] > 90) { tops[k] = r / LOGO_RES; break; }
+        }
+        // на похилих краях сніг не тримається — запас товщини залежить від крутості
+        var cap = new Float32Array(LOGO_RES);
+        for (k = 0; k < LOGO_RES; k++) {
+          var a = tops[Math.max(0, k - 3)], b = tops[Math.min(LOGO_RES - 1, k + 3)];
+          if (tops[k] < 0 || a < 0 || b < 0) { cap[k] = tops[k] < 0 ? 0 : .35; continue; }
+          var slope = Math.abs(b - a) / (6 / LOGO_RES);
+          cap[k] = Math.max(.1, Math.min(1, 1.1 - slope * .8));
+        }
+        logoTops = tops; logoCapImg = cap; surfDirty = true;
+      } catch (e) { logoTops = null; }
+    };
+    im.src = LOGO_SRC;
+  }
+  function getLogo(el, r) {
+    if (!logoTops) return null;
+    var n = Math.max(8, Math.round(r.width / COL));
+    if (!logo || logo.n !== n) {
+      var cap = new Float32Array(n), nz = noiseCols(n, 3.1), j, t;
+      for (j = 0; j < n; j++) {
+        var c0 = Math.floor(j / n * LOGO_RES), c1 = Math.max(c0 + 1, Math.floor((j + 1) / n * LOGO_RES)), sum = 0, m = 0;
+        for (t = c0; t < c1; t++) { sum += logoCapImg[t]; m++; }
+        cap[j] = (sum / m) * nz[j];
+      }
+      logo = { logo: true, tops: logoTops, max: 7, n: n, h: new Float32Array(n), cap: cap, vis: 1 };
+      for (j = 0; j < n; j++) logo.h[j] = level * logo.max * cap[j] * (.7 + Math.random() * .3);
+    }
+    logo.x0 = r.left; logo.x1 = r.right; logo.top = r.top; logo.hgt = r.height; logo.r = 0;
+    return logo;
+  }
+
   /* ---------- шар снігу на поверхнях ---------- */
   function noiseCols(n, seed) {          // плавний шум 0.7..1 для природної нерівності
     var a = new Float32Array(n);
@@ -135,19 +179,29 @@
         if (/%/.test(rad)) rv = rv / 100 * Math.min(r.width, r.height);
         rv = Math.min(rv, r.width / 2, r.height / 2);
         var m = surfMap.get(el);
-        if (!m) { m = makeSurface(p[1], r.width); surfMap.set(el, m); }
+        if (!m) { m = makeSurface(p[1], r.width); m.el = el; surfMap.set(el, m); }
         m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv;
+        if (p[0] === '.avatar-inner') {
+          arcSurf = m;
+          if (aqua) { var lg = getLogo(el, r); if (lg) list.push(lg); continue; }   // в Aqua кола нема — сніг лягає на логотип
+        }
         list.push(m);
       }
     });
     surfaces = list;
   }
   function yTop(s, x) {
+    if (s.logo) {
+      var c = Math.floor((x - s.x0) / (s.x1 - s.x0) * LOGO_RES);
+      if (c < 0 || c >= LOGO_RES || s.tops[c] < 0) return Infinity;
+      return s.top + s.tops[c] * s.hgt;
+    }
     var dx = Math.min(x - s.x0, s.x1 - x);
     if (dx >= s.r) return s.top;
     var q = s.r - dx; return s.top + s.r - Math.sqrt(Math.max(0, s.r * s.r - q * q));
   }
   function edgeTaper(s, x) {
+    if (s.logo) return 1;
     var dx = Math.min(x - s.x0, s.x1 - x);
     if (dx >= s.r || s.r < 1) return 1;
     var t = dx / s.r; return t * t * (3 - 2 * t);
@@ -172,8 +226,42 @@
   }
 
   /* ---------- малювання ---------- */
+  function drawLogo(s) {
+    var n = s.n, h = s.h, w = s.x1 - s.x0, v = s.vis, i, run = [];
+    function flush() {
+      if (run.length < 2) { run = []; return; }
+      var minY = 1e9, maxY = -1e9, k, avg = 0;
+      for (k = 0; k < run.length; k++) { var q = run[k]; if (q.y - q.hh < minY) minY = q.y - q.hh; if (q.y > maxY) maxY = q.y; avg += q.hh; }
+      avg /= run.length;
+      var g = ctx.createLinearGradient(0, minY, 0, maxY + 1);
+      g.addColorStop(0, 'rgba(255,255,255,.99)'); g.addColorStop(1, 'rgba(196,215,240,.97)');
+      ctx.shadowBlur = 0; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(run[0].x, run[0].y + 1);
+      for (k = 0; k < run.length; k++) ctx.lineTo(run[k].x, run[k].y - run[k].hh);
+      ctx.lineTo(run[run.length - 1].x, run[run.length - 1].y + 1);
+      for (k = run.length - 1; k >= 0; k--) ctx.lineTo(run[k].x, run[k].y + 1);
+      ctx.closePath(); ctx.fill();
+      // тінь від снігу на самому логотипі: вузька синювата смужка під краєм
+      ctx.strokeStyle = 'rgba(40,75,130,' + Math.min(.42, .12 + avg * .08) + ')';
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(40,75,130,.5)'; ctx.shadowBlur = 3;
+      ctx.beginPath(); ctx.moveTo(run[0].x, run[0].y + 2);
+      for (k = 1; k < run.length; k++) ctx.lineTo(run[k].x, run[k].y + 2);
+      ctx.stroke(); ctx.shadowBlur = 0;
+      run = [];
+    }
+    for (i = 0; i < n; i++) {
+      var u = (i + .5) / n, c = Math.floor(u * LOGO_RES), t = s.tops[c], hh = h[i] * v;
+      if (t < 0 || hh < .15) { flush(); continue; }
+      var tp = Math.min(1, (run.length + 1) / 3);              // плавний початок краю
+      run.push({ x: s.x0 + u * w, y: s.top + t * s.hgt, hh: hh * tp });
+      if (i + 1 < n && s.tops[Math.floor((i + 1.5) / n * LOGO_RES)] < 0) { run[run.length - 1].hh *= .5; }
+    }
+    flush();
+  }
   function drawSurface(s) {
-    var n = s.n, h = s.h, w = s.x1 - s.x0, sum = 0, i;
+    if (s.logo) return drawLogo(s);
+    var n = s.n, h = s.h, w = s.x1 - s.x0, sum = 0, i, vis = s.vis == null ? 1 : s.vis;
     for (i = 0; i < n; i++) sum += h[i];
     if (sum < .25) return;
     var pts = [], x, f, yt;
@@ -181,7 +269,7 @@
     for (i = 0; i < n; i++) {
       x = s.x0 + (i + .5) / n * w; f = edgeTaper(s, x); yt = yTop(s, x);
       pts.push(x, yt);
-      var y = yt - h[i] * f;
+      var y = yt - h[i] * f * Math.max(0, vis);
       if (i === 0) ctx.moveTo(x, yt + 1); 
       ctx.lineTo(x, y);
     }
@@ -198,6 +286,53 @@
     ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
   }
 
+  /* ---------- перехід теми: сніг з кола «падає» на логотип (і навпаки) ---------- */
+  function dropFrom(s, toLogo, killY) {
+    var n = s.n, w = s.x1 - s.x0, cx = (s.x0 + s.x1) / 2, vis = s.vis == null ? 1 : Math.max(0, s.vis);
+    for (var i = 0; i < n; i += 2) {
+      var hh = (s.h[i] + (s.h[i + 1] || 0)) / 2 * vis;
+      if (hh < .5) continue;
+      var x = s.x0 + (i + 1) / n * w, y0 = (s.logo ? yTop(s, x) : yTop(s, x)) - hh;
+      if (!isFinite(y0)) continue;
+      drops.push({ x: x, y: y0, vy: 0, vx: (Math.random() - .5) * 14, size: Math.min(10, 3 + hh * 1.1),
+        mass: hh * 2 * COL * .9, delay: .05 + Math.abs(x - cx) / w * .35 + Math.random() * .18, toLogo: toLogo, kill: killY, a: .95 });
+    }
+  }
+  function themeChanged(now) {
+    var av = arcSurf; if (!av) return;
+    if (now && !aqua) {                          // → Aqua: сніг з кола падає на логотип
+      var lg = null; surfaces.forEach(function (q) { if (q === av) lg = q; });
+      aqua = true; refreshSurfaces();
+      dropFrom(av, true, av.top + (av.x1 - av.x0) + 80);
+      av.vis = 0;
+    } else if (!now && aqua) {                   // ← Aqua: сніг із логотипа осипається, коло знову вкривається
+      var L = logo; aqua = false;
+      if (L) { dropFrom(L, false, L.top + L.hgt + 70); for (var i = 0; i < L.n; i++) L.h[i] = 0; }
+      av.vis = -.35; refreshSurfaces();
+    }
+  }
+  function updateDrops(dt) {
+    for (var i = drops.length - 1; i >= 0; i--) {
+      var d = drops[i];
+      if (d.delay > 0) { d.delay -= dt; continue; }
+      var py = d.y; d.vy += 1100 * dt; d.y += d.vy * dt; d.x += d.vx * dt;
+      if (d.toLogo && logo) {
+        var ty = yTop(logo, d.x);
+        if (isFinite(ty) && py < ty && d.y >= ty) {
+          addSnow(logo, (d.x - logo.x0) / (logo.x1 - logo.x0), d.mass, .8);
+          for (var k = 0; k < 3; k++) drops.push({ x: d.x, y: ty - 1, vy: -60 - Math.random() * 90, vx: (Math.random() - .5) * 90, size: 2 + Math.random() * 1.5, mass: 0, delay: 0, toLogo: false, kill: ty + 40, a: .8, puff: 1 });
+          drops.splice(i, 1); continue;
+        }
+      }
+      if (d.puff) d.a -= dt * 2.4;
+      if (d.y > d.kill || d.a <= 0) { drops.splice(i, 1); continue; }
+      if (!d.puff && d.y > d.kill - 40) d.a = Math.max(0, d.a - dt * 4);
+      ctx.globalAlpha = d.a; var sz = d.size;
+      ctx.drawImage(sprites.chunk, d.x - sz / 2, d.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function frame(t) {
     raf = requestAnimationFrame(frame);
     var raw = (t - last) / 1000; last = t;
@@ -207,6 +342,11 @@
     if (t - themeAt > 1000) { themeAt = t; pickTheme(); }
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
 
+    var isAqua = document.documentElement.getAttribute('data-theme') === 'aqua';
+    if (aqua === null) { aqua = isAqua; surfDirty = true; }
+    else if (isAqua !== aqua) themeChanged(isAqua);
+    var av = arcSurf;
+    if (av && av.vis != null && av.vis < 1 && !aqua) av.vis = Math.min(1, av.vis + dt * .9);   // коло знову вкривається снігом
     var egg = document.documentElement.classList.contains('egg-open');
     ctx.clearRect(0, 0, W, H);
 
@@ -245,6 +385,7 @@
       if (ground) drawGround();
       ctx.shadowBlur = 0;
     }
+    if (drops.length) updateDrops(dt);
   }
 
   function resize() {
@@ -266,7 +407,7 @@
 
   function init() {
     document.body.appendChild(cv);
-    pickTheme(); resize(); start();
+    pickTheme(); loadLogo(); resize(); start();
     addEventListener('resize', resize);
     addEventListener('scroll', function () { surfDirty = true; }, { passive: true });
     document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
