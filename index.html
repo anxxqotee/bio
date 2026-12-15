@@ -2852,7 +2852,7 @@
   </style>
 </head>
 <body>
-  <!-- Інтро: монограма АГ (відтворює ролик; раз за сесію, клік — пропустити) -->
+  <!-- Інтро: монограма АГ (відтворює ролик; кожне завантаження, клік — пропустити) -->
   <style>
     #intro-logo{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg);animation:ilBg 2.35s linear forwards}
     #intro-logo svg{width:clamp(150px,24vw,300px);height:auto;overflow:visible;color:var(--text)}
@@ -2882,6 +2882,8 @@
   var fin=function(){if(window.__introWait){window.__introWait=false;window.dispatchEvent(new Event('introdone'))}};
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}}catch(e){}
   window.__introWait=true;
+  // відстань, з якої штрихи в'їжджають із країв екрана (в одиницях SVG)
+  var sc=el.firstElementChild.getBoundingClientRect().width/224;el.style.setProperty('--d',Math.ceil(Math.max(innerWidth,innerHeight)/sc/1.6));
   var done=function(){fin();el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(fin,2050);setTimeout(done,2450)})();</script>
 
 
@@ -3009,7 +3011,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.28",
+      footer: "Артем Гай · 2026 · v4.28.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
