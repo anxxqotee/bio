@@ -328,7 +328,7 @@
   function bakeCaps() {
     var saved = ctx;
     allSurf.forEach(function (s) {
-      if (!s.host || s.logo || s.op < .5) return;
+      if (!s.host || s.logo) return;   // прозорість не перевіряємо: пасхалка ховає #mainContainer (opacity:0) якраз перед розвалом
       if (aqua && s.el.matches('.avatar-inner')) return;          // в Aqua кола нема
       var w = s.x1 - s.x0, capH = Math.ceil(s.max) + 3, hgt = capH + Math.ceil(s.r) + 3, sc = Math.min(dpr, 2);
       var c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
