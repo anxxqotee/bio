@@ -18,7 +18,7 @@
   var flakes = [], sprites = null, spriteLight = null, light = false, themeAt = 0;
   var surfaces = [], surfMap = new WeakMap(), ground = null, surfAt = 0, surfDirty = true;
   var level = 0, slow = 0, cut = false;
-  var logoImgEl = null, shOc = null, arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
+  var wrecked = false, logoImgEl = null, shOc = null, arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
   var LOGO_SRC = 'img/logo-trn.webp', LOGO_RES = 256;
 
   var SEL = [['.link-card', 5], ['.username-badge', 3], ['.avatar-inner', 6], ['.theme-toggle', 3]];
@@ -169,6 +169,7 @@
   }
   function refreshSurfaces() {
     var list = [];
+    if (wrecked) { surfaces = list; return; }     // у режимі «розбитого сайту» картки літають — шапки не малюємо
     SEL.forEach(function (p) {
       var els = document.querySelectorAll(p[0]);
       for (var i = 0; i < els.length; i++) {
@@ -375,6 +376,10 @@
     if (t - themeAt > 1000) { themeAt = t; pickTheme(); }
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
 
+    if (!wrecked && document.documentElement.classList.contains('site-wrecked')) {
+      wrecked = true; surfaces = []; drops = [];
+      if (!cut) { cut = true; populate(); }        // фізика й так вантажить CPU — сніжинок менше
+    }
     // позиції поверхонь оновлюємо щокадру, щоб сніг не відставав від карток, що розкриваються/зсуваються
     for (var q = 0; q < surfaces.length; q++) {
       var sf = surfaces[q];
