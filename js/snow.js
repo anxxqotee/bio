@@ -18,7 +18,7 @@
   var flakes = [], sprites = null, spriteLight = null, light = false, themeAt = 0;
   var surfaces = [], surfMap = new WeakMap(), ground = null, surfAt = 0, surfDirty = true;
   var level = 0, slow = 0, cut = false;
-  var wrecked = false, logoImgEl = null, shOc = null, arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
+  var allSurf = [], wrecked = false, logoImgEl = null, shOc = null, arcSurf = null, logo = null, logoTops = null, logoCapImg = null, drops = [], aqua = null;   // сніг на логотипі в темі Aqua
   var LOGO_SRC = 'img/logo-trn.webp', LOGO_RES = 256;
 
   var SEL = [['.link-card', 5], ['.username-badge', 3], ['.avatar-inner', 6], ['.theme-toggle', 3]];
@@ -168,13 +168,13 @@
     return s;
   }
   function refreshSurfaces() {
-    var list = [];
-    if (wrecked) { surfaces = list; return; }     // у режимі «розбитого сайту» картки літають — шапки не малюємо
+    var list = [], all = [];
+    if (wrecked) { surfaces = list; return; }     // у «розбитому сайті» шапки вже приклеєні до самих карток
     SEL.forEach(function (p) {
       var els = document.querySelectorAll(p[0]);
       for (var i = 0; i < els.length; i++) {
         var el = els[i], r = el.getBoundingClientRect();
-        if (r.width < 24 || r.height < 12 || r.bottom < 0 || r.top > H) continue;
+        if (r.width < 24 || r.height < 12) continue;
         var st = getComputedStyle(el);
         if (st.visibility === 'hidden' || st.display === 'none') continue;
         var rad = st.borderTopLeftRadius, rv = parseFloat(rad) || 0;
@@ -182,7 +182,11 @@
         rv = Math.min(rv, r.width / 2, r.height / 2);
         var m = surfMap.get(el);
         if (!m) { m = makeSurface(p[1], r.width); m.el = el; surfMap.set(el, m); }
-        m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv; m.op = effOpacity(el);
+        m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv;
+        var host = el.closest('.link-item-wrapper, .username-badge, .avatar-wrapper, .theme-toggle') || el, hr = host.getBoundingClientRect();
+        m.host = host; m.dx = r.left - hr.left; m.dy = r.top - hr.top; all.push(m);   // положення шапки відносно «літаючого» блока
+        if (r.bottom < 0 || r.top > H) continue;
+        m.op = effOpacity(el);
         if (p[0] === '.avatar-inner') {
           arcSurf = m;
           if (aqua) { var lg = getLogo(el, r); if (lg) list.push(lg); continue; }   // в Aqua кола нема — сніг лягає на логотип
@@ -190,7 +194,7 @@
         list.push(m);
       }
     });
-    surfaces = list;
+    surfaces = list; allSurf = all;
   }
   function effOpacity(el) {          // з урахуванням предків: поява блоків анімує opacity на обгортках
     var o = 1;
@@ -320,6 +324,27 @@
     ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
   }
 
+  /* ---------- «розбитий сайт»: шапка снігу стає частиною самої картки й летить разом із нею ---------- */
+  function bakeCaps() {
+    var saved = ctx;
+    allSurf.forEach(function (s) {
+      if (!s.host || s.logo || s.op < .5) return;
+      if (aqua && s.el.matches('.avatar-inner')) return;          // в Aqua кола нема
+      var w = s.x1 - s.x0, capH = Math.ceil(s.max) + 3, hgt = capH + Math.ceil(s.r) + 3, sc = Math.min(dpr, 2);
+      var c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
+      c.setAttribute('aria-hidden', 'true');
+      c.style.cssText = 'position:absolute;pointer-events:none;z-index:3;left:' + s.dx + 'px;top:' + (s.dy - capH) + 'px;width:' + w + 'px;height:' + hgt + 'px';
+      var cx = c.getContext('2d'); cx.setTransform(sc, 0, 0, sc, 0, 0);
+      if (light) { cx.fillStyle = 'rgba(255,255,255,.97)'; cx.shadowColor = 'rgba(90,120,170,.55)'; cx.shadowBlur = 3; cx.shadowOffsetY = -.5; }
+      else { cx.fillStyle = 'rgba(244,248,255,.94)'; cx.shadowColor = 'rgba(190,215,255,.45)'; cx.shadowBlur = 4; }
+      var t = { x0: 0, x1: w, top: capH, r: s.r, n: s.n, h: s.h, vis: s.vis, op: 1 };
+      ctx = cx; drawSurface(t); ctx = saved;
+      if (getComputedStyle(s.host).position === 'static') s.host.style.position = 'relative';
+      s.host.appendChild(c);
+    });
+    ctx = saved;
+  }
+
   /* ---------- перехід теми: сніг з кола «падає» на логотип (і навпаки) ---------- */
   function dropFrom(s, toLogo, killY) {
     var n = s.n, w = s.x1 - s.x0, cx = (s.x0 + s.x1) / 2, vis = s.vis == null ? 1 : Math.max(0, s.vis);
@@ -377,7 +402,7 @@
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
 
     if (!wrecked && document.documentElement.classList.contains('site-wrecked')) {
-      wrecked = true; surfaces = []; drops = [];
+      wrecked = true; bakeCaps(); surfaces = []; drops = [];
       if (!cut) { cut = true; populate(); }        // фізика й так вантажить CPU — сніжинок менше
     }
     // позиції поверхонь оновлюємо щокадру, щоб сніг не відставав від карток, що розкриваються/зсуваються
