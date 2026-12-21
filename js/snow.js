@@ -148,11 +148,14 @@
         for (t = c0; t < c1; t++) { sum += logoCapImg[t]; m++; }
         cap[j] = (sum / m) * nz[j];
       }
-      logo = { logo: true, tops: logoTops, max: 7, n: n, h: new Float32Array(n), cap: cap, vis: 1 };
+      logo = { dirty: true, logo: true, tops: logoTops, max: 7, n: n, h: new Float32Array(n), cap: cap, vis: 1 };
       for (j = 0; j < n; j++) logo.h[j] = level * logo.max * cap[j] * (.7 + Math.random() * .3);
     }
     logo.x0 = r.left; logo.x1 = r.right; logo.top = r.top; logo.hgt = r.height; logo.r = 0;
     logo.el = el; logo.op = effOpacity(el);
+    var lh = el.closest('.avatar-wrapper') || el, lr = lh.getBoundingClientRect();
+    logo.host = lh; logo.cop = effOpacity(el, lh);
+    if (Math.abs(lr.width - lh.offsetWidth) < 1.5 || logo.lw == null) { logo.dx = r.left - lr.left; logo.dy = r.top - lr.top; logo.lw = el.offsetWidth || r.width; logo.lh = el.offsetHeight || r.height; }
     return logo;
   }
 
@@ -163,7 +166,7 @@
     return a;
   }
   function makeSurface(max, w) {
-    var n = Math.max(6, Math.round(w / COL)), s = { max: max, n: n, h: new Float32Array(n), cap: noiseCols(n, Math.random() * 100) };
+    var n = Math.max(6, Math.round(w / COL)), s = { dirty: true, max: max, n: n, h: new Float32Array(n), cap: noiseCols(n, Math.random() * 100) };
     for (var i = 0; i < n; i++) s.h[i] = level * max * s.cap[i] * (.7 + Math.random() * .3);
     return s;
   }
@@ -184,9 +187,13 @@
         if (!m) { m = makeSurface(p[1], r.width); m.el = el; surfMap.set(el, m); }
         m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv;
         var host = el.closest('.link-item-wrapper, .username-badge, .avatar-wrapper, .theme-toggle') || el, hr = host.getBoundingClientRect();
-        m.host = host; m.dx = r.left - hr.left; m.dy = r.top - hr.top; all.push(m);   // положення шапки відносно «літаючого» блока
+        m.host = host; all.push(m);
+        // шапка — дочірній елемент блока, тому їде з ним під час гортання, появи й польоту; геометрію беремо без урахування transform
+        if (Math.abs(hr.width - host.offsetWidth) < 1.5 && Math.abs(r.width - el.offsetWidth) < 1.5 || m.lw == null) {
+          m.dx = r.left - hr.left; m.dy = r.top - hr.top; m.lw = el.offsetWidth || r.width; m.lh = el.offsetHeight || r.height;
+        }
         if (r.bottom < 0 || r.top > H) continue;
-        m.op = effOpacity(el);
+        m.op = effOpacity(el); m.cop = effOpacity(el, host);
         if (p[0] === '.avatar-inner') {
           arcSurf = m;
           if (aqua) { var lg = getLogo(el, r); if (lg) list.push(lg); continue; }   // в Aqua кола нема — сніг лягає на логотип
@@ -196,9 +203,9 @@
     });
     surfaces = list; allSurf = all;
   }
-  function effOpacity(el) {          // з урахуванням предків: поява блоків анімує opacity на обгортках
+  function effOpacity(el, stop) {    // з урахуванням предків (до stop, не включно): поява блоків анімує opacity на обгортках
     var o = 1;
-    while (el && el !== document.documentElement) {
+    while (el && el !== stop && el !== document.documentElement) {
       var v = parseFloat(getComputedStyle(el).opacity);
       if (v < 1) o *= v;
       el = el.parentElement;
@@ -222,6 +229,7 @@
     var t = dx / s.r; return t * t * (3 - 2 * t);
   }
   function addSnow(s, u, mass, slope) {
+    s.dirty = true;
     var n = s.n, i = Math.min(n - 1, Math.max(0, Math.floor(u * n))), h = s.h;
     var colW = s.colW || COL, K = [.1, .2, .4, .2, .1];
     for (var k = -2; k <= 2; k++) {
@@ -324,25 +332,49 @@
     ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
   }
 
-  /* ---------- «розбитий сайт»: шапка снігу стає частиною самої картки й летить разом із нею ---------- */
-  function bakeCaps() {
-    var saved = ctx;
-    allSurf.forEach(function (s) {
-      if (!s.host || s.logo) return;   // прозорість не перевіряємо: пасхалка ховає #mainContainer (opacity:0) якраз перед розвалом
-      if (aqua && s.el.matches('.avatar-inner')) return;          // в Aqua кола нема
-      var w = s.x1 - s.x0, capH = Math.ceil(s.max) + 3, hgt = capH + Math.ceil(s.r) + 3, sc = Math.min(dpr, 2);
-      var c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
-      c.setAttribute('aria-hidden', 'true');
-      c.style.cssText = 'position:absolute;pointer-events:none;z-index:3;left:' + s.dx + 'px;top:' + (s.dy - capH) + 'px;width:' + w + 'px;height:' + hgt + 'px';
-      var cx = c.getContext('2d'); cx.setTransform(sc, 0, 0, sc, 0, 0);
-      if (light) { cx.fillStyle = 'rgba(255,255,255,.97)'; cx.shadowColor = 'rgba(90,120,170,.55)'; cx.shadowBlur = 3; cx.shadowOffsetY = -.5; }
-      else { cx.fillStyle = 'rgba(244,248,255,.94)'; cx.shadowColor = 'rgba(190,215,255,.45)'; cx.shadowBlur = 4; }
-      var t = { x0: 0, x1: w, top: capH, r: s.r, n: s.n, h: s.h, vis: s.vis, op: 1 };
-      ctx = cx; drawSurface(t); ctx = saved;
-      if (getComputedStyle(s.host).position === 'static') s.host.style.position = 'relative';
-      s.host.appendChild(c);
-    });
+  /* ---------- шапки снігу як частина самих блоків ---------- */
+  // Кожна поверхня має власне маленьке полотно, що лежить усередині блока (позиція absolute): воно гортається,
+  // з'являється, нахиляється й летить разом із блоком — без жодного відставання від JS.
+  function drawCap(s) {
+    var c = s.capEl, sc = Math.min(dpr, 2), cx = c.getContext('2d'), saved = ctx;
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, c.width, c.height); cx.setTransform(sc, 0, 0, sc, 0, 0);
+    if (light) { cx.fillStyle = 'rgba(255,255,255,.97)'; cx.shadowColor = 'rgba(90,120,170,.55)'; cx.shadowBlur = 3; cx.shadowOffsetY = -.5; }
+    else { cx.fillStyle = 'rgba(244,248,255,.94)'; cx.shadowColor = 'rgba(190,215,255,.45)'; cx.shadowBlur = 4; cx.shadowOffsetY = 0; }
+    ctx = cx;
+    if (s.logo) drawLogo({ logo: true, tops: s.tops, x0: 0, x1: s.lw, top: 0, hgt: s.lh, n: s.n, h: s.h, vis: 1, op: 1 });
+    else drawSurface({ x0: 0, x1: s.lw, top: s.capH, r: s.r, n: s.n, h: s.h, vis: s.vis, op: 1 });
     ctx = saved;
+  }
+  function syncCaps(t) {
+    if (wrecked) return;
+    var list = logo ? allSurf.concat([logo]) : allSurf;
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (!s.host || s.lw == null) continue;
+      var hidden = s.logo ? !aqua : (aqua && s.el.matches('.avatar-inner'));
+      if (!s.capEl) {
+        if (hidden) continue;
+        s.capEl = document.createElement('canvas'); s.capEl.setAttribute('aria-hidden', 'true');
+        s.capEl.style.cssText = 'position:absolute;pointer-events:none;z-index:3';
+        if (getComputedStyle(s.host).position === 'static') s.host.style.position = 'relative';
+        s.host.appendChild(s.capEl); s.dirty = true;
+      }
+      var c = s.capEl;
+      if (hidden !== !!s.capHidden) { s.capHidden = hidden; c.style.display = hidden ? 'none' : ''; if (!hidden) s.dirty = true; }
+      if (hidden) continue;
+      s.capH = s.logo ? 0 : Math.ceil(s.max) + 3;
+      var w = Math.round(s.lw), hgt = s.logo ? Math.round(s.lh) : s.capH + Math.ceil(s.r) + 3, key = w + 'x' + hgt + 'x' + dpr;
+      if (key !== s.capKey) {
+        var sc = Math.min(dpr, 2); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
+        c.style.width = w + 'px'; c.style.height = hgt + 'px'; s.capKey = key; s.dirty = true;
+      }
+      var pos = s.dx + 'px|' + (s.dy - s.capH) + 'px';
+      if (pos !== s.capPos) { s.capPos = pos; c.style.left = s.dx + 'px'; c.style.top = (s.dy - s.capH) + 'px'; }
+      var op = s.cop == null ? 1 : Math.round(s.cop * 100) / 100;
+      if (op !== s.capOp) { s.capOp = op; c.style.opacity = op; }
+      if (s.capLight !== light) { s.capLight = light; s.dirty = true; }
+      if (s.dirty && t - (s.capAt || 0) > 200) { s.dirty = false; s.capAt = t; drawCap(s); }
+    }
   }
 
   /* ---------- перехід теми: сніг з кола «падає» на логотип (і навпаки) ---------- */
@@ -363,10 +395,10 @@
       var lg = null; surfaces.forEach(function (q) { if (q === av) lg = q; });
       aqua = true; refreshSurfaces();
       dropFrom(av, true, av.top + (av.x1 - av.x0) + 80);
-      av.vis = 0;
+      av.vis = 0; av.dirty = true;
     } else if (!now && aqua) {                   // ← Aqua: сніг із логотипа осипається, коло знову вкривається
       var L = logo; aqua = false;
-      if (L) { dropFrom(L, false, L.top + L.hgt + 70); for (var i = 0; i < L.n; i++) L.h[i] = 0; }
+      if (L) { dropFrom(L, false, L.top + L.hgt + 70); for (var i = 0; i < L.n; i++) L.h[i] = 0; L.dirty = true; }
       av.vis = -.35; refreshSurfaces();
     }
   }
@@ -402,7 +434,7 @@
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
 
     if (!wrecked && document.documentElement.classList.contains('site-wrecked')) {
-      wrecked = true; bakeCaps(); surfaces = []; drops = [];
+      wrecked = true; surfaces = []; drops = [];   // шапки вже є частиною блоків і літають разом із ними
       if (!cut) { cut = true; populate(); }        // фізика й так вантажить CPU — сніжинок менше
     }
     // позиції поверхонь оновлюємо щокадру, щоб сніг не відставав від карток, що розкриваються/зсуваються
@@ -411,13 +443,13 @@
       if (!sf.el) continue;
       var rr = sf.el.getBoundingClientRect();
       sf.x0 = rr.left; sf.x1 = rr.right; sf.top = rr.top; if (sf.logo) sf.hgt = rr.height;
-      if (t - t0 < 6000) sf.op = effOpacity(sf.el);      // у перші секунди стежимо за появою блоків
+      if (t - t0 < 6000) { sf.op = effOpacity(sf.el); sf.cop = effOpacity(sf.el, sf.host); }   // у перші секунди стежимо за появою блоків
     }
     var isAqua = document.documentElement.getAttribute('data-theme') === 'aqua';
     if (aqua === null) { aqua = isAqua; surfDirty = true; }
     else if (isAqua !== aqua) themeChanged(isAqua);
     var av = arcSurf;
-    if (av && av.vis != null && av.vis < 1 && !aqua) av.vis = Math.min(1, av.vis + dt * .9);   // коло знову вкривається снігом
+    if (av && av.vis != null && av.vis < 1 && !aqua) { av.vis = Math.min(1, av.vis + dt * .9); av.dirty = true; }   // коло знову вкривається снігом
     var egg = document.documentElement.classList.contains('egg-open');
     ctx.clearRect(0, 0, W, H);
 
@@ -449,14 +481,13 @@
     }
     ctx.globalAlpha = 1;
 
-    if (!egg) {
-      if (light) { ctx.fillStyle = 'rgba(255,255,255,.97)'; ctx.shadowColor = 'rgba(90,120,170,.55)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = -.5; }
-      else { ctx.fillStyle = 'rgba(244,248,255,.94)'; ctx.shadowColor = 'rgba(190,215,255,.45)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 0; }
-      for (var j = 0; j < surfaces.length; j++) if (!surfaces[j].logo) { drawSurface(surfaces[j]); ctx.globalAlpha = 1; }
-      if (ground) { ctx.globalAlpha = Math.min(1, Math.max(0, (t - t0 - 2300) / 800)); drawGround(); ctx.globalAlpha = 1; }   // замет унизу з'являється після інтро
-      ctx.shadowBlur = 0;
-      for (j = 0; j < surfaces.length; j++) if (surfaces[j].logo) drawLogo(surfaces[j]);   // останнім: змінює стиль заливки
+    if (!egg && ground) {
+      ctx.fillStyle = light ? 'rgba(255,255,255,.97)' : 'rgba(244,248,255,.94)';
+      ctx.shadowColor = light ? 'rgba(90,120,170,.55)' : 'rgba(190,215,255,.45)'; ctx.shadowBlur = light ? 3 : 4;
+      ctx.globalAlpha = Math.min(1, Math.max(0, (t - t0 - 2300) / 800)); drawGround();      // замет унизу з'являється після інтро
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     }
+    syncCaps(t);
     if (drops.length) updateDrops(dt);
   }
 
