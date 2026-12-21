@@ -443,6 +443,10 @@
       if (!sf.el) continue;
       var rr = sf.el.getBoundingClientRect();
       sf.x0 = rr.left; sf.x1 = rr.right; sf.top = rr.top; if (sf.logo) sf.hgt = rr.height;
+      if (sf.host && !sf.logo && Math.abs(rr.width - sf.el.offsetWidth) < 1.5) {   // hover-підйом картки: шапка їде разом з нею
+        var hrr = sf.host.getBoundingClientRect();
+        if (Math.abs(hrr.width - sf.host.offsetWidth) < 1.5) { sf.dx = rr.left - hrr.left; sf.dy = rr.top - hrr.top; }
+      }
       if (t - t0 < 6000) { sf.op = effOpacity(sf.el); sf.cop = effOpacity(sf.el, sf.host); }   // у перші секунди стежимо за появою блоків
     }
     var isAqua = document.documentElement.getAttribute('data-theme') === 'aqua';
