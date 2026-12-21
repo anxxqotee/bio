@@ -2865,16 +2865,23 @@
     @keyframes ilD{0%,2.1%{transform:translate(calc(var(--d)*-0.7px + 0px),calc(var(--d)*1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + 24px),calc(var(--d)*0px))}}
     @keyframes ilV{0%,2.1%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*1px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*0px))}}
     @keyframes ilH{0%,2.1%{transform:translate(calc(var(--d)*1px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.22,.6,.3,1)}27.7%,44.7%{transform:translate(calc(var(--d)*0px + 0px),calc(var(--d)*0px));animation-timing-function:cubic-bezier(.45,0,.25,1)}55.3%,100%{transform:translate(calc(var(--d)*0px + -22px),calc(var(--d)*0px))}}
+    #intro-logo .il-s,#intro-logo .il-m{animation:2.35s linear both}
+    #intro-logo .il-s{animation-name:ilS}
+    #intro-logo .il-m{animation-name:ilM}
+    @keyframes ilS{0%,55.3%{opacity:1}55.31%,100%{opacity:0}}
+    @keyframes ilM{0%,55.3%{opacity:0}55.31%,100%{opacity:1}}
     @keyframes ilBg{0%,87.2%{opacity:1;animation-timing-function:ease-in}100%{opacity:0;visibility:hidden}}
   </style>
   <div id="intro-logo" aria-hidden="true">
     <svg viewBox="357 190 224 160">
-      <g fill="none" stroke="currentColor" stroke-width="35.6" stroke-linecap="round" stroke-linejoin="round">
+      <g class="il-s" fill="none" stroke="currentColor" stroke-width="35.6" stroke-linecap="round" stroke-linejoin="round">
         <path class="ip id" d="M381.8 325.6 457 215"/>
         <path class="ip ia" d="M457 215V325"/>
         <path class="ip iv" d="M503 215V325"/>
         <path class="ip ih" d="M503 215H557"/>
       </g>
+      <!-- Фінал: той самий знак одним контуром — без накладання країв чотирьох штрихів (воно давало «горбик» на згині) -->
+      <path class="il-m" fill="none" stroke="currentColor" stroke-width="35.6" stroke-linecap="round" stroke-linejoin="round" d="M405.8 325.6 481 215V325M481 215H535"/>
     </svg>
   </div>
   <script>(function(){var el=document.getElementById('intro-logo');
@@ -3011,7 +3018,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v4.30.1",
+      footer: "Артем Гай · 2026 · v4.30.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
