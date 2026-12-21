@@ -156,7 +156,7 @@
     logo.el = el; logo.op = effOpacity(el);
     var lh = el.closest('.avatar-wrapper') || el, lr = lh.getBoundingClientRect();
     logo.host = lh; logo.cop = effOpacity(el, lh);
-    if (Math.abs(lr.width - lh.offsetWidth) < 1.5 || logo.lw == null) { logo.dx = r.left - lr.left; logo.dy = r.top - lr.top; logo.lw = el.offsetWidth || r.width; logo.lh = el.offsetHeight || r.height; }
+    var lo = layoutOffset(el, lh, r, lr); logo.dx = lo[0]; logo.dy = lo[1]; logo.lw = el.offsetWidth || r.width; logo.lh = el.offsetHeight || r.height;
     return logo;
   }
 
@@ -170,6 +170,11 @@
     var n = Math.max(6, Math.round(w / COL)), s = { dirty: true, max: max, n: n, h: new Float32Array(n), cap: noiseCols(n, Math.random() * 100) };
     for (var i = 0; i < n; i++) s.h[i] = level * max * s.cap[i] * (.7 + Math.random() * .3);
     return s;
+  }
+  function layoutOffset(el, host, r, hr) {    // позиція el у host за розкладкою — без transform (hover/тап/дискотека її не зсувають)
+    var x = 0, y = 0, n = el;
+    while (n && n !== host && n !== document.body) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    return n === host ? [x, y] : [r.left - hr.left, r.top - hr.top];
   }
   function refreshSurfaces() {
     var list = [], all = [];
@@ -190,9 +195,8 @@
         var host = el.closest('.link-item-wrapper, .username-badge, .avatar-wrapper, .theme-toggle') || el, hr = host.getBoundingClientRect();
         m.host = host; all.push(m);
         // шапка — дочірній елемент блока, тому їде з ним під час гортання, появи й польоту; геометрію беремо без урахування transform
-        if (Math.abs(hr.width - host.offsetWidth) < 1.5 && Math.abs(r.width - el.offsetWidth) < 1.5 || m.lw == null) {
-          m.dx = r.left - hr.left; m.dy = r.top - hr.top; m.lw = el.offsetWidth || r.width; m.lh = el.offsetHeight || r.height;
-        }
+        var of = layoutOffset(el, host, r, hr);
+        m.dx = of[0]; m.dy = of[1]; m.lw = el.offsetWidth || r.width; m.lh = el.offsetHeight || r.height;
         if (r.bottom < 0 || r.top > H) continue;
         m.op = effOpacity(el); m.cop = effOpacity(el, host);
         if (p[0] === '.avatar-inner') {
@@ -371,17 +375,15 @@
       }
       var pos = s.dx + 'px|' + (s.dy - s.capH) + 'px';
       if (pos !== s.capPos) { s.capPos = pos; c.style.left = s.dx + 'px'; c.style.top = (s.dy - s.capH) + 'px'; }
-      var sc2 = Math.abs((s.sc || 1) - 1) < .004 ? 1 : Math.round(s.sc * 1000) / 1000;
-      if (sc2 !== s.capSc) {
-        s.capSc = sc2;
-        if (sc2 === 1) { c.style.transform = ''; c.style.transformOrigin = ''; }
-        else { c.style.transformOrigin = (s.lw / 2) + 'px ' + (s.capH + s.lh / 2) + 'px'; c.style.transform = 'scale(' + sc2 + ')'; }
-      }
-      var rt = s.rot || '', tr2 = s.tr || '';
-      if (rt !== s.capRot || tr2 !== s.capTr) {
-        s.capRot = rt; s.capTr = tr2;
-        c.style.rotate = rt; c.style.translate = tr2;
-        c.style.transformOrigin = (s.lw / 2) + 'px ' + (s.capH + s.lh / 2) + 'px';
+      if (s.tfDirty || s.capOrgKey !== s.capH + '|' + s.lw) {
+        s.tfDirty = false; s.capOrgKey = s.capH + '|' + s.lw;
+        var og = (s.tfO || '').split(' '), ox = parseFloat(og[0]), oy = parseFloat(og[1]);
+        if (!isFinite(ox)) ox = s.lw / 2; if (!isFinite(oy)) oy = s.lh / 2;
+        c.style.transformOrigin = ox + 'px ' + (s.capH + oy) + 'px';
+        c.style.translate = s.tfT && s.tfT !== 'none' ? s.tfT : '';
+        c.style.rotate = s.tfR && s.tfR !== 'none' ? s.tfR : '';
+        c.style.scale = s.tfS && s.tfS !== 'none' ? s.tfS : '';
+        c.style.transform = s.tfM && s.tfM !== 'none' ? s.tfM : '';
       }
       var op = s.cop == null ? 1 : Math.round(s.cop * 100) / 100;
       if (op !== s.capOp) { s.capOp = op; c.style.opacity = op; }
@@ -451,19 +453,14 @@
       if (!cut) { cut = true; populate(); }        // фізика й так вантажить CPU — сніжинок менше
     }
     // позиції поверхонь оновлюємо щокадру, щоб сніг не відставав від карток, що розкриваються/зсуваються
-    var disco = document.body.classList.contains('is-disco');
     for (var q = 0; q < surfaces.length; q++) {
       var sf = surfaces[q];
       if (!sf.el) continue;
       var rr = sf.el.getBoundingClientRect();
       sf.x0 = rr.left; sf.x1 = rr.right; sf.top = rr.top; if (sf.logo) sf.hgt = rr.height;
-      var ecs = disco ? getComputedStyle(sf.el) : null;     // дискотека: картка крутиться/підстрибує (rotate/translate) — шапка повторює
-      sf.rot = ecs && ecs.rotate !== 'none' ? ecs.rotate : ''; sf.tr = ecs && ecs.translate !== 'none' ? ecs.translate : '';
-      sf.sc = !sf.rot && sf.el.offsetWidth ? rr.width / sf.el.offsetWidth : 1;   // тап по аватарці стискає диск — шапка стискається так само
-      if (sf.host && !sf.logo && !sf.rot && Math.abs(rr.width - sf.el.offsetWidth) < 1.5) {   // hover-підйом картки: шапка їде разом з нею
-        var hrr = sf.host.getBoundingClientRect();
-        if (Math.abs(hrr.width - sf.host.offsetWidth) < 1.5) { sf.dx = rr.left - hrr.left; sf.dy = rr.top - hrr.top; }
-      }
+      var ecs = getComputedStyle(sf.el);     // шапка — «частина» блока: копіюємо всі його transform-властивості, тож тап, hover, дискотека діють на неї так само
+      var tfs = [ecs.translate, ecs.rotate, ecs.scale, ecs.transform, ecs.transformOrigin].join('|');
+      if (tfs !== sf.tfs) { sf.tfs = tfs; sf.tfT = ecs.translate; sf.tfR = ecs.rotate; sf.tfS = ecs.scale; sf.tfM = ecs.transform; sf.tfO = ecs.transformOrigin; sf.tfDirty = true; }
       if (t - t0 < 6000) { sf.op = effOpacity(sf.el); sf.cop = effOpacity(sf.el, sf.host); }   // у перші секунди стежимо за появою блоків
     }
     var isAqua = document.documentElement.getAttribute('data-theme') === 'aqua';
