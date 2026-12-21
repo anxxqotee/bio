@@ -370,6 +370,12 @@
       }
       var pos = s.dx + 'px|' + (s.dy - s.capH) + 'px';
       if (pos !== s.capPos) { s.capPos = pos; c.style.left = s.dx + 'px'; c.style.top = (s.dy - s.capH) + 'px'; }
+      var sc2 = Math.abs((s.sc || 1) - 1) < .004 ? 1 : Math.round(s.sc * 1000) / 1000;
+      if (sc2 !== s.capSc) {
+        s.capSc = sc2;
+        if (sc2 === 1) { c.style.transform = ''; c.style.transformOrigin = ''; }
+        else { c.style.transformOrigin = (s.lw / 2) + 'px ' + (s.capH + s.lh / 2) + 'px'; c.style.transform = 'scale(' + sc2 + ')'; }
+      }
       var op = s.cop == null ? 1 : Math.round(s.cop * 100) / 100;
       if (op !== s.capOp) { s.capOp = op; c.style.opacity = op; }
       if (s.capLight !== light) { s.capLight = light; s.dirty = true; }
@@ -443,6 +449,7 @@
       if (!sf.el) continue;
       var rr = sf.el.getBoundingClientRect();
       sf.x0 = rr.left; sf.x1 = rr.right; sf.top = rr.top; if (sf.logo) sf.hgt = rr.height;
+      sf.sc = sf.el.offsetWidth ? rr.width / sf.el.offsetWidth : 1;   // тап по аватарці стискає диск — шапка стискається так само
       if (sf.host && !sf.logo && Math.abs(rr.width - sf.el.offsetWidth) < 1.5) {   // hover-підйом картки: шапка їде разом з нею
         var hrr = sf.host.getBoundingClientRect();
         if (Math.abs(hrr.width - sf.host.offsetWidth) < 1.5) { sf.dx = rr.left - hrr.left; sf.dy = rr.top - hrr.top; }
