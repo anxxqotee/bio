@@ -183,7 +183,7 @@
         if (st.visibility === 'hidden' || st.display === 'none') continue;
         var rad = st.borderTopLeftRadius, rv = parseFloat(rad) || 0;
         if (/%/.test(rad)) rv = rv / 100 * Math.min(r.width, r.height);
-        rv = Math.min(rv, r.width / 2, r.height / 2);
+        rv = Math.min(rv, (el.offsetWidth || r.width) / 2, (el.offsetHeight || r.height) / 2);   // без transform: інакше під час тапу/дискотеки радіус «плаває» і полотно шапки перестворюється
         var m = surfMap.get(el);
         if (!m) { m = makeSurface(p[1], r.width); m.el = el; surfMap.set(el, m); }
         m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv;
@@ -367,7 +367,7 @@
       var w = Math.round(s.lw), hgt = s.logo ? Math.round(s.lh) : s.capH + Math.ceil(s.r) + 3, key = w + 'x' + hgt + 'x' + dpr;
       if (key !== s.capKey) {
         var sc = Math.min(dpr, 2); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
-        c.style.width = w + 'px'; c.style.height = hgt + 'px'; s.capKey = key; s.dirty = true;
+        c.style.width = w + 'px'; c.style.height = hgt + 'px'; s.capKey = key; s.dirty = true; s.capAt = 0;   // зміна розміру очищає полотно — малюємо одразу, без паузи
       }
       var pos = s.dx + 'px|' + (s.dy - s.capH) + 'px';
       if (pos !== s.capPos) { s.capPos = pos; c.style.left = s.dx + 'px'; c.style.top = (s.dy - s.capH) + 'px'; }
