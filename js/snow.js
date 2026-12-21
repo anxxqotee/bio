@@ -23,6 +23,7 @@
 
   var SEL = [['.link-card', 5], ['.username-badge', 3], ['.avatar-inner', 6], ['.theme-toggle', 3]];
   var COL = 4;
+  var PAR = [.1, .32, .7], lastSY = window.pageYOffset || 0;   // паралакс при гортанні: коефіцієнт на шар
   var RATE = 5;                      // множник швидкості накопичення (~4–6 хв до помітного шару)                       // ширина стовпчика карти висот, px
 
   try { level = Math.min(0.9, Math.max(0, parseFloat(localStorage.getItem(LS)) || 0)); } catch (e) {}
@@ -466,8 +467,15 @@
 
     var wind = Math.sin(t / 5200) * 14 + Math.sin(t / 1900) * 5;   // повільні пориви вітру
     var land = !egg;
+    var sy = window.pageYOffset || 0, dsy = sy - lastSY; lastSY = sy;
+    if (dsy > 600 || dsy < -600) dsy = 0;           // різкі стрибки (якір, повернення нагору) — без паралаксу
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i], py = f.y;
+      var f = flakes[i];
+      if (dsy) {                                      // паралакс: далекі шари майже стоять, близькі їдуть майже як сторінка
+        f.y -= dsy * PAR[f.layer];
+        if (f.y < -40) { f.y += H + 80; f.x = Math.random() * W; }
+      }
+      var py = f.y;
       f.y += f.v * dt; f.s += f.sw * dt;
       f.x += (Math.sin(f.s) * f.sway + wind * f.wind) * dt;
       if (f.spin) f.rot += f.spin * dt;
