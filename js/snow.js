@@ -385,7 +385,8 @@
         c.style.scale = s.tfS && s.tfS !== 'none' ? s.tfS : '';
         c.style.transform = s.tfM && s.tfM !== 'none' ? s.tfM : '';
       }
-      var op = s.cop == null ? 1 : Math.round(s.cop * 100) / 100;
+      var gk = Math.min(1, Math.max(0, (t - t0 - 3300) / 2600)); gk = gk * gk * (3 - 2 * gk);   // сніг лягає вже після появи сторінки, поступово
+      var op = (s.cop == null ? 1 : s.cop) * gk; op = Math.round(op * 100) / 100;
       if (op !== s.capOp) { s.capOp = op; c.style.opacity = op; }
       if (s.capLight !== light) { s.capLight = light; s.dirty = true; }
       if (s.dirty && t - (s.capAt || 0) > 200) { s.dirty = false; s.capAt = t; drawCap(s); }
