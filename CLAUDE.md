@@ -21,3 +21,11 @@ Dithering lives **inside the shader** (interleaved gradient noise, TPDF, new pat
 Idle draws are throttled to ~30 fps; scroll/theme tween run at full rate.
 Still do NOT add noise/grain overlay layers (PNG speckles, `mix-blend-mode`) or `steps()` animations on the glow — the owner rejected them (stepped/"slideshow" look, blend-mode at root is expensive).
 `glow-test.html` is a hidden CSS-vs-WebGL comparison page.
+
+## Tape recorder page (`tape/`, v4.35)
+Alternative version of the site styled as a cassette recorder: `/tape/` (links) and `/tape/#player` (music player).
+- Links there are hardcoded in `tape/index.html` and duplicate `PAGE_DATA`: when a link changes on the main page, change it there too.
+- Songs: put the mp3 into `tape/music/` and add a line to `tape/songs.js`.
+- The LED ticker font is a hand-made 5x7 bitmap in `tape/tape.js`; characters missing from it show as blanks.
+- Music plays through a plain `<audio>` on purpose (no WebAudio routing), so it keeps playing on a locked phone.
+- Bump `?v=` on css/js/songs.js when they change.

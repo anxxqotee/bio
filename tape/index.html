@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Артем Гай — магнітофон</title>
+  <meta name="description" content="Сайт Артема Гая у вигляді касетного магнітофона: усі посилання на кнопках і плеєр з улюбленими піснями.">
+  <meta name="theme-color" content="#d9d8d4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17161a" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Артем Гай — магнітофон">
+  <meta property="og:description" content="Усі посилання на кнопках і плеєр з улюбленими піснями.">
+  <meta property="og:url" content="https://haiduk.top/tape/">
+  <meta property="og:image" content="https://haiduk.top/img/og-preview.jpg">
+  <link rel="icon" type="image/png" href="../img/favicon.png">
+  <link rel="apple-touch-icon" href="../img/favicon.png">
+  <link rel="preload" href="../fonts/sn-pro.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tape.css?v=2">
+</head>
+<body>
+  <main class="deck" id="deck">
+    <h1 class="sr">Артем Гай — магнітофон</h1>
+
+    <!-- Верхня грань: клавіші касети -->
+    <div class="top" role="group" aria-label="Керування касетою">
+      <button class="key" id="kStop"><span class="well"><span class="cap"><i class="g g-stop"></i></span></span><span class="lbl">Стоп</span></button>
+      <button class="key" id="kPrev"><span class="well"><span class="cap"><i class="g g-prev"></i></span></span><span class="lbl">Назад</span></button>
+      <button class="key" id="kPlay" aria-pressed="false"><span class="well"><span class="cap"><i class="g g-play"></i></span></span><span class="lbl">Грати</span></button>
+      <button class="key" id="kNext"><span class="well"><span class="cap"><i class="g g-next"></i></span></span><span class="lbl">Далі</span></button>
+      <a class="key red" id="kRec" href="https://send.monobank.ua/jar/8DMBWmamae" target="_blank" rel="noopener" data-led="Підтримати"><span class="well"><span class="cap"><i class="g g-rec"></i></span></span><span class="lbl">Донат</span></a>
+    </div>
+
+    <div class="side" aria-hidden="true"><i class="wheel"></i><i class="jack"></i></div>
+    <div class="front">
+      <i class="screw s1"></i><i class="screw s2"></i>
+      <div class="ribs">
+        <div class="slots" aria-hidden="true"></div>
+        <div class="led"><canvas id="led" aria-hidden="true"></canvas></div>
+      </div>
+
+      <div class="band">
+        <i class="emblem" aria-hidden="true"></i>
+        <div class="gauge" aria-hidden="true"><div class="counter" id="cnt"><b></b><b></b><b></b></div><i class="lamp"></i></div>
+        <div class="window" aria-hidden="true">
+          <svg class="tape" id="tape" viewBox="0 0 300 130">
+            <defs>
+              <linearGradient id="gB" x2=".3" y2="1"><stop stop-color="#5a5660"/><stop offset=".25" stop-color="#37343c"/><stop offset="1" stop-color="#211f25"/></linearGradient>
+              <linearGradient id="gL" x2=".2" y2="1"><stop stop-color="#fbf4e1"/><stop offset="1" stop-color="#ddd0b0"/></linearGradient>
+              <radialGradient id="gS" gradientUnits="objectBoundingBox"><stop offset=".3" stop-color="#1a0f0b"/><stop offset=".7" stop-color="#3a271f"/><stop offset=".88" stop-color="#54392c"/><stop offset="1" stop-color="#24150f"/></radialGradient>
+              <radialGradient id="gH" cx=".35" cy=".3"><stop stop-color="#fff"/><stop offset=".6" stop-color="#e6e3dc"/><stop offset="1" stop-color="#a5a199"/></radialGradient>
+              <linearGradient id="gW" y2="1" x2="0"><stop stop-color="#1c191f"/><stop offset=".3" stop-color="#4b4652"/><stop offset="1" stop-color="#6b6573"/></linearGradient>
+            </defs>
+            <rect class="t-body" x="2" y="2" width="296" height="150" rx="9"/>
+            <rect class="t-label" x="16" y="12" width="268" height="104" rx="5"/>
+            <path class="t-rule" d="M28 38H272"/>
+            <g class="t-scr"><circle cx="9" cy="9" r="3.4"/><circle cx="291" cy="9" r="3.4"/></g>
+            <text class="t-text" id="tapeText" x="30" y="33"></text>
+            <rect class="t-stripe" x="16" y="98" width="268" height="6"/>
+            <rect class="t-win" x="62" y="46" width="176" height="46" rx="23"/>
+            <clipPath id="cw"><rect x="62" y="46" width="176" height="46" rx="23"/></clipPath>
+            <g clip-path="url(#cw)">
+              <circle class="t-spool" id="spL" cx="90" cy="69" r="44"/>
+              <circle class="t-spool" id="spR" cx="210" cy="69" r="20"/>
+            </g>
+            <g id="hubL"><circle class="t-hub" r="15"/><circle class="t-hole" r="9.5"/><path class="t-teeth" d="M0-10V-6M8.7-5 5.2-3M8.7 5 5.2 3M0 10V6M-8.7 5-5.2 3M-8.7-5-5.2-3"/></g>
+            <g id="hubR"><circle class="t-hub" r="15"/><circle class="t-hole" r="9.5"/><path class="t-teeth" d="M0-10V-6M8.7-5 5.2-3M8.7 5 5.2 3M0 10V6M-8.7 5-5.2 3M-8.7-5-5.2-3"/></g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="lower">
+        <div class="plate">
+          <p class="brand"><b>Артем Гай</b><span>Касетний програвач</span></p>
+          <div class="switch" role="group" aria-label="Режим">
+            <a href="#links" id="mLinks">Сайт</a>
+            <a href="#player" id="mPlayer">Плеєр</a>
+          </div>
+        </div>
+
+        <!-- Сторона A: посилання. Дублюють PAGE_DATA з головної (../index.html) — міняєш там, зміни й тут -->
+        <section class="panel" id="links" aria-label="Посилання">
+          <a class="btn" href="https://t.me/kunark1337" data-led="Telegram"><i style="--i:url(../img/telegram.svg)"></i>Telegram</a>
+          <a class="btn" href="https://youtube.com/@artem_haiduk" data-led="YouTube"><i style="--i:url(../img/youtube.svg)"></i>YouTube</a>
+          <a class="btn" href="https://youtube.com/@Кунарк" data-led="YouTube · ігри"><i style="--i:url(../img/youtube.svg)"></i>Ігровий канал</a>
+          <a class="btn" href="https://twitch.tv/kunark1337" data-led="Twitch"><i style="--i:url(../img/twitch.svg)"></i>Twitch</a>
+          <a class="btn" href="https://instagram.com/anxxqotee999" data-led="Instagram"><i style="--i:url(../img/instagram.svg)"></i>Instagram</a>
+          <a class="btn" href="../SongRate/" data-led="Оціни музику"><i style="--i:url(../img/code.svg)"></i>SongRate</a>
+          <a class="btn" href="https://www.roblox.com/share?code=b5ea14d45f801040b0b603cdbd3ed08a&amp;type=ExperienceDetails&amp;stamp=1798215192597" data-led="Хорор у Roblox"><i style="--i:url(../img/code.svg)"></i>LONG GUY</a>
+          <a class="btn" href="https://anxkdqote.itch.io/star-collector-2" data-led="Star Collector"><i style="--i:url(../img/code.svg)"></i>Star Collector</a>
+          <a class="btn" href="https://anxkdqote.itch.io/star-collector" data-led="Стара гра 2025"><i style="--i:url(../img/code.svg)"></i>Star Collector 2025</a>
+          <button class="btn" id="card" data-led="Номер картки" data-card="4874 1000 3829 6284"><i style="--i:url(../img/donate.svg)"></i>Номер картки</button>
+        </section>
+
+        <!-- Сторона B: плеєр -->
+        <section class="panel player" id="player" aria-label="Плеєр" hidden>
+          <div class="faders">
+            <label class="fader"><span>Плівка</span><input type="range" id="seek" min="0" max="1000" value="0" disabled><output id="time">0:00</output></label>
+            <label class="fader" id="volBox"><span>Гучність</span><input type="range" id="vol" min="0" max="100" value="80"><output id="volOut">80</output></label>
+          </div>
+          <ol class="tracks" id="tracks"></ol>
+        </section>
+      </div>
+    </div>
+    <p class="sr" id="say" role="status"></p>
+  </main>
+  <a class="back" href="../">Звичайний сайт</a>
+  <audio id="audio" preload="none"></audio>
+  <script src="songs.js?v=1"></script>
+  <script src="tape.js?v=2"></script>
+</body>
+</html>
