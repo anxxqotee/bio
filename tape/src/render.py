@@ -70,7 +70,9 @@ GLASS = bpy.data.materials.new('glass'); GLASS.use_nodes = True
 n = GLASS.node_tree.nodes; k = GLASS.node_tree.links; n.clear()
 o_ = n.new('ShaderNodeOutputMaterial'); mx = n.new('ShaderNodeMixShader'); tr = n.new('ShaderNodeBsdfTransparent'); gl = n.new('ShaderNodeBsdfGlossy'); fr = n.new('ShaderNodeFresnel')
 gl.inputs['Roughness'].default_value = .04; fr.inputs[0].default_value = 1.45; tr.inputs[0].default_value = (1, 1, 1, 1)
-k.new(fr.outputs[0], mx.inputs[0]); k.new(tr.outputs[0], mx.inputs[1]); k.new(gl.outputs[0], mx.inputs[2]); k.new(mx.outputs[0], o_.inputs[0])
+gb = n.new('ShaderNodeNewGeometry'); ml = n.new('ShaderNodeMath'); ml.operation = 'MULTIPLY_ADD'; ml.inputs[1].default_value = -1; ml.inputs[2].default_value = 1; k.new(gb.outputs['Backfacing'], ml.inputs[0])
+m2 = n.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; k.new(fr.outputs[0], m2.inputs[0]); k.new(ml.outputs[0], m2.inputs[1]); k.new(m2.outputs[0], mx.inputs[0])      # зсередини скло не дзеркалить
+k.new(tr.outputs[0], mx.inputs[1]); k.new(gl.outputs[0], mx.inputs[2]); k.new(mx.outputs[0], o_.inputs[0])
 
 # ---------- геометрія: пластини з отворами й фасками (v — від верхнього краю корпуса вниз) ----------
 W, H = (10., 21.3) if M else (24., 13.4)
@@ -104,14 +106,14 @@ if M:
     sw = (6.0, 8.95, 7.75, 9.65); swl = (5.75, 9.45); swr = (8.0, 9.45); brand = (.55, 9.25, .62); sub = (.57, 9.72, .33)
     seek = (2.55, 10.7, 9.3); seekt = (.57, 10.83); vol = None
     bw, bh, bx, bv, px, pv, nc = 4.35, 1.42, .45, 11.85, 4.75, 1.72, 2
-    kx = [.55 + i * 1.82 for i in range(5)]; kw = 1.62; kl = .62; stage = (-.85, -2.3, 11.05, 23.6); cam = (10.5, 8.5, 34)
+    kx = [.55 + i * 1.82 for i in range(5)]; kw = 1.62; kl = .62; stage = (-.85, -2.3, 11.05, 23.6); cam = (5, -6, 44)
 else:
     led = (6.3, 1.1, 23.35, 3.6); ribs = (0, .85, 24, 3.85); spk = (.7, 1.1, 5.6, 3.6)
     band = (0, 4.15, 24, 8.85); win = (14.0, 4.55, 23.3, 8.45); cnt = (11.2, 5.7, 13.2, 6.55); lamp = (12.2, 7.4)
     sw = (2.2, 11.5, 3.95, 12.2); swl = (1.98, 12.0); swr = (4.17, 12.0); brand = (.7, 10.0, .78); sub = (.72, 10.5, .33)
     seek = (5.6, 5.85, 10.4); seekt = (4.0, 5.98); vol = (5.6, 7.35, 10.4); volt = (4.0, 7.48)
     bw, bh, bx, bv, px, pv, nc = 3.04, 1.48, 6.7, 9.42, 3.4, 1.84, 5
-    kx = [13.2 + i * 2.08 for i in range(5)]; kw = 1.86; kl = .68; stage = (-4.6, -3.0, 28.6, 17.6); cam = (26, 9.5, 42)
+    kx = [13.2 + i * 2.08 for i in range(5)]; kw = 1.86; kl = .68; stage = (-4.6, -3.0, 28.6, 17.6); cam = (12, -4, 42)
 NB = 10
 btn = [(bx + (i % nc) * px, bv + (i // nc) * pv, bx + (i % nc) * px + bw, bv + (i // nc) * pv + bh) for i in range(NB)]
 
@@ -221,12 +223,12 @@ text('Сайт', *swl, .4, INK, align='RIGHT'); text('Плеєр', *swr, .4, INK
 rects['sw'] = (sw, 3.2); rects['sA'] = ((swl[0] - 1.15, sw[1] - .3, sm, sw[3] + .3), T); rects['sB'] = ((sm, sw[1] - .3, swr[0] + 1.45, sw[3] + .3), T)
 text('Артем Гай', *brand, INK, 'sn850.ttf'); text('Касетний програвач', *sub, INK)
 # повзунки
-lt = INK if M else WHITE
+lt = INK
 fad = []
 if M: slab(grow(slots[0][:4], .14), 2.6, T + .03, GLOSS, .22, .03, slots)
 def fader(s, nm, lab, pos):
     slab((s[0] - .1, s[1] - .15, s[2] + .1, s[1] + .15), 2.35, 2.56, DARK, .02, .01)
-    for j in range(11): x = s[0] + .33 + (s[2] - s[0] - .66) * j / 10; slab((x - .012, s[1] - .4, x + .012, s[1] - (.24 if j % 5 else .2)), T - (.01 if M else .045), T + (.006 if M else -.028), lt, .001, .001)
+    for j in range(11): x = s[0] + .33 + (s[2] - s[0] - .66) * j / 10; slab(None, T - .036 if M else T - .06, T + .008 if M else T - .024, lt, bev=.001, poly=[(x - .017, -s[1] + .24), (x + .017, -s[1] + .24), (x + .017, -s[1] + .4), (x - .017, -s[1] + .4)])
     e = bpy.data.objects.new(nm, None); C.objects.link(e); x = s[0] + .33; q = T - (0 if M else .035)
     for o in (slab((x - .3, s[1] - .4, x + .3, s[1] + .4), q + .06, q + .4, KEY, .07, .06), slab((x - .028, s[1] - .385, x + .028, s[1] + .385), q + .39, q + .412, RED, .005, .008), slab((x - .1, s[1] - .05, x + .1, s[1] + .05), 2.6, q + .1, DARK, .02, .01)): o.parent = e
     text(lab[2], lab[0], lab[1], .4, lt, z=T if M else T - .033); fad.append((e, s, nm)); e.location.x = pos * (s[2] - s[0] - .66)
@@ -274,8 +276,9 @@ else: bar(-8.6, 0, .7, 60); bar(10.5, 0, .7, 60); bar(0, -5.2, 60, .6)
 area((mid[0] - 16, mid[1] + 14, 22), mid, 12, 12, 1500 if M else 2300, (.80, .89, 1))
 r = area(((led[0] + led[2]) / 2, -(led[1] + led[3]) / 2, T + .75), ((led[0] + led[2]) / 2, -(led[1] + led[3]) / 2, 0), led[2] - led[0], led[3] - led[1], 9 if M else 24, (1, .05, .015)); r.visible_camera = False; r.visible_glossy = False
 
-# ---------- камера: дивиться рівно вниз, зсув матриці показує верхню й праву грані ----------
+# ---------- камера: висить над магнітофоном і дивиться рівно вниз ----------
 cd = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cd); C.objects.link(co); S.camera = co
+if os.environ.get('CAM'): cam = eval(os.environ['CAM'])      # проба іншої точки зйомки
 co.location = (cam[0], cam[1], cam[2]); sw_, sh_ = stage[2] - stage[0], stage[3] - stage[1]
 d = cam[2] - T; cd.sensor_fit = 'HORIZONTAL'; cd.sensor_width = 36; cd.lens = 36 * d / sw_; big = sw_
 cd.shift_x = ((stage[0] + stage[2]) / 2 - cam[0]) / big; cd.shift_y = (-(stage[1] + stage[3]) / 2 - cam[1]) / big
@@ -328,6 +331,12 @@ if vol: shot('volT', BX['volT'])
 
 # продовження столу під магнітофоном (для довгого списку пісень): та сама камера, кадром нижче
 S.render.use_border = S.render.use_crop_to_border = False; cd.shift_y -= sh_ / big; S.render.resolution_percentage = SCALE // 2; shot('ext')
+# перевірка об'єму: звичайна камера збоку, без зсуву матриці
+if 'persp' in ONLY:
+    tg = Vector((W / 2, -H / 2 + (.4 if M else 0), 1)); cd.shift_x = cd.shift_y = 0; cd.lens = 50
+    co.location = tg + (Vector((13, -30, 27)) if M else Vector((15, -29, 24))); co.rotation_euler = (tg - co.location).to_track_quat('-Z', 'Y').to_euler()
+    S.render.resolution_x, S.render.resolution_y, S.render.resolution_percentage = (900, 1000, 100) if M else (1280, 860, 100); shot('persp')
+
 if ONLY == 'area':
     dg = bpy.context.evaluated_depsgraph_get()
     for o in C.objects:
