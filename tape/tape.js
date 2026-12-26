@@ -30,7 +30,7 @@
     return out;
   }
 
-  var cv = $('led'), cx = cv.getContext('2d'), off = document.createElement('canvas'), dot = document.createElement('canvas');
+  var cv = $('cv'), cx = cv.getContext('2d'), off = document.createElement('canvas'), dot = document.createElement('canvas');
   var ROWS = 9, cols = 0, pitch = 0, padX = 0, text = '', data = [], pos = 0, fits = true, acc = 0, holdT = 0, boot = calm.matches ? 1e9 : -4;      // boot: хвиля вогників при ввімкненні
 
   function sizeLed() {
@@ -38,7 +38,7 @@
     if (!w || !h) return;
     cv.width = off.width = w; cv.height = off.height = h;
     pitch = h / ROWS; cols = Math.floor(w / pitch); padX = (w - cols * pitch) / 2;
-    var o = off.getContext('2d'); o.fillStyle = '#0d0b0d'; o.fillRect(0, 0, w, h); o.fillStyle = '#34130f';
+    var o = off.getContext('2d'); o.fillStyle = 'rgba(120, 34, 22, .3)';      // саме скло табло — з рендера, тут лише діоди
     for (var x = 0; x < cols; x++) for (var y = 0; y < ROWS; y++) { o.beginPath(); o.arc(padX + (x + .5) * pitch, (y + .5) * pitch, pitch * .3, 0, 7); o.fill(); }
     var s = dot.width = dot.height = Math.ceil(pitch * 2.4), q = dot.getContext('2d'), g = q.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
     g.addColorStop(0, '#ffd2b8'); g.addColorStop(.16, '#ff5a36'); g.addColorStop(.33, '#ff2b14'); g.addColorStop(.37, 'rgba(255,43,20,.34)'); g.addColorStop(1, 'rgba(255,43,20,0)');
@@ -52,7 +52,7 @@
   }
   function paint() {
     if (!cols) return;
-    cx.drawImage(off, 0, 0);
+    cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(off, 0, 0);
     var gap = 14, len = data.length + gap, s = dot.width;
     for (var x = 0; x < cols; x++) {
       if (x > boot) break;
@@ -64,16 +64,29 @@
   function flash(t, ms) { holdT = performance.now() + (ms || 1600); show(t); }       // тимчасове повідомлення
   function idle() { holdT = 0; show(playing() ? '▶ ' + name(cur) : loaded ? name(cur) : HELLO); }
 
+  /* ---------- деталі з рендера: --f обирає кадр у стрічці ---------- */
+  var FR = { key: [[-.06, 0], [.17, -1], [.52, 1], [.85, 2], [9, 3]], btn: [[.25, -1], [.75, 0], [9, 1]], sw: [[.17, -1], [.5, 0], [.83, 1], [9, 2]] };
+  var parts = [], held = new Set(), latch = 0;
+  function part(el, kind) { var o = { el: el, spr: el.querySelector('.spr'), kind: kind, x: 0, v: 0, to: 0, f: -1 }; parts.push(o); return o; }
+  function setFrame(spr, f) { spr.style.setProperty('--f', f); }
+  function move(dt) {                      // пружина: клавіша провалюється, вилітає назад і трохи перелітає
+    parts.forEach(function (o) {
+      if (o.x === o.to && !o.v) return;
+      if (calm.matches) { o.x = o.to; o.v = 0; }
+      else for (var i = 0, h = Math.min(dt, .034) / 4; i < 4; i++) { o.v += ((o.to - o.x) * 1500 - o.v * 38) * h; o.x += o.v * h; if (o.x > 1) { o.x = 1; o.v = 0; } }
+      if (Math.abs(o.to - o.x) < .004 && Math.abs(o.v) < .05) { o.x = o.to; o.v = 0; }
+      var f = FR[o.kind].find(function (p) { return o.x < p[0]; })[1];
+      if (f !== o.f) setFrame(o.spr, o.f = f);
+      if (o.kind === 'btn') o.el.style.setProperty('--p', o.x.toFixed(3));
+    });
+  }
+
+  var playKey = part($('k2'), 'key'), knob = part($('sw'), 'sw');
+
   /* ---------- касета ---------- */
-  var hubL = $('hubL'), hubR = $('hubR'), aL = 0, aR = 0, rL = 44, rR = 20, wind = 0;
-  function spools(p) {                    // плівка перемотується з лівої котушки на праву
-    rL = Math.sqrt(400 + 1536 * (1 - p)); rR = Math.sqrt(400 + 1536 * p);
-    $('spL').setAttribute('r', rL.toFixed(1)); $('spR').setAttribute('r', rR.toFixed(1));
-  }
-  function hubs() {
-    hubL.setAttribute('transform', 'translate(90 69) rotate(' + (aL % 360).toFixed(1) + ')');
-    hubR.setAttribute('transform', 'translate(210 69) rotate(' + (aR % 360).toFixed(1) + ')');
-  }
+  var ang = 0, reelF = 0, twF = -2, wind = 0, reelS = $('reel').firstElementChild, twS = $('tw').firstElementChild;
+  function spools(p) { var f = Math.round(p * 7); if (f !== twF) setFrame(twS, twF = f); }      // плівка перемотується з лівої котушки на праву
+  function hubs() { var f = Math.floor(((ang % 60) + 60) % 60 / 7.5); if (f !== reelF) setFrame(reelS, reelF = f); }
   function label() { $('tapeText').textContent = mode === 'player' ? 'Улюблене' : 'Артем Гай, сторона А'; }
 
   var last = 0;
@@ -86,17 +99,14 @@
       var step = calm.matches ? 2.2 : .036;     // без анімацій — гортаємо сторінками
       if (acc >= step) { var n = calm.matches ? 1 : Math.floor(acc / step); acc -= n * step; pos += calm.matches ? Math.max(1, cols - 6) : n; paint(); }
     }
-    var v = wind ? wind * 9 : playing() ? 1 : 0;
-    if (v && !calm.matches) { aL -= v * 2600 / rL * dt; aR -= v * 2600 / rR * dt; hubs(); }
+    move(dt);
+    var v = wind ? wind * 5 : playing() ? 1 : 0;
+    if (v && !calm.matches) { ang += v * 80 * dt; hubs(); }
     requestAnimationFrame(frame);
   }
 
   /* ---------- клацання клавіш ---------- */
-  function thud() {                     // корпус здригається, коли клавіша доходить до упору
-    if (navigator.vibrate) try { navigator.vibrate(9); } catch (e) {}
-    if (calm.matches || !deck.animate) return;
-    deck.animate([{ transform: 'none' }, { transform: 'translateY(2.5px) rotate(.12deg)' }, { transform: 'translateY(-1px)' }, { transform: 'none' }], { duration: 190, easing: 'ease-out' });
-  }
+  function thud() { if (navigator.vibrate) try { navigator.vibrate(9); } catch (e) {} }
   var ac;
   function click(low) {
     if (low) thud();
@@ -113,9 +123,10 @@
 
   /* ---------- плеєр ---------- */
   var drums = Array.prototype.map.call($('cnt').children, function (b) {      // барабани лічильника 0–9
-    var s = document.createElement('span'); s.innerHTML = '0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9'; b.appendChild(s); return s;
+    var s = document.createElement('span'); s.innerHTML = '0123456789'.replace(/./g, '<i>$&</i>'); b.appendChild(s); return s;
   });
   var cur = 0, loaded = false, dragging = false;
+  function thumb(id) { var e = $(id); $(id + 'T').style.setProperty('--v', e.value / e.max); }
   function playing() { return loaded && !audio.paused; }
   function name(i) { var s = songs[i]; return s ? (s.artist ? s.artist + ' — ' : '') + s.title : ''; }
   function src(s) { return /^https?:/.test(s.file) ? s.file : 'music/' + encodeURIComponent(s.file); }
@@ -145,7 +156,8 @@
   function state() {
     var on = playing();
     deck.classList.toggle('on', on);
-    $('kPlay').setAttribute('aria-pressed', on);
+    $('k2').setAttribute('aria-pressed', on);
+    latch = on ? .72 : 0; if (!held.has(playKey)) playKey.to = latch;      // «Грати» лишається втопленою, поки грає
     Array.prototype.forEach.call($('tracks').querySelectorAll('button'), function (b, i) {
       if (loaded && i === cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
@@ -156,7 +168,7 @@
     $('seek').disabled = !d;
     if (!dragging) $('seek').value = d ? c / d * 1000 : 0;
     $('time').textContent = d ? mmss(c) + ' / ' + mmss(d) : '0:00';
-    $('seek').setAttribute('aria-valuetext', mmss(c));
+    $('seek').setAttribute('aria-valuetext', mmss(c)); thumb('seek');
     ('00' + Math.floor(c) % 1000).slice(-3).split('').forEach(function (n, i) { drums[i].style.transform = 'translateY(' + -n * 10 + '%)'; });
     spools(d ? c / d : 0);
   }
@@ -171,28 +183,37 @@
 
   songs.forEach(function (s, i) {
     var li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span'), t = document.createElement('span');
-    b.className = 'btn'; n.className = 'num'; t.className = 'tt'; n.textContent = i + 1; t.textContent = s.title;
+    b.className = 'tr'; n.className = 'num'; t.className = 'tt'; n.textContent = i + 1; t.textContent = s.title;
     if (s.artist) { var a = document.createElement('small'); a.textContent = s.artist; t.appendChild(a); }
-    b.append(n, t); li.appendChild(b); $('tracks').appendChild(li);
+    b.append(n, t); if (s.time) { var d = document.createElement('time'); d.textContent = mmss(s.time); b.appendChild(d); } li.appendChild(b); $('tracks').appendChild(li);
     b.addEventListener('click', function () { click(); if (loaded && i === cur && playing()) audio.pause(); else play(i); });
   });
   if (!songs.length) { var li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Касета поки порожня. Скоро тут будуть мої улюблені пісні.'; $('tracks').appendChild(li); }
 
-  $('kPlay').addEventListener('click', function () { click(1); if (playing()) audio.pause(); else play(); });
-  $('kStop').addEventListener('click', function () { click(1); stop(); });
-  $('kPrev').addEventListener('click', function () { click(1); go(-1); });
-  $('kNext').addEventListener('click', function () { click(1); go(1); });
-  $('seek').addEventListener('input', function () { dragging = true; if (audio.duration) audio.currentTime = this.value / 1000 * audio.duration; });
+  $('k2').addEventListener('click', function () { click(1); if (playing()) audio.pause(); else play(); });
+  $('k0').addEventListener('click', function () { click(1); stop(); });
+  $('k1').addEventListener('click', function () { click(1); go(-1); });
+  $('k3').addEventListener('click', function () { click(1); go(1); });
+  $('seek').addEventListener('input', function () { dragging = true; if (audio.duration) audio.currentTime = this.value / 1000 * audio.duration; thumb('seek'); });
   $('seek').addEventListener('change', function () { dragging = false; });
   if ('mediaSession' in navigator) [['play', function () { play(); }], ['pause', function () { audio.pause(); }], ['previoustrack', function () { go(-1); }], ['nexttrack', function () { go(1); }]].forEach(function (h) { try { navigator.mediaSession.setActionHandler(h[0], h[1]); } catch (e) {} });
 
   var vol = 80;
   try { vol = +(localStorage.getItem('tape_vol') || 80); } catch (e) {}
-  function setVol(v) { audio.volume = v * v / 1e4; $('volOut').textContent = v; $('vol').value = v; }
+  function setVol(v) { audio.volume = v * v / 1e4; $('vol').value = v; thumb('vol'); }
   audio.volume = .5;
-  if (audio.volume !== .5) $('volBox').hidden = true;     // iOS: гучність керується лише кнопками телефона
+  if (audio.volume !== .5) $('vol').disabled = true;     // iOS: гучність керується лише кнопками телефона
   setVol(vol);
   $('vol').addEventListener('input', function () { setVol(+this.value); flash('Гучність ' + this.value, 900); try { localStorage.setItem('tape_vol', this.value); } catch (e) {} });
+
+  /* ---------- натискання ---------- */
+  function rest(o) { held.delete(o); o.to = o === playKey ? latch : 0; }
+  document.querySelectorAll('.key, .btn').forEach(function (el) {
+    var o = el.id === 'k2' ? playKey : part(el, el.classList.contains('key') ? 'key' : 'btn');
+    el.addEventListener('pointerdown', function () { held.add(o); o.to = 1; });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (e) { el.addEventListener(e, function () { if (held.has(o)) setTimeout(rest, 70, o); }); });
+    el.addEventListener('click', function (e) { if (!e.detail) { held.add(o); o.to = 1; setTimeout(rest, 130, o); } });      // з клавіатури
+  });
 
   /* ---------- режими: #links / #player ---------- */
   var mode = '', ejT;
@@ -201,13 +222,13 @@
     if (m === mode) return;
     mode = m;
     $('links').hidden = m !== 'links'; $('player').hidden = m !== 'player';
-    [['mLinks', 'links'], ['mPlayer', 'player']].forEach(function (p) { if (p[1] === m) $(p[0]).setAttribute('aria-current', 'true'); else $(p[0]).removeAttribute('aria-current'); });
-    deck.classList.toggle('b', m === 'player');
+    knob.to = m === 'player' ? 1 : 0;
+    [['sA', 'links'], ['sB', 'player']].forEach(function (p) { if (p[1] === m) $(p[0]).setAttribute('aria-current', 'true'); else $(p[0]).removeAttribute('aria-current'); });
     if (first === true) { label(); return; }
     deck.classList.add('eject'); clearTimeout(ejT);
     ejT = setTimeout(function () { label(); deck.classList.remove('eject'); }, calm.matches ? 0 : 320);
   }
-  [['mLinks', '#links'], ['mPlayer', '#player']].forEach(function (p) {
+  [['sA', '#links'], ['sB', '#player']].forEach(function (p) {
     $(p[0]).addEventListener('click', function (e) { e.preventDefault(); if (location.hash !== p[1]) { click(1); history.replaceState(null, '', p[1]); setMode(); } });   // без стрибка до якоря
   });
   addEventListener('hashchange', function () { setMode(); });
@@ -217,17 +238,16 @@
     var say = function () { flash(b.dataset.led, 2500); };
     b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') say(); });
     b.addEventListener('focus', function () { if (b.matches(':focus-visible')) say(); });
-    b.addEventListener('click', function () { click(); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); if (b.id !== 'card') say(); });
+    b.addEventListener('click', function () { click(); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); if (b.id !== 'b9') say(); });
     b.addEventListener('animationend', function (e) { if (e.animationName === 'hit') b.classList.remove('hit'); });
     if (b.tagName === 'A' && /^https/.test(b.getAttribute('href'))) { b.target = '_blank'; b.rel = 'noopener'; }
   });
-  $('card').addEventListener('click', function () {
+  $('b9').addEventListener('click', function () {
     var num = this.dataset.card, ok = function () { flash('Скопійовано', 2200); $('say').textContent = 'Номер картки скопійовано'; };
     var no = function () { flash(num, 15000); $('say').textContent = 'Номер картки: ' + num; };   // копіювання заборонене — показуємо номер на табло
     if (navigator.clipboard) navigator.clipboard.writeText(num.replace(/ /g, '')).then(ok, no); else no();
   });
 
-  document.querySelectorAll('.panel').forEach(function (p) { p.querySelectorAll('.btn, .fader').forEach(function (b, i) { b.style.setProperty('--n', Math.min(i, 14)); }); });
   setMode(true); spools(0); hubs(); idle(); sizeLed();
   new ResizeObserver(sizeLed).observe(cv);
   requestAnimationFrame(function (t) { last = t; frame(t); });
