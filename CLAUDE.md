@@ -26,6 +26,8 @@ Still do NOT add noise/grain overlay layers (PNG speckles, `mix-blend-mode`) or 
 Alternative version of the site styled as a cassette recorder: `/tape/` (links) and `/tape/#player` (music player).
 - Links there are hardcoded in `tape/index.html` and duplicate `PAGE_DATA`: when a link changes on the main page, change it there too.
 - Songs: put the mp3 into `tape/music/` and add a line to `tape/songs.js`.
+- The recorder is a Blender/Cycles render (CPU, ~25 min for both layouts), not CSS. `tape/src/render.py m|d <out> 100 64 <frames>` renders frames, `tape/src/build.py <out> tape` packs them into `tape/r/*.webp` sprites and generates `tape/layout.css` (never edit it by hand). Moving parts are sprite strips driven by `--f` from a spring in `tape.js`. The owner approved the straight-down camera; an off-axis lens shift looked "weird" to them.
+- The owner's full commercial tracks must NOT be committed or published (they only get a local copy with them); the repo keeps the demo song. This rendered version is not published to `main` until the owner asks.
 - The LED ticker font is a hand-made 5x7 bitmap in `tape/tape.js`; characters missing from it show as blanks.
 - Music plays through a plain `<audio>` on purpose (no WebAudio routing), so it keeps playing on a locked phone.
 - Bump `?v=` on css/js/songs.js when they change.

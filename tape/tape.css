@@ -14,7 +14,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
 :focus-visible { outline: 3px solid #4da3ff; outline-offset: 2px; border-radius: 8px; }
 
 /* Сцена: фото на всю ширину; усе всередині міряється в її ширині (cqw) */
-.scene { position: relative; container-type: inline-size; width: 100%; max-width: 560px; margin: 0 auto; min-height: 100dvh; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.scene { position: relative; container-type: inline-size; width: 100%; max-width: 560px; margin: 0 auto; min-height: 100dvh; overflow: hidden; overflow: clip; user-select: none; -webkit-user-select: none; }
 .stage, #base, #ext { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1 / var(--a); }
 #base, #ext, #bay, .pic, .spr, .thumb { background-size: 100% 100%; background-repeat: no-repeat; }
 #ext { top: calc(var(--a) * 100cqw - 1px); }
@@ -59,12 +59,13 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
 .btn { border-radius: 2cqw; text-align: left; }
 .btn .cap { position: absolute; inset: 0; display: flex; align-items: center; gap: 2.4cqw; padding: 0 3.6cqw 0 3.4cqw; mix-blend-mode: multiply; transform: translateY(calc(var(--p, 0) * .35cqw)) scale(calc(1 - var(--p, 0) * .018)); }
 .btn b { min-width: 0; font-size: max(12.5px, 3.75cqw); font-weight: 700; line-height: 1.1; }
-.btn svg { flex: none; width: 5.8cqw; height: 5.8cqw; transition: color .2s; }
+.btn b.s { font-size: max(11.5px, 3.3cqw); line-height: 1; }
+.btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; width: 5.8cqw; height: 5.8cqw; transition: color .2s; }
 /* діод під кнопкою: пластик напівпрозорий, тому світиться зсередини */
 .btn::after { content: ''; position: absolute; inset: 2% 4% 6% 1%; border-radius: inherit; opacity: 0; pointer-events: none; mix-blend-mode: hard-light; background: radial-gradient(60% 120% at 16% 50%, rgba(255, 74, 24, .95), rgba(255, 90, 40, .35) 60%, transparent); }
 .btn.hit::after { animation: hit .8s ease-out; }
 @keyframes hit { 0%, 20% { opacity: .9; } 100% { opacity: 0; } }
-@media (hover: hover) { .btn:hover::after { opacity: .3; transition: opacity .2s; } .key:hover { filter: brightness(1.06); } }
+@media (hover: hover) { .btn:hover::after { opacity: .3; transition: opacity .2s; } }
 
 /* вкладка від касети зі списком пісень: лежить на магнітофоні й на столі */
 .flow { position: relative; display: flex; flex-direction: column; min-height: max(100dvh, calc(var(--a) * 100cqw)); pointer-events: none; }
@@ -104,7 +105,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
   #bay { border-radius: .6cqw; } #tapeText { font-size: 2.5cqw; }
   .btn { border-radius: .7cqw; }
   .btn .cap { gap: .7cqw; padding: 0 1.1cqw 0 .95cqw; }
-  .btn b { font-size: 1.13cqw; } .btn svg { width: 1.75cqw; height: 1.75cqw; }
+  .btn b { font-size: 1.13cqw; } .btn b.s { font-size: 1.02cqw; } .btn svg { width: 1.75cqw; height: 1.75cqw; }
   .card { width: calc(var(--pw) + 1.4cqw); margin-left: calc(var(--px) - .5cqw); padding: 20px 26px 18px; }
   .tracks { columns: 2; column-gap: 34px; } .tracks li { break-inside: avoid; }
 }
