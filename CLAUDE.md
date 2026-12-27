@@ -8,6 +8,13 @@ Bump it in **every** change that gets published (the owner asked for this explic
 - huge overhaul → major: v3.x → v4.0
 Mention the new version in the reply to the user.
 
+## Main page layout (v5.0 redesign, made with Leonxlnx/taste-skill)
+- `.who` (logo, big name, handles, support tile) + `.links-list` grid of tiles. From 960px it is two columns, `.who` is sticky. No accordions: channels, photos and games are visible at once.
+- Each `PAGE_DATA.buttons` item has a `slot` → class `.at-<slot>` sets its place in the grid; `slot: "support"` goes to `#supportBox`. `primary: true` marks the main button of a tile and puts it first.
+- Snow, disco, site wreck and the egg rely on `.link-item-wrapper`, `.link-card`, `.username-badge`, `.avatar-wrapper`, `.avatar-inner`, `.theme-toggle`: keep these classes.
+- Telegram visitors get a handwritten note after the name (`?tg` to test); it needs the name on two lines.
+- Style rules the owner's skill sets: one flat teal-tinted surface colour, one filled lead tile (YouTube), one-colour icons, no pulsing glows, no decorative arrows.
+
 ## CSS gotcha (happened twice)
 Buttons/cards here have an invisible `1px` border. Any gradient `background`/`background-image` on such an element
 must use `background-origin: border-box; background-repeat: no-repeat;` (or `... border-box no-repeat` in the
