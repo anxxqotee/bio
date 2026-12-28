@@ -2,7 +2,7 @@
    Три шари сніжинок (далекі / середні / близькі) з різними формами + легкий шар снігу, що поступово
    накопичується там, де сніжинки реально приземляються: на верхніх краях карток, бейджів, аватара та внизу екрана.
    Намети можна згрібати курсором чи пальцем, ліпити сніжку й кидати; сніг поволі наростає знову. На плитках стоять
-   сніговички (MEN): стежать за курсором, розсипаються від сніжки чи дотику й складаються назад.
+   сніговиків ліплять самі відвідувачі: сніжка на сніжку (stacks).
    Рівень накопичення зберігається між візитами (localStorage). Вимкнено при prefers-reduced-motion. */
 (function () {
   'use strict';
@@ -26,8 +26,6 @@
   var LOGO_SRC = 'img/logo-trn.webp', LOGO_RES = 256;
 
   var SEL = [['.link-card', 11], ['.username-badge', 5], ['.avatar-inner', 9], ['.theme-toggle', 5]];
-  // сніговички: плитка → [місце по ширині 0..1, зріст на телефоні, зріст на комп'ютері]
-  var MEN = { 'at-youtube': [[.8, 29, 42], [.9, 21, 30]], 'at-code': [[.86, 27, 34]] };
   var GROW = 70;                     // за скільки секунд згребений сніг наростає повністю
   var ptr = { x: -999, y: -999, vx: 0, vy: 0, t: 0 }, hand = null, balls = [], noClick = 0;
   var COL = 4;
@@ -203,9 +201,7 @@
         rv = Math.min(rv, (el.offsetWidth || r.width) / 2, (el.offsetHeight || r.height) / 2);   // без transform: інакше під час тапу/дискотеки радіус «плаває» і полотно шапки перестворюється
         var m = surfMap.get(el);
         if (!m) { m = makeSurface(p[1], r.width); m.el = el; surfMap.set(el, m);
-          for (var mk2 in MEN) if (el.parentElement.classList.contains(mk2)) m.men = MEN[mk2].map(function (d) { return { u: d[0], d: d, g: -.4 - Math.random() * .4, look: 0 }; });
         }
-        if (m.men) m.men.forEach(function (o) { o.size = o.d[W < 700 ? 1 : 2]; });
         m.x0 = r.left; m.x1 = r.right; m.top = r.top; m.r = rv;
         var host = el.closest('.link-item-wrapper, .username-badge, .avatar-wrapper, .theme-toggle') || el, hr = host.getBoundingClientRect();
         m.host = host; all.push(m);
@@ -391,67 +387,8 @@
     if (ground.stacks) ground.stacks.forEach(function (o) { drawStack(ctx, o.u * W, H - seat(ground, o.u), o, ground); });
   }
 
-  /* ---------- сніговички ---------- */
   function colAt(s, u) { return s.h[Math.min(s.n - 1, Math.max(0, Math.floor(u * s.n)))]; }
   function pop(v) { v = Math.min(1, Math.max(0, v)); return v <= 0 ? 0 : 1 + 2.2 * Math.pow(v - 1, 3) + 1.2 * Math.pow(v - 1, 2); }
-  function drawMan(c, x, y, S, m) {                  // y — низ, S — зріст; g 0..1: куля, куля, голова, дрібниці
-    var a = pop(m.g * 3.6), b = pop(m.g * 3.6 - .8), d = pop(m.g * 3.6 - 1.6), e = pop(m.g * 3.6 - 2.6), L = m.look * S * .035;
-    function ball(cy, r) {
-      if (r < .5) return;
-      var g = c.createRadialGradient(x - r * .35, cy - r * .45, r * .1, x, cy, r * 1.05);
-      g.addColorStop(0, '#fff'); g.addColorStop(.55, light ? '#f3f8fd' : '#eef4fb'); g.addColorStop(1, light ? '#a9c3de' : '#a3bedb');
-      c.fillStyle = g; c.beginPath(); c.arc(x, cy, r, 0, 6.2832); c.fill();
-    }
-    c.save(); c.lineCap = 'round';
-    c.shadowColor = light ? 'rgba(52,92,140,.45)' : 'rgba(0,10,24,.45)'; c.shadowBlur = 5; c.shadowOffsetY = 1;
-    ball(y - S * .2, S * .24 * a); c.shadowColor = 'transparent';
-    if (e > 0) {                                     // руки-гілочки
-      c.strokeStyle = light ? '#6b4a35' : '#8a6248'; c.lineWidth = Math.max(1, S * .035); c.beginPath();
-      c.moveTo(x - S * .14, y - S * .5); c.lineTo(x - S * (.14 + .2 * e), y - S * .62); c.moveTo(x - S * .27 * e, y - S * .58); c.lineTo(x - S * .28 * e, y - S * .67);
-      c.moveTo(x + S * .14, y - S * .5); c.lineTo(x + S * (.14 + .2 * e), y - S * .6); c.moveTo(x + S * .27 * e, y - S * .565); c.lineTo(x + S * .31 * e, y - S * .65); c.stroke();
-    }
-    ball(y - S * .48, S * .175 * b); ball(y - S * .72, S * .14 * d);
-    if (e > 0) {
-      c.globalAlpha = Math.min(1, e);
-      c.strokeStyle = '#2f8f95'; c.lineWidth = S * .07;                                   // шарф кольору сайту
-      c.beginPath(); c.arc(x, y - S * .685, S * .125, .35, Math.PI - .35); c.stroke();
-      c.beginPath(); c.moveTo(x + S * .08, y - S * .59); c.lineTo(x + S * .11, y - S * .46); c.stroke();
-      c.fillStyle = '#1d2a33';
-      c.beginPath(); c.arc(x - S * .05 + L, y - S * .75, S * .022, 0, 7); c.arc(x + S * .05 + L, y - S * .75, S * .022, 0, 7); c.fill();
-      c.beginPath(); c.arc(x, y - S * .47, S * .02, 0, 7); c.arc(x, y - S * .4, S * .02, 0, 7); c.fill();
-      var nd = m.look < 0 ? -1 : 1; c.fillStyle = '#ee8033';                               // морквина
-      c.beginPath(); c.moveTo(x + L, y - S * .735); c.lineTo(x + L + nd * S * .13, y - S * .7); c.lineTo(x + L, y - S * .685); c.fill();
-      c.save(); c.translate(x, y - S * .835); c.rotate(-.12 + (1 - e) * .5); c.fillStyle = light ? '#1f5f7c' : '#2b7488';   // шапка
-      c.beginPath(); c.moveTo(-S * .13, 0); c.quadraticCurveTo(-S * .11, -S * .15, 0, -S * .15); c.quadraticCurveTo(S * .11, -S * .15, S * .13, 0); c.closePath(); c.fill();
-      c.strokeStyle = '#fff'; c.lineWidth = S * .045; c.beginPath(); c.moveTo(-S * .125, 0); c.lineTo(S * .125, 0); c.stroke();
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -S * .155, S * .038, 0, 7); c.fill(); c.restore();
-    }
-    c.restore();
-  }
-  function manAt(x, y, pad) {
-    for (var i = 0; i < surfaces.length; i++) {
-      var s = surfaces[i]; if (!s.men) continue;
-      for (var k = 0; k < s.men.length; k++) {
-        var m = s.men[k], mx = s.x0 + m.u * (s.x1 - s.x0), my = s.top - colAt(s, m.u) * .6;
-        if (m.g > .3 && Math.abs(x - mx) < m.size * .26 + pad && y < my + 3 && y > my - m.size - pad) return { s: s, m: m, x: mx, y: my };
-      }
-    }
-  }
-  function breakMan(o, vx, vy) {
-    for (var i = 0; i < 26; i++) puff(o.x + (Math.random() - .5) * o.m.size * .4, o.y - Math.random() * o.m.size * .9, vx * .25 + (Math.random() - .5) * 190, vy * .2 - 40 - Math.random() * 150, 2 + Math.random() * 4.5);
-    o.m.g = -1.6; o.s.dirty = true; o.s.hot = last + 400;       // за кілька секунд складеться знову
-  }
-  function updateMen(dt) {
-    surfaces.forEach(function (s) {
-      if (!s.men || s.op < .9 || last - t0 < 5000) return;
-      s.men.forEach(function (m) {
-        if (m.g < 1) { var was = m.g; m.g = Math.min(1, m.g + dt * .32); if (m.g > 0 || was > 0) { s.dirty = true; s.hot = last + 200; } }
-        var dx = ptr.x - (s.x0 + m.u * (s.x1 - s.x0)), lk = ptr.x < 0 ? 0 : Math.max(-1, Math.min(1, Math.round(dx / 90) / 2));
-        if (lk !== m.look) { m.look = lk; s.dirty = true; s.hot = last + 100; }
-      });
-    });
-  }
-
   /* ---------- сніговики зі сніжок ---------- */
   // s.stacks = [{ u, b: [маса кожної кулі знизу вгору] }]: 1 — сніжка, 2..4 — сніговик, 5 — з обличчям із пасхалки, 6 — гора снігу
   var SOFT = 430, face = null;                      // швидкість удару, до якої сніжка лишається цілою (падіння десь до 60 px)
@@ -602,11 +539,10 @@
   function busy() { return wrecked || document.documentElement.classList.contains('egg-open'); }
   function onDown(e) {
     if (busy() || e.button || !e.isPrimary || last - t0 < 5500) return;
-    var x = e.clientX, y = e.clientY, st = stackAt(x, y, 3), man = !st && manAt(x, y, 3);
-    if (!st && !man && !overSnow(x, y)) return;
+    var x = e.clientX, y = e.clientY, st = stackAt(x, y, 3);
+    if (!st && !overSnow(x, y)) return;
     hand = { x: x, y: y, x2: x, y2: y, m: 0, r: 0, id: e.pointerId, tr: [], up: e.pointerType === 'mouse' ? 0 : 34 };   // під пальцем сніжку не видно, тож вона трохи вище
     ptr.x = x; ptr.y = y; ptr.t = performance.now();
-    if (man) { breakMan(man, 0, 0); hand.m = 260; }
     if (st) { hand.m = st.o.b.pop(); hand.r = ballR(hand.m); touchStack(st.s, st.o); }        // верхню кулю можна зняти назад
     else hand.m += scoop(x, y, 4, .95);
     noClick = last + 60000; e.stopPropagation();
@@ -699,9 +635,8 @@
       var b = balls[i], done = false, k, n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 7)), sd = dt / n;
       while (n-- && !done) {                         // дрібні кроки, щоб швидка сніжка не проскочила крізь край
         b.vy += 1500 * sd; b.x += b.vx * sd; b.y += b.vy * sd;
-        var soft = Math.hypot(b.vx, b.vy) < SOFT, st = stackAt(b.x, b.y, b.r * .8), man = !st && manAt(b.x, b.y, b.r);
+        var soft = Math.hypot(b.vx, b.vy) < SOFT, st = stackAt(b.x, b.y, b.r * .8);
         if (st) { if (soft) put(st.s, b, st.o); else { crumble(st.s, st.o, b.vx, b.vy); splat(b, null); } done = true; break; }
-        if (man) { breakMan(man, b.vx, b.vy); splat(b, null); done = true; }
         for (k = 0; !done && k < surfaces.length; k++) {
           var s = surfaces[k]; if (s.logo || s.op < .9) continue;
           var e = edgeDist(s, b.x, b.y), was = b.free.indexOf(s);
@@ -729,7 +664,6 @@
     ctx = cx;
     if (s.logo) drawLogo({ logo: true, tops: s.tops, x0: 0, x1: s.lw, top: 0, hgt: s.lh, n: s.n, h: s.h, vis: 1, op: 1 });
     else drawSurface({ x0: 0, x1: s.lw, top: s.capH, r: s.r, n: s.n, h: s.h, vis: s.vis, op: 1 });
-    if (s.men) s.men.forEach(function (m) { if (m.g > 0) drawMan(cx, m.u * s.lw, s.capH - colAt(s, m.u) * .55, m.size, m); });
     if (s.stacks) s.stacks.forEach(function (o) { drawStack(cx, o.u * s.lw, s.capH - seat(s, o.u), o, s); });
     ctx = saved;
   }
@@ -750,7 +684,7 @@
       var c = s.capEl;
       if (hidden !== !!s.capHidden) { s.capHidden = hidden; c.style.display = hidden ? 'none' : ''; if (!hidden) s.dirty = true; }
       if (hidden) continue;
-      s.capH = s.logo ? 0 : Math.ceil(s.max) + 5 + Math.max(s.men ? Math.max.apply(null, s.men.map(function (m) { return m.size; })) : 0, extraH(s));
+      s.capH = s.logo ? 0 : Math.ceil(s.max) + 5 + extraH(s);
       var w = Math.round(s.lw), hgt = s.logo ? Math.round(s.lh) : s.capH + Math.ceil(s.r) + 9, key = w + 'x' + hgt + 'x' + dpr;
       if (key !== s.capKey) {
         var sc = Math.min(dpr, 2); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
@@ -856,7 +790,7 @@
     ctx.clearRect(0, 0, W, H); bctx.clearRect(0, 0, W, H);
     ptr.sp = (ptr.sp || 0) * Math.exp(-6 * dt);
     if (!wrecked && t - growAt > 500) { var gd = Math.min(1, (t - growAt) / 1000); growAt = t; allSurf.forEach(function (q) { grow(q, gd); }); if (aqua && logo) grow(logo, gd); if (ground) grow(ground, gd); }
-    if (!wrecked) { updateMen(dt); updateStacks(dt); }
+    if (!wrecked) updateStacks(dt);
 
     var wind = Math.sin(t / 5200) * 14 + Math.sin(t / 1900) * 5;   // повільні пориви вітру
     var land = !egg;

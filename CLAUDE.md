@@ -17,7 +17,7 @@ Mention the new version in the reply to the user.
 
 ## Snow (`js/snow.js`, v5.1, seasonal until 31 January 2027)
 - Piles are small canvases attached inside each block (`drawCap`/`drawPile`), so they move with it; the owner insists snow stays glued to the blocks.
-- Snow can be scooped and thrown (mouse, or sideways finger swipe); it regrows in `GROW` seconds. Snowmen are listed in `MEN` by tile class.
+- Snow can be scooped and thrown (mouse, or sideways finger swipe); it regrows in `GROW` seconds. There are no ready-made snowmen: visitors build them (owner's wish).
 - Snowballs grow with the snow scooped (`ballR`). Dropped gently (impact under `SOFT`) they stay whole: `s.stacks` = balls bottom to top. 2-4 = snowman, 5 = head with the owner's easter egg face, 6th = everything collapses into a big mound (`heap`). A harder hit or a higher drop breaks them. Pressing a stack takes its top ball off. On touch the ball is held 34 px above the finger.
 - Snowballs treat blocks as solid: they break on the block's EDGE (`edgeDist`/`hitEdge`), never in the middle of a tile (the owner rejected that). A ball released over a tile first leaves it.
 - A press that starts on snow never opens the link under it. Redraw only dirty piles: `s.hot` lifts the redraw throttle for a moment.
