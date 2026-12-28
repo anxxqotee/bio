@@ -254,7 +254,7 @@
     var colW = s.colW || COL, K = [.1, .2, .4, .2, .1];
     for (var k = -2; k <= 2; k++) {
       var j = i + k; if (j < 0 || j >= n) continue;
-      h[j] = Math.min(s.max * s.cap[j], h[j] + mass * K[k + 2] / colW);
+      h[j] = Math.max(h[j], Math.min(s.max * s.cap[j], h[j] + mass * K[k + 2] / colW));   // гора снігу може бути вищою за звичайний шар
     }
     for (var p = Math.max(1, i - 3); p <= Math.min(n - 1, i + 3); p++) {   // кут природного укосу
       var d = h[p] - h[p - 1];
@@ -367,16 +367,16 @@
       mx = Math.max(mx, hh);
       top.push(x, yt - hh * .8);
       // край трохи звисає на картку, нерівно, як справжній
-      bot.push(x, yt + hh * (.2 + .2 * (.5 + .5 * Math.sin(i * .31 + n)) * (.6 + .4 * Math.sin(i * .83))));
+      bot.push(x, yt + Math.min(hh, 12) * (.2 + .2 * (.5 + .5 * Math.sin(i * .31 + n)) * (.6 + .4 * Math.sin(i * .83))));
     }
     if (top) runs.push([top, bot]);
     runs.forEach(function (q) {
       var l = q[0].length; if (l < 6) return;
       q[0].push(q[0][l - 2] + w / n * .5, q[1][l - 1]); q[1].push(q[0][l], q[1][l - 1]);
-      drawPile(ctx, q[0], q[1], mx);
+      drawPile(ctx, q[0], q[1], Math.min(mx, 16));
     });
   }
-  var gcv = document.createElement('canvas'), GH = 40;
+  var gcv = document.createElement('canvas'), GH = 100;
   function drawGround(t) {                           // замет унизу екрана: окреме полотно, перемальовуємо лише коли змінився
     if (ground.light !== light) { ground.light = light; ground.dirty = true; }
     if (ground.dirty && t - (ground.at || 0) > (ground.hot > t ? 30 : 300)) {
@@ -388,6 +388,7 @@
       drawPile(g, top, bot, 16);
     }
     ctx.drawImage(gcv, 0, H - GH, W, GH);
+    if (ground.stacks) ground.stacks.forEach(function (o) { drawStack(ctx, o.u * W, H - seat(ground, o.u), o, ground); });
   }
 
   /* ---------- сніговички ---------- */
@@ -451,6 +452,124 @@
     });
   }
 
+  /* ---------- сніговики зі сніжок ---------- */
+  // s.stacks = [{ u, b: [маса кожної кулі знизу вгору] }]: 1 — сніжка, 2..4 — сніговик, 5 — з обличчям із пасхалки, 6 — гора снігу
+  var SOFT = 430, face = null;                      // швидкість удару, до якої сніжка лишається цілою (падіння десь до 60 px)
+  function seat(s, u) { var h = colAt(s, u); return h < 14 ? h * .5 : h * .8 - 4.2; }      // наскільки куля стоїть над краєм: у тонкому шарі потопає, на горі стоїть зверху
+  function stackGeo(s, o) {
+    var n = o.b.length, a = [], y = 0, p = 0, i, r;
+    for (i = 0; i < n; i++) {
+      r = Math.max(7, ballR(o.b[i])); if (i) r = Math.min(r, p * .92);
+      if (i === 4) r = Math.max(23, a[0].r * 1.15, r * 1.8);
+      y += i ? (p + r) * (i === 4 ? .84 : .78) : r * .84; a.push({ y: y, r: r }); p = r;
+    }
+    a.h = y + p * (n > 1 && n < 5 ? 1.75 : 1.05);
+    var lim = s.ground ? 130 : Math.max(40, Math.min(W < 700 ? 130 : 180, s.top + (window.pageYOffset || 0) - 9))   /* не вилазить за верх сторінки */;
+    a.k = Math.min(1, lim / a.h); return a;
+  }
+  function extraH(s) {                              // запас висоти полотна під сніговиків і гори
+    var m = 0, i; if (s.stacks) s.stacks.forEach(function (o) { var g = stackGeo(s, o); m = Math.max(m, g.h * Math.max(g.k, o.k || 0) + 12); });
+    for (i = 0; i < s.n; i++) if (s.h[i] - s.max > m) m = s.h[i] - s.max;
+    return Math.ceil(m / 8) * 8;
+  }
+  function stackAt(x, y, pad) {
+    var list = ground ? surfaces.concat([ground]) : surfaces;
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i]; if (!s.stacks || (!s.ground && s.op < .9)) continue;
+      for (var k = 0; k < s.stacks.length; k++) {
+        var o = s.stacks[k], g = stackGeo(s, o), sx = s.ground ? o.u * W : s.x0 + o.u * (s.x1 - s.x0), sy = (s.ground ? H : s.top) - seat(s, o.u);
+        for (var j = 0; j < g.length; j++) if (Math.hypot(x - sx, y - sy + g[j].y * o.k) < g[j].r * o.k + pad) return { s: s, o: o };
+      }
+    }
+  }
+  function touchStack(s, o) {
+    if (!o.b.length) s.stacks.splice(s.stacks.indexOf(o), 1);
+    o.t = 1; s.dirty = true; s.hot = last + 700;
+  }
+  function put(s, b, o) {
+    var w = s.ground ? W : s.x1 - s.x0, x0 = s.ground ? 0 : s.x0, pad = Math.min(w / 2, Math.max(b.r * .7, (s.r || 0) * .7)), x = Math.max(pad, Math.min(w - pad, b.x - x0));
+    s.stacks = s.stacks || [];
+    if (!o) s.stacks.forEach(function (q) { if (Math.abs(q.u * w - x) < (Math.max(7, ballR(q.b[0])) + b.r) * .7) o = q; });
+    if (!o) { o = { u: x / w, b: [], k: 1, look: 0 }; s.stacks.push(o); if (s.stacks.length > 6) crumble(s, s.stacks[0], 0, 0); }
+    o.b.push(b.m); o.t = 0;
+    var g = stackGeo(s, o), n = o.b.length, top = g[n - 1], base = (s.ground ? H : s.top) - seat(s, o.u), i;
+    if (n > 5) {                                    // шоста вже зайва: усе валиться у велику гору
+      crumble(s, o, 0, 60, true); return;
+    }
+    if (n > 2 && !face) { face = new Image(); face.src = 'img/easter-egg.webp'; }
+    o.fx = b.x - x0 - o.u * w; o.fy = Math.max(-30, Math.min(30, b.y - (base - top.y * o.k)));     // звідки куля «доїжджає» на місце
+    for (i = 0; i < (n === 5 ? 34 : 6); i++) puff(b.x + (Math.random() - .5) * b.r, base - (top.y - top.r) * o.k, (Math.random() - .5) * (n === 5 ? 320 : 120), -20 - Math.random() * (n === 5 ? 220 : 60), 1.5 + Math.random() * 3);
+    s.dirty = true; s.hot = last + 900;
+  }
+  function crumble(s, o, vx, vy, big) {
+    var g = stackGeo(s, o), w = s.ground ? W : s.x1 - s.x0, x = (s.ground ? 0 : s.x0) + o.u * w, base = s.ground ? H : s.top, m = 0;
+    g.forEach(function (q, i) { m += o.b[i]; for (var k = 0; k < 12; k++) puff(x + (Math.random() - .5) * q.r * 2, base - q.y * o.k + (Math.random() - .5) * q.r, vx * .3 + (Math.random() - .5) * 260, vy * .2 - 30 - Math.random() * 170, 2 + Math.random() * 5); });
+    s.stacks.splice(s.stacks.indexOf(o), 1);
+    var R = Math.sqrt(m / Math.PI);
+    if (big) heap(s, o.u, Math.min(s.el && !s.el.matches('.link-card') ? 24 : 62, 40 + R * .5), Math.min(w * .42, 80 + R * 1.4));
+    else heap(s, o.u, s.max * .9 + Math.min(16, R * .35), 16 + R * 1.5);
+    s.dirty = true; s.hot = last + 900;
+  }
+  function heap(s, u, hh, half) { (s.rise = s.rise || []).push({ u: u, h: hh, w: half, t: 0, p: Math.random() * 9 }); }
+  function updateStacks(dt) {
+    (ground ? allSurf.concat([ground]) : allSurf).forEach(function (s) {
+      if (s.rise) for (var i = s.rise.length - 1; i >= 0; i--) {                          // купа осідає за пів секунди
+        var q = s.rise[i], cw = s.ground ? 6 : s.lw / s.n, c = q.u * s.n; q.t = Math.min(1, q.t + dt * 2.2); var e = 1 - Math.pow(1 - q.t, 3);
+        for (var j = Math.max(0, Math.floor(c - q.w / cw * 1.3)); j <= Math.min(s.n - 1, c + q.w / cw * 1.3); j++) {
+          var d = (j + .5 - c) * cw / q.w, f = Math.exp(-3 * d * d) - .006, v = q.h * e * f * (1 + .06 * Math.sin(j * .5 + q.p) + .04 * Math.sin(j * 1.1 + q.p * 2));
+          if (v > s.h[j]) s.h[j] = v;
+        }
+        s.dirty = true; s.hot = last + 200; if (q.t >= 1) s.rise.splice(i, 1);
+      }
+      if (s.stacks) s.stacks.forEach(function (o) {
+        var k = stackGeo(s, o).k, lk = ptr.x < 0 || s.x0 == null && !s.ground ? 0 : Math.max(-1, Math.min(1, Math.round((ptr.x - (s.ground ? o.u * W : s.x0 + o.u * (s.x1 - s.x0))) / 90) / 2));
+        if (Math.abs(k - o.k) > .004) { o.k += (k - o.k) * Math.min(1, dt * 9); s.dirty = true; s.hot = last + 200; }
+        if (o.t < 1) { o.t = Math.min(1, o.t + dt * 3.2); s.dirty = true; s.hot = last + 200; }
+        if (lk !== o.look) { o.look = lk; s.dirty = true; s.hot = last + 100; }
+      });
+    });
+  }
+  function drawStack(c, x, base, o, s) {
+    var g = stackGeo(s, o), n = g.length, e = 1 - Math.pow(1 - o.t, 3), pp = n > 1 ? pop(o.t * 1.3 - .3) : 0, i;
+    if (!n) return;
+    c.save(); c.translate(x, base); c.scale(o.k, o.k); c.lineCap = 'round'; c.globalAlpha = 1;
+    function pos(i) { var last1 = i === n - 1; return [last1 ? (o.fx || 0) * (1 - e) : 0, -g[i].y + (last1 ? (o.fy || 0) * (1 - e) : 0), g[i].r]; }
+    function ball(q, sh) {
+      var r = q[2], G = c.createRadialGradient(q[0] - r * .35, q[1] - r * .45, r * .1, q[0], q[1], r * 1.05);
+      G.addColorStop(0, '#fff'); G.addColorStop(.55, light ? '#f3f8fd' : '#eef4fb'); G.addColorStop(1, light ? '#a9c3de' : '#a3bedb');
+      c.shadowColor = light ? 'rgba(52,92,140,.4)' : 'rgba(0,10,24,.45)'; c.shadowBlur = sh ? 5 : 3; c.shadowOffsetY = 1;
+      c.fillStyle = G; c.beginPath(); c.arc(q[0], q[1], r, 0, 6.2832); c.fill(); c.shadowColor = 'transparent';
+    }
+    var hd = pos(n - 1), R = hd[2], bd = n > 1 ? pos(n - 2) : null, B = bd && bd[2], L = o.look * R * .22;
+    if (bd) {                                        // руки-гілочки
+      c.strokeStyle = light ? '#6b4a35' : '#8a6248'; c.lineWidth = Math.max(1.2, B * .13); c.beginPath();
+      [-1, 1].forEach(function (d) {
+        var ax = d * B * .8, ay = bd[1] - B * .15, ex = ax + d * B * 1.05 * pp, ey = ay - B * (d < 0 ? .75 : .6) * pp;
+        c.moveTo(ax, ay); c.lineTo(ex, ey); c.moveTo(ax + (ex - ax) * .62, ay + (ey - ay) * .62); c.lineTo(ax + (ex - ax) * .68, ay + (ey - ay) * .62 - B * .36 * pp);
+      }); c.stroke();
+    }
+    for (i = 0; i < n; i++) ball(pos(i), !i);
+    if (bd) {
+      c.fillStyle = '#1d2a33'; c.beginPath(); c.arc(bd[0], bd[1] - B * .1, B * .09, 0, 7); c.arc(bd[0], bd[1] + B * .32, B * .09, 0, 7); c.fill();
+      if (n === 5 && face && face.complete && face.naturalWidth) {                        // пасхалка: замість сніжної голови — обличчя
+        c.save(); c.beginPath(); c.ellipse(hd[0], hd[1], R * .8, R * .93, 0, 0, 7); c.clip(); c.imageSmoothingQuality = 'high';
+        c.drawImage(face, 412, 88, 586, 306, hd[0] - R * .82, hd[1] - R * .95, R * 1.64, R * 1.9); c.restore();
+      } else {
+        c.fillStyle = '#1d2a33'; c.beginPath(); c.arc(hd[0] - R * .34 + L, hd[1] - R * .2, R * .13, 0, 7); c.arc(hd[0] + R * .34 + L, hd[1] - R * .2, R * .13, 0, 7); c.fill();
+        var nd = o.look < 0 ? -1 : 1; c.fillStyle = '#ee8033';
+        c.beginPath(); c.moveTo(hd[0] + L, hd[1] - R * .08); c.lineTo(hd[0] + L + nd * R * .9 * pp, hd[1] + R * .14); c.lineTo(hd[0] + L, hd[1] + R * .26); c.fill();
+        c.save(); c.translate(hd[0], hd[1] - R * .72); c.rotate(-.12 + (1 - pp) * .5); c.scale(pp, pp); c.fillStyle = light ? '#1f5f7c' : '#2b7488';
+        c.beginPath(); c.moveTo(-R * .86, 0); c.quadraticCurveTo(-R * .74, -R * .95, 0, -R * .95); c.quadraticCurveTo(R * .74, -R * .95, R * .86, 0); c.closePath(); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = R * .28; c.beginPath(); c.moveTo(-R * .82, 0); c.lineTo(R * .82, 0); c.stroke();
+        c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -R, R * .24, 0, 7); c.fill(); c.restore();
+      }
+      var ny = hd[1] + R * .8, sw = Math.min(R, B) * .74; c.strokeStyle = '#2f8f95'; c.lineWidth = Math.min(R, B) * .36;     // шарф
+      c.beginPath(); c.moveTo(hd[0] - sw, ny - R * .08); c.quadraticCurveTo(hd[0], ny + R * .26, hd[0] + sw, ny - R * .08); c.stroke();
+      c.beginPath(); c.moveTo(hd[0] + sw * .6, ny + R * .08); c.lineTo(hd[0] + sw * .8, ny + Math.min(R, B) * .85); c.stroke();
+    }
+    c.restore();
+  }
+
   /* ---------- згрібання й сніжки ---------- */
   function puff(x, y, vx, vy, size) {
     if (drops.length < 170) drops.push({ x: x, y: y, vy: vy, vx: vx, size: size, mass: 0, delay: 0, toLogo: false, kill: H + 20, a: .95, puff: 1 });
@@ -483,12 +602,13 @@
   function busy() { return wrecked || document.documentElement.classList.contains('egg-open'); }
   function onDown(e) {
     if (busy() || e.button || !e.isPrimary || last - t0 < 5500) return;
-    var x = e.clientX, y = e.clientY, man = manAt(x, y, 3);
-    if (!man && !overSnow(x, y)) return;
-    hand = { x: x, y: y, m: 0, id: e.pointerId, tr: [] };
+    var x = e.clientX, y = e.clientY, st = stackAt(x, y, 3), man = !st && manAt(x, y, 3);
+    if (!st && !man && !overSnow(x, y)) return;
+    hand = { x: x, y: y, x2: x, y2: y, m: 0, r: 0, id: e.pointerId, tr: [], up: e.pointerType === 'mouse' ? 0 : 34 };   // під пальцем сніжку не видно, тож вона трохи вище
     ptr.x = x; ptr.y = y; ptr.t = performance.now();
     if (man) { breakMan(man, 0, 0); hand.m = 260; }
-    hand.m += scoop(x, y, 4, .95);
+    if (st) { hand.m = st.o.b.pop(); hand.r = ballR(hand.m); touchStack(st.s, st.o); }        // верхню кулю можна зняти назад
+    else hand.m += scoop(x, y, 4, .95);
     noClick = last + 60000; e.stopPropagation();
   }
   function onMove(e) {
@@ -503,7 +623,7 @@
     if (!held && (e.pointerType !== 'mouse' || ptr.sp < 180)) return;
     for (var i = 1; i <= n; i++) {
       var px = ox + dx * i / n, py = oy + dy * i / n, got = scoop(px, py, held ? 3 : 2, held ? .9 : .3);
-      if (held) hand.m = Math.min(900, hand.m + got);
+      if (held) hand.m = Math.min(2900, hand.m + got);
       // те, що не вмістилось у руку, летить пилом
       for (var k = Math.min(3, got / 14); k > Math.random(); k--) puff(px, py, ptr.vx * .22 + (Math.random() - .5) * 70, ptr.vy * .1 - 30 - Math.random() * 80, 1.6 + Math.random() * 2.8);
     }
@@ -514,10 +634,10 @@
     var a = hand.tr[0], now = performance.now(), vx = 0, vy = 0;
     if (a && now - hand.tr[hand.tr.length - 1][0] < 80) { var d = Math.max(16, now - a[0]) / 1000; vx = (hand.x2 - a[1]) / d; vy = (hand.y2 - a[2]) / d; }
     var q = Math.min(1, 1900 / (Math.hypot(vx, vy) || 1));
-    if (hand.m > 12) balls.push({ x: ptr.x, y: ptr.y, vx: vx * q, vy: vy * q, m: hand.m, r: ballR(hand.m), free: [] });
+    if (hand.m > 12) balls.push({ x: ptr.x, y: ptr.y - hand.up, vx: vx * q, vy: vy * q, m: hand.m, r: ballR(hand.m), free: [] });
     hand = null; noClick = last + 250;
   }
-  function ballR(m) { return Math.max(3, Math.min(15, Math.sqrt(m / Math.PI))); }
+  function ballR(m) { return Math.max(4, Math.min(32, Math.sqrt(m / Math.PI) * 1.08)); }
   function drawBall(x, y, r) {
     var g = ctx.createRadialGradient(x - r * .35, y - r * .45, r * .1, x, y, r);
     g.addColorStop(0, '#fff'); g.addColorStop(.6, '#eff5fb'); g.addColorStop(1, '#a6c0dc');
@@ -525,7 +645,7 @@
   }
   function splat(b, s) {
     for (var i = 0; i < 8 + b.r; i++) puff(b.x, b.y - 2, b.vx * .15 + (Math.random() - .5) * 230, -30 - Math.random() * 190, 1.8 + Math.random() * b.r * .3);
-    if (s) for (i = -3; i <= 3; i++) addSnow(s, (b.x + i * 5 - (s.x0 || 0)) / (s.ground ? W : s.x1 - s.x0), b.m * .13, 1.3);
+    if (s) heap(s, (b.x - (s.x0 || 0)) / (s.ground ? W : s.x1 - s.x0), s.max * .8 + b.r * .5, b.r * 1.7 + 8);
     if (s) s.hot = last + 200;
   }
   // Відстань до краю блока (заокруглений прямокутник, <0 — усередині) і нормаль назовні
@@ -546,7 +666,7 @@
       puff(px + nx * 3, py + ny * 3, Math.cos(a) * v + (Math.random() - .5) * 40, Math.sin(a) * v - 30, 1.8 + Math.random() * b.r * .3);
     }
     if (s.host.animate) { var k = (1 + b.r * .3) * (.4 + hit); s.host.animate([{ translate: '0 0' }, { translate: -nx * k + 'px ' + -ny * k + 'px', offset: .2 }, { translate: nx * k * .3 + 'px ' + ny * k * .3 + 'px', offset: .55 }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' }); }
-    if (ny < -.75) { for (i = -3; i <= 3; i++) addSnow(s, (px + i * 5 - s.x0) / (s.x1 - s.x0), b.m * .13, 1.3); s.hot = last + 200; return; }   // зверху сніг просто додається до намету
+    if (ny < -.75) { heap(s, (px - s.x0) / (s.x1 - s.x0), s.max * .8 + b.r * .5, b.r * 1.7 + 8); return; }   // зверху сніг просто додається до намету
     if (marks > 11 || !s.host.animate) return;
     var q = s.host.getBoundingClientRect(), S = Math.ceil(R * 5), sc = Math.min(dpr, 2), c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = c.height = S * sc; c.setAttribute('aria-hidden', 'true');
@@ -574,21 +694,25 @@
       .onfinish = function () { c.remove(); marks--; };
   }
   function updateBalls(dt) {
-    if (hand) drawBall(ptr.x, ptr.y, ballR(hand.m));
+    if (hand) { hand.r += (ballR(hand.m) - hand.r) * Math.min(1, dt * 12); drawBall(hand.x2, hand.y2 - hand.up, hand.r); }   // що більше снігу набрав, то більша
     for (var i = balls.length - 1; i >= 0; i--) {
       var b = balls[i], done = false, k, n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 7)), sd = dt / n;
       while (n-- && !done) {                         // дрібні кроки, щоб швидка сніжка не проскочила крізь край
         b.vy += 1500 * sd; b.x += b.vx * sd; b.y += b.vy * sd;
-        var man = manAt(b.x, b.y, b.r);
+        var soft = Math.hypot(b.vx, b.vy) < SOFT, st = stackAt(b.x, b.y, b.r * .8), man = !st && manAt(b.x, b.y, b.r);
+        if (st) { if (soft) put(st.s, b, st.o); else { crumble(st.s, st.o, b.vx, b.vy); splat(b, null); } done = true; break; }
         if (man) { breakMan(man, b.vx, b.vy); splat(b, null); done = true; }
         for (k = 0; !done && k < surfaces.length; k++) {
           var s = surfaces[k]; if (s.logo || s.op < .9) continue;
           var e = edgeDist(s, b.x, b.y), was = b.free.indexOf(s);
+          // обережно покладена на блок лишається лежати цілою
+          if (soft && b.vy >= 0 && e[2] < -.75 && e[0] > (b.seen ? -6 : -16) && was < 0 && s.el.matches('.link-card, .username-badge') && e[0] < b.r * .86 + seat(s, (b.x - s.x0) / (s.x1 - s.x0))) { put(s, b); done = true; continue; }
           if (!b.seen && e[0] < 0) { b.free.push(s); continue; }    // кинута з-над блока: спершу вилітає з нього
           if (was >= 0) { if (e[0] > b.r * .5) b.free.splice(was, 1); continue; }
           if (e[0] < b.r * .5 && b.vx * e[1] + b.vy * e[2] < 0) { hitEdge(b, s, e); done = true; }
         }
         b.seen = true;
+        if (!done && soft && ground && b.vy >= 0 && b.x > 0 && b.x < W && b.y > H - b.r * .86 - seat(ground, b.x / W)) { put(ground, b); done = true; }
       }
       if (!done && b.y > H - 6 && b.x > 0 && b.x < W) { b.y = H - 6; splat(b, ground); done = true; }
       if (done || b.x < -40 || b.x > W + 40 || b.y > H + 40) { balls.splice(i, 1); continue; }
@@ -606,6 +730,7 @@
     if (s.logo) drawLogo({ logo: true, tops: s.tops, x0: 0, x1: s.lw, top: 0, hgt: s.lh, n: s.n, h: s.h, vis: 1, op: 1 });
     else drawSurface({ x0: 0, x1: s.lw, top: s.capH, r: s.r, n: s.n, h: s.h, vis: s.vis, op: 1 });
     if (s.men) s.men.forEach(function (m) { if (m.g > 0) drawMan(cx, m.u * s.lw, s.capH - colAt(s, m.u) * .55, m.size, m); });
+    if (s.stacks) s.stacks.forEach(function (o) { drawStack(cx, o.u * s.lw, s.capH - seat(s, o.u), o, s); });
     ctx = saved;
   }
   function syncCaps(t) {
@@ -625,7 +750,7 @@
       var c = s.capEl;
       if (hidden !== !!s.capHidden) { s.capHidden = hidden; c.style.display = hidden ? 'none' : ''; if (!hidden) s.dirty = true; }
       if (hidden) continue;
-      s.capH = s.logo ? 0 : Math.ceil(s.max) + 5 + (s.men ? Math.max.apply(null, s.men.map(function (m) { return m.size; })) : 0);
+      s.capH = s.logo ? 0 : Math.ceil(s.max) + 5 + Math.max(s.men ? Math.max.apply(null, s.men.map(function (m) { return m.size; })) : 0, extraH(s));
       var w = Math.round(s.lw), hgt = s.logo ? Math.round(s.lh) : s.capH + Math.ceil(s.r) + 9, key = w + 'x' + hgt + 'x' + dpr;
       if (key !== s.capKey) {
         var sc = Math.min(dpr, 2); c.width = Math.round(w * sc); c.height = Math.round(hgt * sc);
@@ -731,7 +856,7 @@
     ctx.clearRect(0, 0, W, H); bctx.clearRect(0, 0, W, H);
     ptr.sp = (ptr.sp || 0) * Math.exp(-6 * dt);
     if (!wrecked && t - growAt > 500) { var gd = Math.min(1, (t - growAt) / 1000); growAt = t; allSurf.forEach(function (q) { grow(q, gd); }); if (aqua && logo) grow(logo, gd); if (ground) grow(ground, gd); }
-    if (!wrecked) updateMen(dt);
+    if (!wrecked) { updateMen(dt); updateStacks(dt); }
 
     var wind = Math.sin(t / 5200) * 14 + Math.sin(t / 1900) * 5;   // повільні пориви вітру
     var land = !egg;
@@ -790,13 +915,13 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bk.width = W; bk.height = H;                    // вони м'які, тож вистачає звичайної роздільності
-    if (!ground || Math.abs(ow - W) > 40) buildGround();
+    if (!ground || Math.abs(ow - W) > 40) { var gs = ground && ground.stacks; buildGround(); if (gs) ground.stacks = gs; }
     populate(); surfDirty = true;
   }
   function save() {
     var tot = 0, mx = 0, i;
     var all = surfaces.concat(ground ? [ground] : []);
-    all.forEach(function (s) { for (i = 0; i < s.n; i++) { tot += s.h[i]; mx += s.max * s.cap[i]; } });
+    all.forEach(function (s) { for (i = 0; i < s.n; i++) { tot += Math.min(s.h[i], s.max * s.cap[i]); mx += s.max * s.cap[i]; } });
     if (mx > 0) { level = Math.max(level, Math.min(.9, tot / mx)); try { localStorage.setItem(LS, String(level)); } catch (e) {} }
   }
   function start() { if (!raf) { last = t0 = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -814,6 +939,7 @@
     addEventListener('click', function (e) { if (last < noClick) { noClick = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     ['mousedown', 'dragstart', 'selectstart'].forEach(function (n) { addEventListener(n, function (e) { if (hand) e.preventDefault(); }, true); });
     var box = document.getElementById('mainContainer'); if (box) box.style.touchAction = 'pan-y pinch-zoom';   // рух пальцем убік згрібає сніг, угору-вниз гортає
+    addEventListener('touchstart', function (e) { if (hand && e.cancelable) e.preventDefault(); }, { passive: false });   // узяв сніг — сторінка не гортається, і сніжку можна підняти вгору
     addEventListener('scroll', function () { surfDirty = true; }, { passive: true });
     document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
     setInterval(save, 8000);
