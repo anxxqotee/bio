@@ -48,19 +48,43 @@
     return h;
   }
 
-  // Автоматична аватарка: градієнт + перша літера імені
+  // Автоматична аватарка в растрі: перша літера набрана білими крапками, тло — кольорові крапки, що ростуть по діагоналі
+  const letterCache = new Map();
   function generatedAvatar(name) {
     const clean = String(name || 'U').replace(/^@+/, '').trim() || 'U';
+    if (letterCache.has(clean)) return letterCache.get(clean);
     const letter = [...clean][0].toUpperCase();
     const h = hashStr(clean) % 360;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="hsl(${h},75%,62%)"/><stop offset="1" stop-color="hsl(${(h + 70) % 360},70%,42%)"/>
-      </linearGradient></defs>
-      <rect width="100" height="100" fill="url(#g)"/>
-      <text x="50" y="52" font-family="Segoe UI, Roboto, sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="middle">${letter.replace(/[<&>"]/g, '')}</text>
-    </svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    const N = 13, CELL = 16, SIZE = N * CELL;
+    const canvas = () => { const cv = document.createElement('canvas'); cv.width = cv.height = SIZE; return cv; };
+
+    // спершу звичайна літера — з неї читаємо, які клітинки растру вона накриває
+    const mask = canvas().getContext('2d', { willReadFrequently: true });
+    mask.font = `800 ${SIZE * 0.76}px "Segoe UI", Roboto, Arial, sans-serif`;
+    mask.textAlign = 'center';
+    const m = mask.measureText(letter);
+    mask.fillText(letter, SIZE / 2, SIZE / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    const alpha = mask.getImageData(0, 0, SIZE, SIZE).data;
+    const cover = (cx, cy) => {
+      let sum = 0;
+      for (let y = 2; y < CELL; y += 4) for (let x = 2; x < CELL; x += 4) sum += alpha[((cy * CELL + y) * SIZE + cx * CELL + x) * 4 + 3];
+      return sum / (16 * 255);
+    };
+
+    const out = canvas(), g = out.getContext('2d');
+    g.fillStyle = `hsl(${h},55%,13%)`;
+    g.fillRect(0, 0, SIZE, SIZE);
+    for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
+      const k = cover(cx, cy), t = (cx + cy) / (2 * N - 2);
+      const on = k > 0.44;
+      g.fillStyle = on ? '#fff' : `hsl(${(h + 70 * t) % 360},80%,62%)`;
+      g.beginPath();
+      g.arc((cx + 0.5) * CELL, (cy + 0.5) * CELL, CELL * (on ? 0.52 : 0.14 + 0.28 * t), 0, Math.PI * 2);
+      g.fill();
+    }
+    const url = out.toDataURL('image/png');
+    letterCache.set(clean, url);
+    return url;
   }
 
   const myAvatar = () => LS.get(AVATAR_KEY, null) || generatedAvatar(State.username);
