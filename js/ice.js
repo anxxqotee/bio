@@ -282,15 +282,13 @@
   }
   function photos() {
     [].forEach.call(document.querySelectorAll('.insta-preview-card'), function (el, i) {
-      var o = { el: el, img: el.querySelector('img'), seed: i + 5, drips: [] }, press = null, block = false; panes.push(o);
+      var o = { el: el, img: el.querySelector('img'), seed: i + 5, drips: [] }; panes.push(o);
       var at = function (e) { if (!o.cv) return; var q = el.getBoundingClientRect(); stroke(o, (e.clientX - q.left) / q.width * o.w, (e.clientY - q.top) / q.height * o.h); };
       var once = function () { if (!o.cv) freeze(o); }; o.img.addEventListener('load', once); if (o.img.complete) setTimeout(once, i * 30);
-      el.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') at(e); if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 12) block = true; });
-      el.addEventListener('pointerdown', function (e) { press = [e.clientX, e.clientY]; block = false; at(e); });
+      el.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') at(e); });
+      el.addEventListener('pointerdown', at);
       ['touchmove', 'touchstart'].forEach(function (n) { el.addEventListener(n, function (e) { at(e.touches[0]); }, { passive: true }); });   // працює й тоді, коли палець заодно гортає сторінку
       el.addEventListener('dragstart', function (e) { e.preventDefault(); });
-      el.addEventListener('click', function (e) { if (block) e.preventDefault(); block = false; press = null; });   // протирання із затиснутою кнопкою не відкриває Instagram
-      el.addEventListener('focus', function () { if (o.cv && el.matches(':focus-visible')) wipe(o, o.w / 2, o.h / 2, Math.max(o.w, o.h) * .42), o.at = performance.now() + 4000; });
       if (window.IntersectionObserver) new IntersectionObserver(function (en, ob) {        // перша поява: кілька крапель самі збігають і показують, що скло мокре
         if (en[0].isIntersecting && o.cv) { ob.disconnect(); setTimeout(function () { for (var k = 0; k < 2; k++) drip(o, o.w * (.2 + Math.random() * .6), o.h * (.12 + Math.random() * .25)); if (o.drips[0]) wipe(o, o.drips[0].x, o.drips[0].y, 2); }, 1500); }
       }, { threshold: .5 }).observe(el);
