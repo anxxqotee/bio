@@ -20,7 +20,10 @@
   document.body.prepend(cv);
   const gl = cv.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
   const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
-  const pulse = { x: 0, y: 0, t: -1e9 };
+  // кожен клік — своя хвиля; тримаємо останні WAVES, тож швидкі кліки не перезапускають попередні
+  const WAVES = 16;
+  const pulses = [];
+  const waveData = new Float32Array(WAVES * 3);
   const col = DEFAULT.map((v) => v / 255), col2 = [0.47, 0.39, 0.75];
   let U = null, dpr = 1;
 
@@ -30,7 +33,7 @@
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
       precision mediump float;
-      uniform vec2 res, mouse; uniform vec3 col, col2, wave; uniform float t, cell;
+      uniform vec2 res, mouse; uniform vec3 col, col2, wave[16]; uniform float t, cell;
       // повільний «рідкий» шум: крапки набухають і перетікають, як жива тканина
       float field(vec2 p) {
         p += vec2(t * .16, t * .09);   // загальна течія, щоб рух було видно
@@ -48,8 +51,12 @@
         float v = field(cpx / (cell * 24.));
         float r = smoothstep(.42, 1., v) * .62;
         r += .34 * exp(-dot(cpx - mouse, cpx - mouse) / (cell * cell * 45.));
-        float d = length(cpx - wave.xy) - wave.z * cell * 45.;
-        r += .3 * exp(-d * d / (cell * cell * 6.)) * max(0., 1. - wave.z);
+        float ripple = 0.;
+        for (int i = 0; i < 16; i++) {
+          float d = length(cpx - wave[i].xy) - wave[i].z * cell * 45.;
+          ripple += .55 * exp(-d * d / (cell * cell * 7.)) * sqrt(max(0., 1. - wave[i].z));
+        }
+        r = min(r + ripple, .72);
         float a = (1. - smoothstep(r - .08, r + .02, length(q - c))) * step(.04, r);
         vec3 tint = mix(col, col2, smoothstep(.2, .8, field(cpx / (cell * 40.) + 3.)));
         gl_FragColor = vec4(tint * a * .46, 1.);
@@ -62,7 +69,7 @@
       const p = gl.getAttribLocation(prog, 'p');
       gl.enableVertexAttribArray(p);
       gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave', 't', 'cell'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 't', 'cell'].map((n) => [n, gl.getUniformLocation(prog, n)]));
     }
   }
 
@@ -75,7 +82,11 @@
     gl.uniform2f(U.mouse, mouse.x * dpr, mouse.y * dpr);
     gl.uniform3f(U.col, col[0], col[1], col[2]);
     gl.uniform3f(U.col2, col2[0], col2[1], col2[2]);
-    gl.uniform3f(U.wave, pulse.x * dpr, pulse.y * dpr, Math.min(1, (now - pulse.t) / 1400));
+    for (let i = 0; i < WAVES; i++) {
+      const w = pulses[i];
+      waveData.set(w ? [w.x * dpr, w.y * dpr, Math.min(1, (now - w.t) / 1400)] : [0, 0, 1], i * 3);   // 1 = вже згасла
+    }
+    gl.uniform3fv(U['wave[0]'], waveData);
     gl.uniform1f(U.t, now / 1000 * 2.4);
     gl.uniform1f(U.cell, 14 * dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -93,7 +104,11 @@
   }
   addEventListener('resize', size);
   addEventListener('pointermove', (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; }, { passive: true });
-  addEventListener('pointerdown', (e) => { pulse.x = mouse.tx = e.clientX; pulse.y = mouse.ty = e.clientY; pulse.t = performance.now(); }, { passive: true });
+  addEventListener('pointerdown', (e) => {
+    mouse.tx = e.clientX; mouse.ty = e.clientY;
+    pulses.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    if (pulses.length > WAVES) pulses.shift();
+  }, { passive: true });
   size();
   requestAnimationFrame(loop);
 
