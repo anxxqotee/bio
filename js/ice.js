@@ -153,16 +153,34 @@
       x = nx; y = ny; a += bend + (rnd() - .5) * .07;
     }
   }
+  // Справжнє гаусове розмиття в повній роздільності (три проходи ковзного середнього = гаус з точністю ~3%).
+  // Рахуємо в лінійному світлі, як в об'єктиві: світлі місця розпливаються, а не сіріють. ctx.filter не працює в Safari.
+  function blur(x, w, h, sigma) {
+    var im = x.getImageData(0, 0, w, h), D = im.data, n = w * h, a = new Float32Array(n), b = new Float32Array(n), R = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2)), k = 1 / (2 * R + 1);
+    function pass(src, dst, len, step, lines, jump) {
+      for (var l = 0; l < lines; l++) {
+        var o = l * jump, end = o + (len - 1) * step, v0 = src[o], v1 = src[end], sum = v0 * (R + 1), i;
+        for (i = 0; i < R; i++) sum += i < len ? src[o + i * step] : v1;
+        for (i = 0; i < len; i++) {
+          sum += i + R < len ? src[o + (i + R) * step] : v1; if (i > 0 || R === 0) sum -= i - R - 1 >= 0 ? src[o + (i - R - 1) * step] : v0; else sum -= v0;
+          dst[o + i * step] = sum * k;
+        }
+      }
+    }
+    for (var c = 0; c < 3; c++) {
+      var i, v; for (i = 0; i < n; i++) { v = D[i * 4 + c]; a[i] = v * v; }
+      for (i = 0; i < 3; i++) { pass(a, b, w, 1, h, w); pass(b, a, h, w, w, 1); }
+      for (i = 0; i < n; i++) D[i * 4 + c] = Math.sqrt(a[i]) + Math.random() - .5;        // дрібний дизеринг, щоб на плавних переходах не було смуг
+    }
+    x.putImageData(im, 0, 0);
+  }
   function freeze(o) {
     var im = o.img, w = o.el.offsetWidth, h = o.el.offsetHeight; if (!w || !im.naturalWidth) return;
-    var sc = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1)), W = Math.round(w * sc), H = Math.round(h * sc), rnd = rng(o.seed * 331);
-    // розмиття через зменшення й поступове збільшення: працює і там, де немає ctx.filter (Safari)
+    var sc = Math.min(2, Math.max(1, window.devicePixelRatio || 1)), W = Math.round(w * sc), H = Math.round(h * sc), rnd = rng(o.seed * 331);
     var pos = getComputedStyle(im).objectPosition.split(' '), fx = (parseFloat(pos[0]) || 0) / 100, fy = (parseFloat(pos[1]) || 0) / 100;
-    var z = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / z, sh = h / z, src = im, a = [(im.naturalWidth - sw) * fx, (im.naturalHeight - sh) * fy, sw, sh];
-    [2, 5, 11, 18, 11, 6, 3].forEach(function (d) {
-      var t = document.createElement('canvas'); t.width = Math.max(2, Math.round(w / d)); t.height = Math.max(2, Math.round(h / d));
-      var x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, a[0], a[1], a[2], a[3], 0, 0, t.width, t.height); src = t; a = [0, 0, t.width, t.height];
-    });
+    var z = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / z, sh = h / z, src = document.createElement('canvas'), sx = src.getContext('2d');
+    src.width = w; src.height = h; sx.imageSmoothingQuality = 'high';
+    sx.drawImage(im, (im.naturalWidth - sw) * fx, (im.naturalHeight - sh) * fy, sw, sh, 0, 0, w, h); blur(sx, w, h, 7 + Math.min(w, h) * .016);
     var f = document.createElement('canvas'), c = f.getContext('2d'); f.width = W; f.height = H;
     c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0, W, H); c.setTransform(sc, 0, 0, sc, 0, 0);
     c.fillStyle = 'rgba(214,234,244,.26)'; c.fillRect(0, 0, w, h);                       // пара на склі
@@ -240,7 +258,7 @@
     [].forEach.call(document.querySelectorAll('.insta-preview-card'), function (el, i) {
       var o = { el: el, img: el.querySelector('img'), seed: i + 5, drips: [] }, press = null, block = false; panes.push(o);
       var at = function (e) { if (!o.cv) return; var q = el.getBoundingClientRect(); stroke(o, (e.clientX - q.left) / q.width * o.w, (e.clientY - q.top) / q.height * o.h); };
-      if (o.img.complete) freeze(o); o.img.addEventListener('load', function () { freeze(o); });
+      var once = function () { if (!o.cv) freeze(o); }; o.img.addEventListener('load', once); if (o.img.complete) setTimeout(once, i * 30);
       el.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') at(e); if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 12) block = true; });
       el.addEventListener('pointerdown', function (e) { press = [e.clientX, e.clientY]; block = false; at(e); });
       ['touchmove', 'touchstart'].forEach(function (n) { el.addEventListener(n, function (e) { at(e.touches[0]); }, { passive: true }); });   // працює й тоді, коли палець заодно гортає сторінку

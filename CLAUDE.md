@@ -24,7 +24,7 @@ Mention the new version in the reply to the user.
 
 ## Ice tiles (`js/ice.js`, v5.2, same season as the snow)
 - `html.ice` + a static canvas `.ice` inside every `.link-card` and `.username-badge` (bevel, cracks, bubbles; colours per theme in `LOOK`). Drawn once, redrawn on theme change/resize only. Without the script the normal flat tiles return.
-- Instagram photos are frosted glass (`.frost` canvas): wiping with cursor/finger clears it, the whole wiped area refreezes evenly (no patches, owner asked); drops leave a trail exactly their own width.
+- Instagram photos are frosted glass (`.frost` canvas; real per-pixel gaussian in `blur()`, never fake it by downscaling, the owner noticed the blocks): wiping with cursor/finger clears it, the whole wiped area refreezes evenly (no patches, owner asked); drops leave a trail exactly their own width.
 - Far snowflakes are drawn on `#snow-back` behind the blocks so they show through the ice.
 
 ## Intro logo (inline in `index.html`)
