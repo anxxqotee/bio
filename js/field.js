@@ -10,20 +10,21 @@ window.SnowField = function (api) {
     '@media (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(82px + env(safe-area-inset-top,0px))}}',
     '@media (min-width:960px) and (max-width:1279px){.container .theme-toggle.field-toggle{top:54px}}',
     '.theme-toggle.field-toggle:hover svg{transform:none}',
-    '.who,.links-list,#mainContainer>.footer{transition:translate .8s cubic-bezier(.22,1,.36,1),opacity .45s ease}',
-    '.field-open,.field-open body{overflow:hidden}',
+    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1)}',
+    '.field-open{overflow:hidden}.field-open body{overflow:visible}',
     '.field-open .who{translate:var(--field-shift,0) 0}',
-    '.field-open .links-list,.field-open #mainContainer>.footer{opacity:0;translate:-60px 0}',
-    '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}.field-open .links-list{opacity:1}}',
-    '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:102% 0;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .8s cubic-bezier(.22,1,.36,1),visibility 0s .8s}',
-    '@media (min-width:960px){.snow-field{border-radius:32px 0 0 32px}}',
+    '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0}',
+    '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}}',
+    '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:104% 0;will-change:translate;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
+    '@media (min-width:960px){.snow-field{border-radius:32px 0 0 0}}',
     '.field-open .snow-field{visibility:visible;translate:0 0;transition-delay:0s}',
     '.snow-field canvas{position:absolute;left:0;top:0;width:100%;height:100%}',
-    '.field-bar{position:fixed;z-index:45;top:calc(18px + env(safe-area-inset-top,0px));right:20px;left:calc(var(--field-x,0px) + 20px);display:flex;gap:8px;visibility:hidden;opacity:0;translate:40px 0;pointer-events:none;transition:opacity .3s ease,translate .5s cubic-bezier(.22,1,.36,1),visibility 0s .4s}',
-    '.field-open .field-bar{visibility:visible;opacity:1;translate:0 0;transition-delay:.25s,.25s,0s}',
+    '.field-bar{position:fixed;z-index:45;top:calc(18px + env(safe-area-inset-top,0px));right:20px;left:calc(var(--field-x,0px) + 20px);display:flex;gap:8px;visibility:hidden;translate:calc(100vw - var(--field-x,0px)) 0;pointer-events:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
+    '.field-open .field-bar{visibility:visible;translate:0 0;transition-delay:0s}',
     '.field-bar button{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border:0;border-radius:16px;background:#fff;color:#123f57;font:700 .95rem/1 inherit;font-family:inherit;box-shadow:0 6px 18px -8px rgba(8,38,58,.45);transition:background-color .2s ease,color .2s ease,scale .2s ease;-webkit-tap-highlight-color:transparent}',
     '.field-bar button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
     '.field-bar .is-back{margin-right:auto}',
+    '.field-bar button{touch-action:none}',
     '.field-bar button[aria-pressed=true]{background:#1f5f7c;color:#fff}',
     '.field-bar button:active{scale:.96}',
     '.field-bar button:focus-visible{outline:3px solid #1f5f7c;outline-offset:3px}',
@@ -69,10 +70,12 @@ window.SnowField = function (api) {
     if (found.indexOf(n) >= 0) return;
     var b = B[n], q = document.createElement('span'); q.className = 'q'; q.textContent = '?'; q.setAttribute('aria-hidden', 'true'); b.appendChild(q);
     b.classList.add('is-secret'); b.setAttribute('aria-label', 'Невідома кнопка');
-    b.addEventListener('click', function () {
+    b.found = function () {
+      if (!b.classList.contains('is-secret')) return;
       b.classList.remove('is-secret'); b.classList.add('is-found'); b.removeAttribute('aria-label');
       found.push(n); try { localStorage.setItem(LS, JSON.stringify(found)); } catch (e) {}
-    }, { once: true });
+    };
+    b.addEventListener('click', b.found);
   });
 
   /* ---------- краєвид ---------- */
@@ -148,16 +151,21 @@ window.SnowField = function (api) {
     if (v === isOpen) return; isOpen = v; layout();
     if (v && innerWidth >= 960 && who.getBoundingClientRect().bottom < 120) scrollTo(0, 0);
     if (v) paint();
+    var sb = innerWidth - root.clientWidth;          // смуга прокрутки зникає — сторінка не має від цього стрибати вбік
+    document.body.style.paddingRight = v && sb > 0 ? parseFloat(getComputedStyle(document.body).paddingRight) + sb + 'px' : '';
     void el.offsetWidth; root.classList.toggle('field-open', v); open.setAttribute('aria-expanded', String(v));
     var wide = innerWidth >= 960; [].forEach.call(box.children, function (q) { if (!wide || q !== who) q.inert = v; });
     api.open(v); if (!v) pressed('storm', false);
     (v ? B.back : open).focus({ preventScroll: true });
   }
   function pressed(n, v) { B[n].setAttribute('aria-pressed', String(!!v)); }
+  ['pointerenter', 'pointerdown', 'focus'].forEach(function (n) { open.addEventListener(n, function () { if (!isOpen) { layout(); paint(); } }); });      // краєвид малюємо заздалегідь, щоб виїзд не смикався
   open.addEventListener('click', function () { toggle(true); });
   B.back.addEventListener('click', function () { toggle(false); });
   B.storm.addEventListener('click', function () { pressed('storm', api.storm()); });
-  B.bomb.addEventListener('click', function () { api.bomb(); });
+  // петарду дають у руки одразу при натисканні: можна тягнути просто з кнопки або натиснути й потім кинути
+  B.bomb.addEventListener('pointerdown', function (e) { if (e.button) return; if (B.bomb.releasePointerCapture && B.bomb.hasPointerCapture && B.bomb.hasPointerCapture(e.pointerId)) B.bomb.releasePointerCapture(e.pointerId); api.bomb(e.clientX, e.clientY, e.pointerType); if (B.bomb.found) B.bomb.found(); });
+  B.bomb.addEventListener('click', function (e) { if (!e.detail) { var q = B.bomb.getBoundingClientRect(); api.bomb(q.left + q.width / 2, q.bottom + 50, 'key'); } });
   B.sled.addEventListener('click', function () { api.sled(); });
   B.flat.addEventListener('click', function () { api.flat(); });
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen && !root.classList.contains('egg-open')) toggle(false); });
@@ -166,5 +174,5 @@ window.SnowField = function (api) {
   el.addEventListener('touchstart', function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
   el.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
   el.addEventListener('wheel', function (e) { e.stopPropagation(); e.preventDefault(); }, { passive: false });
-  return { el: el, snow: snow, paint: function () { if (isOpen) paint(); } };
+  return { el: el, snow: snow, bar: bar, paint: function () { if (isOpen) paint(); } };
 };

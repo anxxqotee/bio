@@ -407,9 +407,13 @@
       for (i = 0; i < ground.n; i++) { top.push(i * 6, GH + 1.5 - ground.h[i]); bot.push(i * 6, GH + 3); }
       drawPile(g, top, bot, 16);
     }
-    var cl = fieldOn(); if (cl && field.x0 < 2) return;
-    if (cl) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, field.x0 + 30, H); ctx.clip(); }
-    ctx.drawImage(gcv, 0, H - GH, W, GH); floorStacks(ground); if (cl) ctx.restore();
+    var cl = fieldOn();
+    if (cl !== !!gcv.parentNode) {                   // поки поле відкрите, замет лежить окремим шаром під панеллю: вона наїжджає на нього точно по своєму краю
+      if (cl) { gcv.setAttribute('aria-hidden', 'true'); gcv.style.cssText = 'position:fixed;left:0;bottom:0;width:100%;pointer-events:none;z-index:29'; document.body.appendChild(gcv); } else gcv.remove();
+    }
+    if (!cl) { ctx.drawImage(gcv, 0, H - GH, W, GH); floorStacks(ground); return; }
+    gcv.style.height = GH + 'px'; if (field.x0 < 2) return;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, field.x0, H); ctx.clip(); floorStacks(ground); ctx.restore();
   }
 
   function colAt(s, u) { return s.h[Math.min(s.n - 1, Math.max(0, Math.floor(u * s.n)))]; }
@@ -640,7 +644,7 @@
     if (held) { hand.tr.push([now, x, y]); while (hand.tr.length > 2 && now - hand.tr[0][0] > 90) hand.tr.shift(); }
   }
   function onUp(e) {
-    bombs.forEach(function (b) { if (b.id === e.pointerId) { b.id = null; if (performance.now() - ptr.t > 90) b.vx = b.vy = 0; } });
+    bombs.forEach(function (b) { letGo(b, e); });
     if (!hand || hand.id !== e.pointerId) return;
     var a = hand.tr[0], now = performance.now(), vx = 0, vy = 0;
     if (a && now - hand.tr[hand.tr.length - 1][0] < 80) { var d = Math.max(16, now - a[0]) / 1000; vx = (hand.x2 - a[1]) / d; vy = (hand.y2 - a[2]) / d; }
@@ -724,8 +728,8 @@
         b.vy += 1500 * sd; b.x += b.vx * sd; b.y += b.vy * sd;
         if (b.brk) { var lo = fieldOn() && b.fd ? field.x0 + b.r : b.r; if (b.x < lo || b.x > W - b.r) { b.x = Math.max(lo, Math.min(W - b.r, b.x)); b.vx *= -.4; } }      // розкиданий сніг лишається на екрані
         var soft = !b.brk && Math.hypot(b.vx, b.vy) < SOFT, st = b.brk ? null : stackAt(b.x, b.y, b.r * .8);
-        if (st && soft && b.roll) { st.o.av += b.vx * .004; b.vx *= -.35; b.x += (b.x < st.x ? -3 : 3); st = null; }
-        if (st) { if (soft) { put(st.s, b, st.o); done = true; break; } burst(st.s, st.o, b.vx * 1.6, b.vy); b.brk = true; b.vx *= .35; b.vy *= .35; }      // сильний удар розносить обох
+        if (st && b.roll && Math.hypot(b.vx, b.vy) < (b.m > 2200 ? 170 : SOFT)) { st.o.av += b.vx * .004; b.vx *= -.35; b.x += (b.x < st.x ? -3 : 3); st = null; }
+        if (st) { if (soft && !b.roll) { put(st.s, b, st.o); done = true; break; } burst(st.s, st.o, b.vx * 1.6, b.vy); b.brk = true; b.vx *= .35; b.vy *= .35; }      // сильний удар розносить обох
         for (k = 0; !done && k < surfaces.length; k++) {
           var s = surfaces[k]; if (s.logo || s.op < .9) continue;
           var e = edgeDist(s, b.x, b.y), was = b.free.indexOf(s);
@@ -740,11 +744,16 @@
         var fl = !done && b.x > 0 && b.x < W ? floorAt(b.x) : null;
         if (fl) {
           var lay = seat(fl, toU(fl, b.x));
-          if (fl.field && !b.brk && b.y > H - b.r * .84 - lay && b.vy < SOFT * 1.15 && Math.abs(b.vx) < 1000) {      // на полі куля не розбивається об сніг, а котиться й більшає
-            var sl = (seat(fl, toU(fl, b.x + 9)) - seat(fl, toU(fl, b.x - 9))) / 18;
-            b.y = H - b.r * .84 - lay; b.vy = Math.min(b.vy, 0); b.vx += -sl * 900 * sd; b.vx *= Math.exp(-1.5 * sd); b.roll = (b.roll || 0) + sd; b.rot = (b.rot || 0) + b.vx * sd / b.r;
-            if (Math.abs(b.vx) > 120 && b.m < 11000) { var hh = colAt(fl, toU(fl, b.x)); if (hh > 24) { var ci = Math.floor(toU(fl, b.x) * fl.n), tk = Math.min(.5, Math.abs(b.vx) * sd * .12); fl.h[ci] -= tk; b.m += tk * fl.colW * 4; b.r = ballR(b.m); fl.dirty = true; fl.hot = last + 100; } }
-            if (Math.abs(b.vx) < 26 && Math.abs(sl) < .3 || b.roll > 7) { put(fl, b); done = true; }
+          if (fl.field && !b.brk && b.y > H - b.r * .84 - lay - (b.roll ? 6 : 0) && (b.roll || b.vy < SOFT * 1.15 && Math.abs(b.vx) < 1100)) {      // на полі куля не розбивається об сніг: з гори котиться, намотує шар і росте
+            var dw = Math.max(10, b.r * .7), sl = (seat(fl, toU(fl, b.x + dw)) - seat(fl, toU(fl, b.x - dw))) / dw / 2, sp0 = Math.abs(b.vx);
+            b.y = H - b.r * .84 - lay; b.vx = Math.max(-620, Math.min(620, b.vx - sl * 1250 * sd)); b.vx *= Math.exp(-(Math.abs(sl) < .12 ? 1.9 : .75) * sd); b.roll = (b.roll || 0) + sd; b.rot = (b.rot || 0) + b.vx * sd / b.r; b.vy = -sl * b.vx;      // тримається схилу, а не підстрибує
+            if (b.x < fl.x0 + b.r || b.x > fl.x1 - b.r - 4) { b.x = Math.max(fl.x0 + b.r, Math.min(fl.x1 - b.r - 4, b.x)); b.vx *= -.3; }
+            if (sp0 > 45 && b.m < (W < 700 ? 7000 : 14000)) {      // знятий із землі шар = те, на що виросла куля
+              var ci = Math.floor(toU(fl, b.x) * fl.n), dx0 = sp0 * sd, lay0 = 4 + b.r * .16, got0 = 0, q0;
+              for (q0 = -1; q0 <= 1; q0++) if (fl.h[ci + q0] > 26) { var tk = lay0 * dx0 / fl.colW / 3; fl.h[ci + q0] -= tk; got0 += tk * fl.colW; }
+              b.m += got0; b.r = ballR(b.m); fl.dirty = true; fl.hot = last + 120; fl.loose = last + 250; if (Math.random() < sp0 * sd * .02) puff(b.x, H - lay, -b.vx * .2, -40 - Math.random() * 80, 2 + Math.random() * 3);
+            }
+            if (sp0 < 24 && Math.abs(sl) < .16 || b.roll > 12) { put(fl, b); done = true; }
           } else if (soft && b.vy >= 0 && b.y > H - b.r * .86 - lay) { put(fl, b); done = true; }
           else if (b.y > H - Math.max(6, lay + b.r * .4)) { b.y = H - Math.max(6, lay); splat(b, fl); done = true; }
         }
@@ -761,12 +770,17 @@
     var ui = window.SnowField({
       isLight: function () { return light; },
       open: function (v) {
-        if (v) buildField(); field.on = v; surfDirty = true; if (hand) { hand = null; noClick = 0; }
-        if (!v) { bombs = []; sled = null; if (stormOn) { stormOn = false; populate(); } }
+        clearTimeout(field.bye); surfDirty = true; if (hand) { hand = null; noClick = 0; }
+        if (v) { buildField(); field.on = true; return; }
+        if (stormOn) { stormOn = false; populate(); }
+        field.bye = setTimeout(function () { field.on = false; bombs = []; sled = null; surfDirty = true; }, 960);      // поки панель від'їжджає, усе на ній лишається
       },
       storm: function () { stormOn = !stormOn; populate(); return stormOn; },
-      bomb: function () { if (bombs.length < 5) bombs.push({ x: field.x0 + (W - field.x0) * (.25 + Math.random() * .6), y: -20, vx: 0, vy: 0, t: 2.6, a: 0 }); },
-      sled: function () { var x = field.x0 + 34; sled = { x: x, y: H - colAt(field, toU(field, x)) - 50, vx: 170, vy: 0, a: 0, idle: 0 }; },
+      bomb: function (x, y, type) {
+        for (var i = 0; i < bombs.length; i++) if (bombs[i].carry) { if (type === 'key') { bombs[i].carry = false; bombs[i].lit = true; } else bombs.splice(i, 1); return; }      // друге натискання ховає її назад
+        ptr.x = x; ptr.y = y; bombs.push({ x: x, y: y, vx: 0, vy: 0, t: 1.4, a: 0, carry: true, up: type === 'touch' ? 40 : 0, hx: x, hy: y, tr: [] });
+      },
+      sled: function () { sled = { x: field.x0 - 30, y: snowY(field.x0), vx: 300, vy: 0, a: 0, dir: 1 }; },
       flat: function () { field.reset = 1; (field.stacks || []).slice().forEach(function (o) { field.stacks.splice(field.stacks.indexOf(o), 1); stackGeo(field, o).forEach(function (q) { for (var i = 0; i < 8; i++) puff(toX(field, o.u) + (Math.random() - .5) * q.r * 2, H - seat(field, o.u) - q.y, (Math.random() - .5) * 160, -Math.random() * 90, 2 + Math.random() * 4); }); }); }
     });
     if (!ui) return;
@@ -817,9 +831,16 @@
     floorStacks(f); if (storm > .02) { ctx.globalAlpha = storm * .2; ctx.fillStyle = light ? '#fff' : '#c9dde8'; ctx.fillRect(f.x0, 0, W, H); ctx.globalAlpha = 1; } ctx.restore();
   }
   function fieldPress(x, y, e) {
-    for (var i = 0; i < bombs.length; i++) if (Math.hypot(x - bombs[i].x, y - bombs[i].y) < 30) { bombs[i].id = e.pointerId; ptr.x = x; ptr.y = y; return true; }      // петарду можна вхопити й кинути
-    if (sled && Math.hypot(x - sled.x, y - sled.y + 14) < 32) { sled.vx = sled.vx < 0 ? -420 : 420; sled.vy = -160; sled.idle = 0; return true; }   // натиснути на санчата — підштовхнути
+    for (var i = 0; i < bombs.length; i++) if (bombs[i].carry || Math.hypot(x - bombs[i].x, y - bombs[i].y) < 30) { bombs[i].carry = true; bombs[i].tr = []; if (e.pointerType !== 'mouse') bombs[i].up = 40; ptr.x = x; ptr.y = y; return true; }
+    if (sled && Math.hypot(x - sled.x, y - sled.y + 14) < 32) { sled.vx += 380; sled.vy -= 180; return true; }   // натиснути на санчата — підштовхнути
     return false;
+  }
+  // Гніт загоряється, лише коли петарду відпустили над полем: кинули з розгону або поклали
+  function letGo(b, e) {
+    if (!b.carry) return; var q = field.ui.bar.getBoundingClientRect(); if (e.clientY < q.bottom + 8 || e.clientX < field.x0) return;
+    var a = b.tr[0], n = performance.now(), d = a ? Math.max(30, n - a[0]) / 1000 : 1, vx = a ? (e.clientX - a[1]) / d : 0, vy = a ? (e.clientY - a[2]) / d : 0, k = Math.min(1, 1500 / (Math.hypot(vx, vy) || 1));
+    if (Math.hypot(b.x - e.clientX, b.y + b.up - e.clientY) > 60) { b.x = Math.max(field.x0 + 8, e.clientX); b.y = e.clientY - b.up; }
+    b.carry = false; b.lit = true; b.vx = vx * k; b.vy = vy * k; b.t = Math.max(b.t, .9);
   }
   function boom(b) {
     var f = field, R = W < 700 ? 58 : 78, m = 0, i, c = (b.x - f.x0) / 4, y = b.y;
@@ -829,7 +850,7 @@
     var N = Math.min(18, 6 + m / 500 | 0);           // увесь вибитий сніг розлітається грудками й падає десь поруч
     for (i = 0; i < N; i++) { var a = -Math.PI * (.12 + .76 * (i + Math.random()) / N), v = 330 + Math.random() * 460, mm = m / N; balls.push({ x: b.x + Math.cos(a) * 12, y: y - 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, m: mm, r: ballR(mm), free: [], brk: true, fd: true }); }
     for (i = 0; i < 70; i++) { a = -Math.PI * Math.random(); v = 90 + Math.random() * 480; puff(b.x, y - 6, Math.cos(a) * v, Math.sin(a) * v, 3 + Math.random() * 7); }
-    if (sled) { var sd = sled.x - b.x; if (Math.abs(sd) < R * 2.2) { sled.vx += (sd < 0 ? -1 : 1) * 480; sled.vy = -420; sled.idle = 0; } }
+    if (sled) { var sd = sled.x - b.x; if (Math.abs(sd) < R * 2.2) { sled.vx += (sd < 0 ? -1 : 1) * 480; sled.vy = -420; } }
     flash.push({ x: b.x, y: y, t: 0 });
     if (f.ui.el.animate) f.ui.el.animate([{ transform: 'none' }, { transform: 'translate(5px,-6px)' }, { transform: 'translate(-5px,4px)' }, { transform: 'translate(3px,2px)' }, { transform: 'none' }], { duration: 300 });
   }
@@ -837,11 +858,15 @@
     var i; if (!fieldOn() || !field.h) return;
     ctx.save(); ctx.beginPath(); ctx.rect(field.x0, 0, W, H); ctx.clip();
     for (i = bombs.length - 1; i >= 0; i--) {
-      var b = bombs[i], gy = H - colAt(field, toU(field, b.x)) - 7; if (b.id != null) { b.x = Math.max(field.x0 + 8, ptr.x); b.y = ptr.y; b.vx = ptr.vx * .7; b.vy = ptr.vy * .7; } else { b.vy += 1300 * dt; b.y += b.vy * dt; b.x = Math.max(field.x0 + 8, Math.min(W - 8, b.x + b.vx * dt)); b.a += b.vx * dt * .03; } gy = H - colAt(field, toU(field, b.x)) - 7; if (b.y > gy) { b.y = gy; b.vy = b.vy > 160 ? -b.vy * .3 : 0; b.vx *= Math.exp(-6 * dt); }
-      b.t -= dt; if (b.t <= 0) { bombs.splice(i, 1); boom(b); continue; }
+      var b = bombs[i], gy = H - colAt(field, toU(field, b.x)) - 7; if (b.carry) {
+        if (ptr.x >= 0) { b.hx = ptr.x; b.hy = ptr.y - b.up; } else if (b.hy < 150) b.hy = 150;      // палець відпустили на кнопці — петарда чекає під нею
+        b.x += (Math.max(field.x0 + 8, Math.min(W - 8, b.hx)) - b.x) * Math.min(1, dt * 26); b.y += (Math.max(20, b.hy) - b.y) * Math.min(1, dt * 26); b.vx = b.vy = 0; b.a += (Math.sin(last / 300) * .12 - b.a) * Math.min(1, dt * 8);
+        b.tr.push([last, ptr.x, ptr.y]); while (b.tr.length > 2 && last - b.tr[0][0] > 90) b.tr.shift();
+      } else { b.vy += 1300 * dt; b.y += b.vy * dt; b.x = Math.max(field.x0 + 8, Math.min(W - 8, b.x + b.vx * dt)); b.a += b.vx * dt * .02; } gy = H - colAt(field, toU(field, b.x)) - 7; if (b.y > gy && !b.carry) { b.y = gy; b.vy = b.vy > 160 ? -b.vy * .3 : 0; b.vx *= Math.exp(-6 * dt); }
+      if (!b.carry) b.t -= dt; if (b.t <= 0) { bombs.splice(i, 1); boom(b); continue; }
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(.35 + b.a); ctx.fillStyle = '#d9433a'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-6, -15, 12, 24, 3) : ctx.rect(-6, -15, 12, 24); ctx.fill(); ctx.fillStyle = '#ffe3a3'; ctx.fillRect(-6, -8, 12, 3); ctx.fillRect(-6, 1, 12, 3);
       var fl = 5 + b.t * 7; ctx.strokeStyle = '#5a4636'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, -15); ctx.quadraticCurveTo(5, -15 - fl * .6, 2, -15 - fl); ctx.stroke();
-      ctx.fillStyle = '#ffc13d'; ctx.beginPath(); ctx.arc(2, -15 - fl, 2.4 + Math.random() * 2.6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2, -15 - fl, 1.4, 0, 7); ctx.fill(); ctx.restore();
+      if (b.lit) { ctx.fillStyle = '#ffc13d'; ctx.beginPath(); ctx.arc(2, -15 - fl, 2.4 + Math.random() * 2.6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2, -15 - fl, 1.4, 0, 7); ctx.fill(); } ctx.restore();
     }
     for (i = flash.length - 1; i >= 0; i--) {
       var q = flash[i]; q.t += dt * 3.4; if (q.t >= 1) { flash.splice(i, 1); continue; }
@@ -856,27 +881,30 @@
     ctx.restore();
   }
   function snowY(x) { var h = field.h, c = (x - field.x0) / 4, s = 0, i; for (i = -3; i <= 3; i++) s += h[Math.max(0, Math.min(field.n - 1, Math.floor(c + i)))]; return H - s / 7; }
+  // Їде зліва направо: з гори розганяється, під гору сповільнюється, з гребеня злітає й летить, доки не впаде на сніг
   function moveSled(s, dt) {
-    var n = 3, sd = dt / n; while (n--) {
-      s.vy += 1100 * sd; s.x += s.vx * sd; s.y += s.vy * sd; s.air = true;
-      var gy = snowY(s.x), sl = (snowY(s.x + 12) - snowY(s.x - 12)) / 24;
-      if (s.y >= gy) {                               // їде по рельєфу: лишається тільки швидкість уздовж схилу
-        var l = Math.hypot(1, sl), v = (s.vx + s.vy * sl) / l, nrm = (s.vy - s.vx * sl) / l; s.y = gy; s.air = false;
-        if (nrm > 330) for (var k = 0; k < 12; k++) puff(s.x + (Math.random() - .5) * 40, gy, (Math.random() - .5) * 260, -40 - Math.random() * 160, 2 + Math.random() * 4);
-        v *= Math.exp(-.32 * sd); s.vx = v / l; s.vy = v * sl / l;
-        if (Math.abs(v) > 200 && Math.random() < .4) puff(s.x - (v < 0 ? -20 : 20), gy, -s.vx * .1, -30 - Math.random() * 70, 1.6 + Math.random() * 2.6);
-      }
-      s.a += ((s.air ? Math.max(-.6, Math.min(.6, s.vy / 1400)) : Math.atan(sl)) - s.a) * Math.min(1, sd * (s.air ? 3 : 16));
-      if (s.x < field.x0 + 24) { s.x = field.x0 + 24; s.vx = Math.abs(s.vx) * .5; }
-      if (s.x > W - 24) { s.x = W - 24; s.vx = -Math.abs(s.vx) * .5; }
-      var sp = Math.hypot(s.vx, s.vy), hit = stackAt(s.x + (s.vx < 0 ? -16 : 16), s.y - 14, 6);
-      if (hit) { if (sp > 230) { burst(hit.s, hit.o, s.vx * 4, s.vy); s.vx *= .7; } else { hit.o.av += s.vx * .004; s.vx *= -.4; s.x += s.vx < 0 ? -2 : 2; } }
+    var n = 4, sd = dt / n; while (n--) {
+      s.vy += 1000 * sd; s.x += s.vx * sd; s.y += s.vy * sd;
+      var gy = snowY(s.x), sl = (snowY(s.x + 10) - snowY(s.x - 10)) / 20, l = Math.hypot(1, sl);
+      if (s.y >= gy) {
+        var v = (s.vx + s.vy * sl) / l, nrm = (s.vy - s.vx * sl) / l; s.y = gy;
+        if (s.fly > .12) { for (var k = 0; k < 8 + nrm / 40; k++) puff(s.x + (Math.random() - .5) * 44, gy, s.vx * .25 + (Math.random() - .5) * 260, -40 - Math.random() * 190, 2 + Math.random() * 5); s.sq = Math.min(1, nrm / 600); }
+        s.fly = 0;
+        v *= Math.exp(-.22 * sd); if (v < 150) v += (150 - v) * Math.min(1, 16 * sd); v = Math.min(v, 1150);      // їздець підштовхує ногою, щоб перевалити через гребінь
+        s.vx = v / l; s.vy = v * sl / l;
+        if (v > 260 && Math.random() < .25) puff(s.x - 20, gy, -s.vx * .12, -30 - Math.random() * 80, 1.6 + Math.random() * 2.8);
+      } else s.fly = (s.fly || 0) + sd;
+      var air = s.fly > .04, want = air ? Math.max(-.7, Math.min(.7, Math.atan2(s.vy, Math.max(120, s.vx)) * .7)) : Math.atan(sl);
+      s.a += (want - s.a) * Math.min(1, sd * (air ? 4 : 18)); s.sq = (s.sq || 0) * Math.exp(-7 * sd);
+      if (s.x > W + 60) { sled = null; return; }
+      if (s.x < field.x0 + 10) continue;
+      var hit = stackAt(s.x + 16, s.y - 14, 6); if (hit) { burst(hit.s, hit.o, Math.max(900, s.vx * 4), s.vy); s.vx *= .82; }
     }
-    ctx.save(); ctx.translate(s.x, s.y + 2); ctx.rotate(s.a); if (s.vx < -8) s.dir = -1; else if (s.vx > 8) s.dir = 1; ctx.scale(s.dir || 1, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(s.x, s.y + 2); ctx.rotate(s.a); ctx.scale(1 + s.sq * .12, 1 - s.sq * .22); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = '#7a4a2c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-23, -1); ctx.lineTo(18, -1); ctx.quadraticCurveTo(28, -2, 26, -13); ctx.stroke();
     ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(-13, -9); ctx.moveTo(11, -2); ctx.lineTo(11, -9); ctx.stroke();
     ctx.strokeStyle = '#c4553f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-22, -10); ctx.lineTo(20, -10); ctx.stroke();
-    drawStack(ctx, -2, -11, { b: [230, 125], t: 1, look: 1, a: Math.max(-.2, Math.min(.2, -s.vx * .00022 * (s.dir || 1))) }, field);
+    drawStack(ctx, -2, -11, { b: [230, 125], t: 1, look: 1, a: Math.max(-.2, -s.vx * .00022) }, field);
     ctx.restore();
   }
 
