@@ -264,7 +264,8 @@
     fitted = card;
     if (!card) return;
     card.style.zoom = '';
-    const free = innerHeight - (card.getBoundingClientRect().top + scrollY) - 10;
+    const area = view.parentElement, pad = getComputedStyle(area);
+    const free = area.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
     const need = card.getBoundingClientRect().height;
     if (need > free) card.style.zoom = Math.max(0.55, free / need).toFixed(3);
   }

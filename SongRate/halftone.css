@@ -218,8 +218,15 @@ body.sr-blind-active #rating-mode-tag[id]::after { display: inline-block; margin
 
 /* ---------- режими оцінювання: один екран без гортання ---------- */
 html.sr-play, html.sr-play body { height: 100%; min-height: 0 !important; overflow: hidden !important; overscroll-behavior: none; }
-html.sr-play .site-footer { display: none; }
-html.sr-play .app-container { padding-top: 12px; padding-bottom: 0; }
+/* шапка — картка по центру вільного місця — нижній напис */
+html.sr-play body { display: flex; flex-direction: column; height: 100dvh; }
+html.sr-play .header { flex: none; }
+html.sr-play .app-container { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: center; padding-top: 10px; padding-bottom: 0; }
+html.sr-play .site-footer { flex: none; width: 100%; gap: 6px; padding: 10px 16px 14px !important; }
+@media (max-height: 760px) {
+  html.sr-play .site-footer { flex-direction: row; justify-content: center; gap: 12px; padding: 6px 16px 8px !important; }
+  html.sr-play .site-footer p { margin: 0; }
+}
 html.sr-play .cover-player-container { width: min(320px, 40dvh); height: min(320px, 40dvh); }
 html.sr-play .quiz-disc { width: min(220px, 26dvh); height: min(220px, 26dvh); }
 html.sr-play .battle-ranking { max-height: 24dvh; overflow-y: auto; overscroll-behavior: contain; }
