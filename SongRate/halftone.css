@@ -24,7 +24,8 @@
 #ht-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
 /* ---------- Один радіус на все. Виняток: крапки повзунка, вініл вікторини, індикатор ---------- */
-*:not(.liquid-slider-thumb, .liquid-thumb-core, .ht-step, .ht-bulbs i, .liquid-vol-thumb, .liquid-vol-core, .quiz-disc, .quiz-disc *) { border-radius: var(--r) !important; }
+/* :where — нульова вага, щоб вкладені радіуси нижче завжди перемагали */
+:where(*:not(.liquid-slider-thumb, .liquid-thumb-core, .ht-step, .ht-bulbs i, .liquid-vol-thumb, .liquid-vol-core, .quiz-disc, .quiz-disc *)) { border-radius: var(--r) !important; }
 .header, .header.frosted { border-radius: 0 !important; }
 
 /* ---------- Шрифт ---------- */
@@ -103,17 +104,20 @@
 .cover-image-inner .playback-btn, .battle-cover .playback-btn, .rec-reason { z-index: 2; }
 
 /* ---------- Повзунки та прогрес ---------- */
-.liquid-vol-track { background: #333; border: 0; box-shadow: none; }
-.liquid-vol-fill { background: var(--ac); box-shadow: none; }
-.liquid-vol-thumb { box-shadow: none !important; filter: none; }
-.liquid-vol-core { background: #fff; border: 0; box-shadow: none !important; }
-.liquid-slider-track { height: 34px; background: none; border: 0; box-shadow: none; margin: 0 8px; width: auto; }
-.liquid-slider-fill, .liquid-thumb-halo { display: none; }
-.ht-step { position: absolute; top: 50%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); background: #3a3a3a; border-radius: 50% !important; transition: background .2s, transform .25s var(--ease); }
-.ht-step.is-on { background: var(--sc, #fff); }
-.liquid-slider-thumb { width: 12px; height: 40px; }
-.liquid-thumb-core { width: 10px; height: 40px; background: #fff !important; border: 0 !important; border-radius: 5px !important; box-shadow: 0 0 0 4px #000 !important; }
+.liquid-slider-track, .liquid-vol-track, .ht-range { position: relative; height: 34px; background: none; border: 0; box-shadow: none; }
+.liquid-slider-track, .liquid-vol-track { margin: 0 8px; width: auto; }
+.liquid-slider-fill, .liquid-vol-fill, .liquid-thumb-halo { display: none; }
+.ht-step { position: absolute; top: 50%; width: var(--s); height: var(--s); transform: translate(-50%, -50%); background: #3a3a3a; border-radius: 50% !important; transition: background .2s; pointer-events: none; }
+.ht-step.is-on { background: var(--ac); }
+.liquid-slider-thumb, .liquid-vol-thumb { width: 10px; height: 32px; box-shadow: none !important; filter: none; }
+.liquid-thumb-core, .liquid-vol-core { width: 10px; height: 32px; background: #fff !important; border: 0 !important; outline: 0; border-radius: 5px !important; box-shadow: 0 0 0 4px #000 !important; }
 .liquid-slider-wrapper.is-dragging .liquid-thumb-core { transform: scaleY(1.15); }
+.ht-range { display: inline-block; width: 120px; margin: 0 8px; flex: 0 0 auto; }
+.ht-range.avatar-zoom-box { display: block; width: auto; margin: 0 14px; }
+.ht-range input[type="range"] { position: absolute; top: 0; left: -5px; width: calc(100% + 10px) !important; height: 34px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+.ht-range input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 10px; height: 32px; border: 0; border-radius: 5px; background: #fff; box-shadow: 0 0 0 4px #000; }
+.ht-range input[type="range"]::-moz-range-thumb { width: 10px; height: 32px; border: 0; border-radius: 5px; background: #fff; box-shadow: 0 0 0 4px #000; }
+@media (max-width: 420px) { .ht-range.mode-vol-range-box { width: 84px; } }
 .progress-bg-track { stroke: color-mix(in srgb, var(--ac) 45%, #333); stroke-width: 5; stroke-dasharray: 0 10; stroke-linecap: round; }
 .progress-bar-fill { stroke: var(--ac); filter: none; }
 .mode-progress { background: radial-gradient(circle, #777 1.3px, transparent 1.8px) 0 50% / 8px 8px repeat-x; }
@@ -172,10 +176,11 @@ body.sr-blind-active #rating-mode-tag[id]::after { display: inline-block; margin
 .leaderboard-card, .modal-card, .picker-card, .roulette-card, .sc-card { --p: 22px; }
 .battle-card { --p: 12px; }
 .history-item-card, .album-track-row, .highlight-item { --p: 10px; }
+.volume-popup { --p: 10px; }
 .find-box, .search-dropdown { --p: 8px; }
 .bottom-nav { --p: 6px; }
 .music-card, .mode-card, .home-hero, .wide-page-card, .rating-layout-card, .leaderboard-card, .modal-card, .picker-card,
-.roulette-card, .sc-card, .battle-card, .history-item-card, .album-track-row, .highlight-item, .find-box, .search-dropdown, .bottom-nav {
+.roulette-card, .sc-card, .battle-card, .history-item-card, .album-track-row, .highlight-item, .find-box, .search-dropdown, .bottom-nav, .volume-popup {
   padding: var(--p) !important; border-radius: calc(var(--r) + var(--p) + var(--bw)) !important;
 }
 .highlight-item, .find-box { padding-left: calc(var(--p) + 8px) !important; }
@@ -208,3 +213,5 @@ body.sr-blind-active #rating-mode-tag[id]::after { display: inline-block; margin
 .ht-bulbs i { width: 12px; height: 12px; background: var(--ac); border-radius: 50% !important; animation: htBulb 1.2s ease-in-out infinite; }
 .sc-loading .ht-bulbs { width: max-content; margin-bottom: 14px; }
 @keyframes htBulb { 0%, 100% { transform: scale(.18); opacity: .45; } 45% { transform: scale(1); opacity: 1; } }
+
+.battle-pick { white-space: nowrap; padding: 0 10px !important; }

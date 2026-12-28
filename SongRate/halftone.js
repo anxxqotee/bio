@@ -5,9 +5,10 @@
   const DEFAULT = [167, 139, 250];   // #a78bfa
 
   // ---------- акцент ----------
-  let target = DEFAULT;
-  function accent(rgb) {
+  let target = DEFAULT, target2 = [120, 100, 190];
+  function accent(rgb, rgb2) {
     target = rgb || DEFAULT;
+    target2 = rgb2 || [120, 100, 190];
     root.style.setProperty('--ac', `rgb(${target.join(' ')})`);
     if (still.matches) frame(performance.now());
   }
@@ -20,7 +21,7 @@
   const gl = cv.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
   const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999 };
   const pulse = { x: 0, y: 0, t: -1e9 };
-  const col = DEFAULT.map((v) => v / 255);
+  const col = DEFAULT.map((v) => v / 255), col2 = [0.47, 0.39, 0.75];
   let U = null, dpr = 1;
 
   if (gl) {
@@ -29,7 +30,7 @@
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
       precision mediump float;
-      uniform vec2 res, mouse; uniform vec3 col, wave; uniform float t, cell;
+      uniform vec2 res, mouse; uniform vec3 col, col2, wave; uniform float t, cell;
       // повільний «рідкий» шум: крапки набухають і перетікають, як жива тканина
       float field(vec2 p) {
         p += vec2(t * .16, t * .09);   // загальна течія, щоб рух було видно
@@ -50,7 +51,7 @@
         float d = length(cpx - wave.xy) - wave.z * cell * 45.;
         r += .3 * exp(-d * d / (cell * cell * 6.)) * max(0., 1. - wave.z);
         float a = (1. - smoothstep(r - .08, r + .02, length(q - c))) * step(.04, r);
-        vec3 tint = mix(col, col.brg, smoothstep(.2, .9, field(cpx / (cell * 40.) + 3.)) * .6);
+        vec3 tint = mix(col, col2, smoothstep(.2, .8, field(cpx / (cell * 40.) + 3.)));
         gl_FragColor = vec4(tint * a * .46, 1.);
       }`));
     gl.linkProgram(prog);
@@ -61,7 +62,7 @@
       const p = gl.getAttribLocation(prog, 'p');
       gl.enableVertexAttribArray(p);
       gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      U = Object.fromEntries(['res', 'mouse', 'col', 'wave', 't', 'cell'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave', 't', 'cell'].map((n) => [n, gl.getUniformLocation(prog, n)]));
     }
   }
 
@@ -69,9 +70,11 @@
     if (!U) return;
     mouse.x += (mouse.tx - mouse.x) * 0.18; mouse.y += (mouse.ty - mouse.y) * 0.18;
     for (let i = 0; i < 3; i++) col[i] = still.matches ? target[i] / 255 : col[i] + (target[i] / 255 - col[i]) * 0.07;
+    for (let i = 0; i < 3; i++) col2[i] = still.matches ? target2[i] / 255 : col2[i] + (target2[i] / 255 - col2[i]) * 0.07;
     gl.uniform2f(U.res, cv.width, cv.height);
     gl.uniform2f(U.mouse, mouse.x * dpr, mouse.y * dpr);
     gl.uniform3f(U.col, col[0], col[1], col[2]);
+    gl.uniform3f(U.col2, col2[0], col2[1], col2[2]);
     gl.uniform3f(U.wave, pulse.x * dpr, pulse.y * dpr, Math.min(1, (now - pulse.t) / 1400));
     gl.uniform1f(U.t, now / 1000 * 2.4);
     gl.uniform1f(U.cell, 14 * dpr);
@@ -99,24 +102,31 @@
   const cache = new Map();   // адреса оригіналу → Promise<{ dots, rgb } | null>
   const info = new WeakMap();   // <img> → { src, dots, rgb }
 
-  // найяскравіший «характерний» колір обкладинки, підтягнутий так, щоб читався на чорному
-  function pick(px) {
+  // дві характерні фарби самої обкладинки, підтягнуті так, щоб читались на чорному.
+  // Вага — насиченість (не в квадраті), тож велика площа перемагає дрібну яскраву деталь.
+  function palette(px) {
     const bins = Array.from({ length: 24 }, () => [0, 0, 0, 0]);
     for (let i = 0; i < px.length; i += 16) {
       const r = px[i], g = px[i + 1], b = px[i + 2];
       const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-      if (d < 40 || max < 60) continue;
-      let h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-      const bin = bins[Math.floor(h * 4) % 24], w = d * d;
-      bin[0] += r * w; bin[1] += g * w; bin[2] += b * w; bin[3] += w;
+      if (d < 24 || max < 40 || d / max < 0.18) continue;
+      const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      const bin = bins[Math.floor(h * 4) % 24];
+      bin[0] += r * d; bin[1] += g * d; bin[2] += b * d; bin[3] += d;
     }
-    const best = bins.reduce((a, b) => (b[3] > a[3] ? b : a));
-    if (!best[3]) return [225, 225, 225];   // чорно-біла обкладинка
-    const c = [best[0] / best[3], best[1] / best[3], best[2] / best[3]];
-    const max = Math.max(...c), min = Math.min(...c);
-    // лишаємо відтінок, а яскравість і насиченість зводимо до спільних меж
-    return c.map((v) => Math.round(105 + ((v - min) / (max - min || 1)) * 145));
+    const lift = (bin) => {
+      const v = [0, 1, 2].map((i) => bin[i] / bin[3]);
+      const max = Math.max(...v), min = Math.min(...v);
+      return v.map((x) => Math.round(105 + ((x - min) / (max - min || 1)) * 145));
+    };
+    const order = bins.map((bin, i) => [bin, i]).filter(([bin]) => bin[3]).sort((a, b) => b[0][3] - a[0][3]);
+    if (!order.length) return [[225, 225, 225], [150, 150, 150]];   // чорно-біла обкладинка
+    const [first, at] = order[0];
+    const next = order.find(([bin, i]) => Math.min(Math.abs(i - at), 24 - Math.abs(i - at)) >= 3 && bin[3] > first[3] * 0.12);
+    const main = lift(first);
+    return [main, next ? lift(next[0]) : main.map((v) => Math.round(v * 0.6))];
   }
+  const pick = (px) => palette(px)[0];
 
   // друкує квадратний растр n×n з картинки; повертає пікселі вибірки (для підбору акценту)
   function paint(o, img, x0, y0, size, n) {
@@ -156,8 +166,8 @@
           const o = out.getContext('2d');
           o.fillStyle = '#000'; o.fillRect(0, 0, 560, 560);
           const px = paint(o, img, 0, 0, 560, 80);
-          const rgb = pick(px);
-          out.toBlob((b) => resolve(b ? { dots: URL.createObjectURL(b), rgb } : null));
+          const [rgb, rgb2] = palette(px);
+          out.toBlob((b) => resolve(b ? { dots: URL.createObjectURL(b), rgb, rgb2 } : null));
         } catch (e) { resolve(null); }   // сервер без CORS — лишається звичайне фото
       };
       img.src = src;
@@ -173,7 +183,7 @@
     const made = await cache.get(src);
     if (!made || el.getAttribute('src') !== src) return;   // поки малювали, обкладинку могли змінити
     // на екрані оцінювання обкладинка лишається звичайним фото: беремо з неї тільки акцент
-    if (el.id === 'rating-cover-img') info.set(el, { src, rgb: made.rgb });
+    if (el.id === 'rating-cover-img') info.set(el, { src, rgb: made.rgb, rgb2: made.rgb2 });
     else {
       info.set(el, { src, ...made });
       el.src = made.dots;
@@ -212,9 +222,10 @@
   let hovered = null;
   // без наведення колір задає обкладинка відкритого екрана
   function pageAccent() {
-    if (hovered) return accent(info.get(coverIn(hovered))?.rgb);
-    const el = visible('#rating-cover-img') || visible('#summary-album-cover') || visible('#album-page-cover');
-    accent(el && !blind(el) ? info.get(el)?.rgb : null);
+    if (hovered) { const h = info.get(coverIn(hovered)); return accent(h?.rgb, h?.rgb2); }
+    const el = visible('#rating-cover-img') || visible('#summary-album-cover') || visible('#album-page-cover') || visible('#view-battle .battle-cover img:not(.ht-full)');
+    const d = el && !blind(el) ? info.get(el) : null;
+    accent(d?.rgb, d?.rgb2);
   }
   function hover(box) {
     if (box === hovered) return;
@@ -283,27 +294,48 @@
   addBulbs(document.body);
   new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(addBulbs))).observe(document.body, { subtree: true, childList: true });
 
-  // ---------- повзунок оцінки: 21 крапка (крок 0.5), що росте разом з балом ----------
-  const track = document.getElementById('liquid-slider-track');
-  const fill = document.getElementById('liquid-slider-fill');
-  const core = document.querySelector('.liquid-thumb-core');
-  if (track && fill && core) {
-    const dots = Array.from({ length: 21 }, (_, k) => {
+  // ---------- повзунки: один вигляд на весь сайт — крапки, що ростуть, і біла ручка ----------
+  function ramp(host, n) {
+    const dots = Array.from({ length: n }, (_, k) => {
       const d = document.createElement('i');
       d.className = 'ht-step';
-      d.style.left = `${k * 5}%`;
-      d.style.setProperty('--s', `${5 + k * 0.5}px`);
-      track.prepend(d);
+      d.style.left = `${(k / (n - 1)) * 100}%`;
+      d.style.setProperty('--s', `${5 + (k / (n - 1)) * 9}px`);
+      host.appendChild(d);
       return d;
     });
-    const paintSteps = () => {
-      const v = parseFloat(fill.style.width) || 0;
-      dots.forEach((d, k) => d.classList.toggle('is-on', v > 0 && k * 5 <= v + 0.1));
-      track.style.setProperty('--sc', core.style.borderColor || '#fff');
-    };
-    const watch = new MutationObserver(paintSteps);
-    watch.observe(fill, { attributes: true, attributeFilter: ['style'] });
-    watch.observe(core, { attributes: true, attributeFilter: ['style'] });
-    paintSteps();
+    return (pct) => dots.forEach((d, k) => d.classList.toggle('is-on', pct > 0 && (k / (n - 1)) * 100 <= pct + 0.1));
   }
+  // власні повзунки app.js: читаємо ширину прихованої заливки
+  for (const [trackId, fillId, n] of [['liquid-slider-track', 'liquid-slider-fill', 21], ['liquid-vol-track', 'liquid-vol-fill', 11]]) {
+    const track = document.getElementById(trackId), fill = document.getElementById(fillId);
+    if (!track || !fill) continue;
+    const set = ramp(track, n);
+    const update = () => set(parseFloat(fill.style.width) || 0);
+    new MutationObserver(update).observe(fill, { attributes: true, attributeFilter: ['style'] });
+    update();
+  }
+  // звичайні input[type=range] (гучність у режимах, масштаб аватарки): крапки під прозорим повзунком
+  const ranges = new Map();
+  function dress(input) {
+    if (ranges.has(input)) return;
+    const box = document.createElement('span');
+    box.className = `ht-range ${input.className}-box`;
+    input.before(box);
+    const set = ramp(box, 11);
+    box.appendChild(input);
+    const update = () => set(((input.value - input.min) / (input.max - input.min || 1)) * 100);
+    ranges.set(input, update);
+    input.addEventListener('input', update);
+    update();
+  }
+  const RANGE = 'input[type="range"]';
+  document.querySelectorAll(RANGE).forEach(dress);
+  new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType !== 1) return;
+    if (n.matches(RANGE)) dress(n);
+    n.querySelectorAll(RANGE).forEach(dress);
+  }))).observe(document.body, { subtree: true, childList: true });
+  // значення можуть міняти й кодом (кнопка «без звуку», скидання аватарки)
+  addEventListener('click', () => setTimeout(() => ranges.forEach((update) => update()), 50));
 })();
