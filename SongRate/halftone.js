@@ -23,7 +23,7 @@
   // кожен клік — своя хвиля; тримаємо останні WAVES, тож швидкі кліки не перезапускають попередні
   const WAVES = 16;
   const pulses = [];
-  const waveData = new Float32Array(WAVES * 3);
+  const waveData = new Float32Array(WAVES * 4);
   const col = DEFAULT.map((v) => v / 255), col2 = [0.47, 0.39, 0.75];
   let U = null, dpr = 1;
 
@@ -33,7 +33,7 @@
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
       precision mediump float;
-      uniform vec2 res, mouse; uniform vec3 col, col2, wave[16]; uniform float t, cell;
+      uniform vec2 res, mouse; uniform vec3 col, col2; uniform vec4 wave[16]; uniform float t, cell, beat;
       // повільний «рідкий» шум: крапки набухають і перетікають, як жива тканина
       float field(vec2 p) {
         p += vec2(t * .16, t * .09);   // загальна течія, щоб рух було видно
@@ -49,12 +49,12 @@
         vec2 c = floor(q) + .5;
         vec2 cpx = c * R * cell;
         float v = field(cpx / (cell * 24.));
-        float r = smoothstep(.42, 1., v) * .62;
+        float r = smoothstep(.42 - beat * .12, 1., v) * .62 * (1. + beat * .3);
         r += .34 * exp(-dot(cpx - mouse, cpx - mouse) / (cell * cell * 45.));
         float ripple = 0.;
         for (int i = 0; i < 16; i++) {
           float d = length(cpx - wave[i].xy) - wave[i].z * cell * 45.;
-          ripple += .55 * exp(-d * d / (cell * cell * 7.)) * sqrt(max(0., 1. - wave[i].z));
+          ripple += wave[i].w * exp(-d * d / (cell * cell * 7.)) * sqrt(max(0., 1. - wave[i].z));
         }
         r = min(r + ripple, .72);
         float a = (1. - smoothstep(r - .08, r + .02, length(q - c))) * step(.04, r);
@@ -69,7 +69,7 @@
       const p = gl.getAttribLocation(prog, 'p');
       gl.enableVertexAttribArray(p);
       gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 't', 'cell'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 't', 'cell', 'beat'].map((n) => [n, gl.getUniformLocation(prog, n)]));
     }
   }
 
@@ -84,9 +84,10 @@
     gl.uniform3f(U.col2, col2[0], col2[1], col2[2]);
     for (let i = 0; i < WAVES; i++) {
       const w = pulses[i];
-      waveData.set(w ? [w.x * dpr, w.y * dpr, Math.min(1, (now - w.t) / 1400)] : [0, 0, 1], i * 3);   // 1 = вже згасла
+      waveData.set(w ? [w.x * dpr, w.y * dpr, Math.min(1, (now - w.t) / 1400), w.amp] : [0, 0, 1, 0], i * 4);   // 1 = вже згасла
     }
-    gl.uniform3fv(U['wave[0]'], waveData);
+    gl.uniform4fv(U['wave[0]'], waveData);
+    gl.uniform1f(U.beat, kick);
     gl.uniform1f(U.t, now / 1000 * 2.4);
     gl.uniform1f(U.cell, 14 * dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -98,16 +99,83 @@
     frame(performance.now());
   }
   let last = 0;
+
+  // ---------- у такт музиці ----------
+  // Сам звук не чіпаємо (без WebAudio-маршруту, щоб на телефоні грало як раніше):
+  // уривок окремо розбираємо на удари басу і звіряємося з currentTime плеєра.
+  let player = null, lastT = 0, kick = 0;
+  const analysed = new Map();   // адреса → удари | null, поки рахується чи не вийшло
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    player = this;
+    const url = this.src;
+    if (url && !url.startsWith('data:') && !analysed.has(url)) {
+      analysed.set(url, null);
+      analyse(url).then((d) => analysed.set(url, d)).catch(() => {});   // не вийшло — хвиль просто не буде
+    }
+    return play.apply(this, arguments);
+  };
+
+  async function analyse(url) {
+    const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const raw = await (await fetch(url)).arrayBuffer();
+    const audio = await new Promise((ok, bad) => new Ctx(1, 1, 44100).decodeAudioData(raw, ok, bad));
+    const off = new Ctx(1, audio.length, audio.sampleRate);
+    const src = off.createBufferSource(), low = off.createBiquadFilter();
+    src.buffer = audio; low.type = 'lowpass'; low.frequency.value = 150;
+    src.connect(low); low.connect(off.destination); src.start();
+    const data = (await off.startRendering()).getChannelData(0);
+    const HOP = 0.02, step = Math.round(audio.sampleRate * HOP);
+    const env = Array.from({ length: Math.floor(data.length / step) }, (_, i) => {
+      let sum = 0;
+      for (let k = i * step; k < (i + 1) * step; k++) sum += data[k] * data[k];
+      return Math.sqrt(sum / step);
+    });
+    // удар — різке зростання басу, помітно більше за звичне для цього місця
+    const flux = env.map((v, i) => Math.max(0, v - (env[i - 2] ?? v)));
+    const top = Math.max(...flux) || 1;
+    const beats = [];
+    flux.forEach((f, i) => {
+      const near = flux.slice(Math.max(0, i - 40), i + 40);
+      const mean = near.reduce((a, b) => a + b, 0) / near.length;
+      if (f < mean * 2 + top * 0.08) return;
+      if (f < Math.max(...flux.slice(Math.max(0, i - 3), i + 4))) return;
+      if (beats.length && i * HOP - beats[beats.length - 1].t < 0.24) return;
+      beats.push({ t: i * HOP, power: Math.min(1, f / (top * 0.6)) });
+    });
+    return beats;
+  }
+
+  function wave(x, y, amp) {
+    pulses.push({ x, y, amp, t: performance.now() });
+    if (pulses.length > WAVES) pulses.shift();
+  }
+
+  function follow() {
+    kick *= 0.86;
+    if (!player || player.paused) return;
+    const now = player.currentTime, beats = analysed.get(player.src);
+    // після перемотки чи паузи пропущене не надолужуємо
+    const from = now < lastT || now - lastT > 0.5 ? now : lastT;
+    lastT = now;
+    for (const b of beats || []) {
+      if (b.t <= from || b.t > now) continue;
+      kick = Math.max(kick, b.power);
+      // хвиля розходиться від того, що зараз грає
+      const el = visible('#rating-cover-img') || visible('.battle-card.is-audio-playing') || visible('#quiz-disc');
+      const r = el?.getBoundingClientRect();
+      wave(r ? r.left + r.width / 2 : innerWidth / 2, r ? r.top + r.height / 2 : innerHeight / 2, 0.22 + b.power * 0.33);
+    }
+  }
   function loop(now) {
-    if (now - last > 30) { last = now; frame(now); }
+    if (now - last > 30) { last = now; follow(); frame(now); }
     if (!still.matches) requestAnimationFrame(loop);
   }
   addEventListener('resize', size);
   addEventListener('pointermove', (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; }, { passive: true });
   addEventListener('pointerdown', (e) => {
     mouse.tx = e.clientX; mouse.ty = e.clientY;
-    pulses.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-    if (pulses.length > WAVES) pulses.shift();
+    wave(e.clientX, e.clientY, 0.55);
   }, { passive: true });
   size();
   requestAnimationFrame(loop);
