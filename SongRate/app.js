@@ -197,10 +197,15 @@ function initRouter() {
     showView('view-home');
   });
 
+  // Кожен запис історії знає свою глибину в межах сайту, тож «Назад» іде по всьому ланцюжку,
+  // а не скаче між двома останніми екранами. Відкрили за прямим посиланням — ведемо на головну.
+  const push = history.pushState.bind(history);
+  history.pushState = (_, title, url) => push({ depth: (history.state?.depth || 0) + 1 }, title, url);
   document.querySelectorAll('.btn-back').forEach(btn => {
     btn.addEventListener('click', () => {
       stopTrackAudio();
-      showView(State.previousView || 'view-home');
+      if (history.state?.depth) history.back();
+      else showView('view-home');
     });
   });
 

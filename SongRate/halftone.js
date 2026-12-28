@@ -3,12 +3,13 @@
   const root = document.documentElement;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const DEFAULT = [167, 139, 250];   // #a78bfa
+  const DEFAULT2 = [244, 92, 182];   // друга фарба растру без альбому — рожева
 
   // ---------- акцент ----------
-  let target = DEFAULT, target2 = [120, 100, 190];
+  let target = DEFAULT, target2 = DEFAULT2;
   function accent(rgb, rgb2) {
     target = rgb || DEFAULT;
-    target2 = rgb2 || [120, 100, 190];
+    target2 = rgb2 || DEFAULT2;
     root.style.setProperty('--ac', `rgb(${target.join(' ')})`);
     if (still.matches) frame(performance.now());
   }
@@ -24,7 +25,12 @@
   const WAVES = 16;
   const pulses = [];
   const waveData = new Float32Array(WAVES * 4);
-  const col = DEFAULT.map((v) => v / 255), col2 = [0.47, 0.39, 0.75];
+  const col = DEFAULT.map((v) => v / 255), col2 = DEFAULT2.map((v) => v / 255);
+  // басові хвилі: прямокутні, від країв панелі, в якій грає музика
+  const RINGS = 8;
+  const rings = [];
+  const ringData = new Float32Array(RINGS * 2);
+  let box = [0, 0, 0, 0];   // центр і пів-розміри панелі, CSS px
   let U = null, dpr = 1;
 
   if (gl) {
@@ -32,34 +38,68 @@
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
-      uniform vec2 res, mouse; uniform vec3 col, col2; uniform vec4 wave[16]; uniform float t, cell, beat;
-      // повільний «рідкий» шум: крапки набухають і перетікають, як жива тканина
-      float field(vec2 p) {
-        p += vec2(t * .16, t * .09);   // загальна течія, щоб рух було видно
-        p += .55 * vec2(sin(p.y * 1.7 + t * .31), cos(p.x * 1.3 - t * .27));
-        p += .35 * vec2(cos(p.y * 2.9 - t * .43), sin(p.x * 2.3 + t * .37));
-        return .5 + .5 * sin(p.x * 1.9 + t * .22) * sin(p.y * 1.6 - t * .18);
+      #endif
+      uniform vec2 res, mouse, ring[8]; uniform vec3 col, col2; uniform vec4 wave[16], box; uniform float t, cell, beat; uniform int rings, taps;   // скільки хвиль зараз живих
+
+      // рідкі стрічки: координати двічі викривлюємо синусами, потім беремо смуги
+      float field(vec2 p, float s) {
+        p += .9 * vec2(sin(p.y * 1.3 + t * .41 + s), cos(p.x * 1.1 - t * .33 + s * 2.));
+        p += .5 * vec2(cos(p.y * 2.3 - t * .57 - s), sin(p.x * 1.9 + t * .49 + s));
+        float v = .5 + .5 * sin(p.x * 1.25 + p.y * .85 + t * .36 + s * 3.);
+        return v * v * (.55 + .45 * sin(p.y * .9 - p.x * .5 - t * .23 + s));
       }
-      void main() {
-        vec2 px = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
-        // растр повернуто на 15°, як у друці
-        mat2 R = mat2(.966, .259, -.259, .966);
+
+      // хвилі в точці: x — прямокутні басові, y — круглі від кліків
+      vec2 waves(vec2 p) {
+        // відстань «квадратом»: лінії рівної відстані лишаються прямокутниками
+        vec2 e = abs(p - box.xy) - box.zw;
+        float d = max(e.x, e.y);
+        float bass = beat * .32 * exp(-max(d, 0.) / (cell * 3.));
+        for (int i = 0; i < 8; i++) {
+          if (i >= rings) break;
+          float k = ring[i].x;
+          float x = d - (1. - (1. - k) * (1. - k)) * cell * 34.;
+          bass += ring[i].y * exp(-x * x / (cell * cell * (2. + 7. * k))) * (1. - k);
+        }
+        float tap = 0.;
+        for (int i = 0; i < 16; i++) {
+          if (i >= taps) break;
+          float x = length(p - wave[i].xy) - wave[i].z * cell * 45.;
+          tap += wave[i].w * exp(-x * x / (cell * cell * 7.)) * sqrt(max(0., 1. - wave[i].z));
+        }
+        return vec2(bass * step(-cell, d), tap);
+      }
+
+      // один растр: крапки під своїм кутом, кожна бере значення поля у своєму центрі
+      vec4 screen(vec2 px, float ang, float s) {
+        mat2 R = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
         vec2 q = R * px / cell;
         vec2 c = floor(q) + .5;
+        if (dot(q - c, q - c) > .6) return vec4(0.);   // кут клітинки, куди крапка не дістає
         vec2 cpx = c * R * cell;
-        float v = field(cpx / (cell * 24.));
-        float r = smoothstep(.42 - beat * .12, 1., v) * .62 * (1. + beat * .3);
-        r += .34 * exp(-dot(cpx - mouse, cpx - mouse) / (cell * cell * 45.));
-        float ripple = 0.;
-        for (int i = 0; i < 16; i++) {
-          float d = length(cpx - wave[i].xy) - wave[i].z * cell * 45.;
-          ripple += wave[i].w * exp(-d * d / (cell * cell * 7.)) * sqrt(max(0., 1. - wave[i].z));
-        }
-        r = min(r + ripple, .72);
-        float a = (1. - smoothstep(r - .08, r + .02, length(q - c))) * step(.04, r);
-        vec3 tint = mix(col, col2, smoothstep(.2, .8, field(cpx / (cell * 40.) + 3.)));
-        gl_FragColor = vec4(tint * a * .46, 1.);
+        vec2 w = waves(cpx);
+        float v = field(cpx / (cell * 30.), s);
+        float r = smoothstep(.1, .85, v) * .66 * (1. + beat * .18);
+        r += .36 * exp(-dot(cpx - mouse, cpx - mouse) / (cell * cell * 40.));
+        r = min(r + w.x + w.y, .74);
+        float a = (1. - smoothstep(r - .09, r + .03, length(q - c))) * step(.05, r);
+        return vec4(a, w.x, w.y, v);
+      }
+
+      void main() {
+        vec2 px = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
+        vec4 a = screen(px, .262, 0.);          // 15°
+        vec4 b = screen(px, 1.309, 2.4);        // 75°
+        // гребені хвилі світяться яскравіше за спокійне тло
+        float hotA = min(1., a.y * 1.6 + a.z), hotB = min(1., b.y * 1.6 + b.z);
+        vec3 ca = col * a.x * (.3 + .28 * a.w + .5 * hotA);
+        vec3 cb = col2 * b.x * (.26 + .26 * b.w + .5 * hotB);
+        // змішуємо як фарби на екрані: там, де растри перетинаються, світліше
+        gl_FragColor = vec4(1. - (1. - ca) * (1. - cb), 1.);
       }`));
     gl.linkProgram(prog);
     if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
@@ -69,7 +109,7 @@
       const p = gl.getAttribLocation(prog, 'p');
       gl.enableVertexAttribArray(p);
       gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 't', 'cell', 'beat'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 'ring[0]', 'box', 't', 'cell', 'beat', 'rings', 'taps'].map((n) => [n, gl.getUniformLocation(prog, n)]));
     }
   }
 
@@ -82,18 +122,28 @@
     gl.uniform2f(U.mouse, mouse.x * dpr, mouse.y * dpr);
     gl.uniform3f(U.col, col[0], col[1], col[2]);
     gl.uniform3f(U.col2, col2[0], col2[1], col2[2]);
-    for (let i = 0; i < WAVES; i++) {
-      const w = pulses[i];
-      waveData.set(w ? [w.x * dpr, w.y * dpr, Math.min(1, (now - w.t) / 1400), w.amp] : [0, 0, 1, 0], i * 4);   // 1 = вже згасла
+    // у шейдер ідуть лише живі хвилі — поки тихо, він нічого зайвого не рахує
+    let taps = 0, live = 0;
+    for (const w of pulses) {
+      const k = (now - w.t) / 1400;
+      if (k < 1) waveData.set([w.x * dpr, w.y * dpr, k, w.amp], taps++ * 4);
+    }
+    for (const w of rings) {
+      const k = (now - w.t) / 1100;
+      if (k < 1) ringData.set([k, w.amp], live++ * 2);
     }
     gl.uniform4fv(U['wave[0]'], waveData);
+    gl.uniform2fv(U['ring[0]'], ringData);
+    gl.uniform1i(U.taps, taps);
+    gl.uniform1i(U.rings, live);
     gl.uniform1f(U.beat, kick);
-    gl.uniform1f(U.t, now / 1000 * 2.4);
-    gl.uniform1f(U.cell, 14 * dpr);
+    gl.uniform4f(U.box, box[0] * dpr, box[1] * dpr, box[2] * dpr, box[3] * dpr);
+    gl.uniform1f(U.t, (now / 1000 * 1.7) % 6283.2);
+    gl.uniform1f(U.cell, 13 * dpr);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function size() {
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    dpr = Math.min(devicePixelRatio || 1, 1.25);   // два растри на піксель — не рендеримо дрібніше, ніж видно
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     if (gl) gl.viewport(0, 0, cv.width, cv.height);
     frame(performance.now());
@@ -121,9 +171,10 @@
     const raw = await (await fetch(url)).arrayBuffer();
     const audio = await new Promise((ok, bad) => new Ctx(1, 1, 44100).decodeAudioData(raw, ok, bad));
     const off = new Ctx(1, audio.length, audio.sampleRate);
-    const src = off.createBufferSource(), low = off.createBiquadFilter();
-    src.buffer = audio; low.type = 'lowpass'; low.frequency.value = 150;
-    src.connect(low); low.connect(off.destination); src.start();
+    const src = off.createBufferSource(), low = off.createBiquadFilter(), low2 = off.createBiquadFilter();
+    src.buffer = audio;
+    for (const f of [low, low2]) { f.type = 'lowpass'; f.frequency.value = 90; }   // два фільтри поспіль — лишається суббас
+    src.connect(low); low.connect(low2); low2.connect(off.destination); src.start();
     const data = (await off.startRendering()).getChannelData(0);
     const HOP = 0.02, step = Math.round(audio.sampleRate * HOP);
     const env = Array.from({ length: Math.floor(data.length / step) }, (_, i) => {
@@ -151,9 +202,28 @@
     if (pulses.length > WAVES) pulses.shift();
   }
 
+  // панель, від якої розходиться бас
+  const PANELS = ['.roulette-card', '#view-rating .rating-layout-card', '#view-battle .wide-page-card', '#view-quiz .wide-page-card'];
+  let panel = null;
   function follow() {
     kick *= 0.86;
-    if (!player || player.paused) return;
+    const playing = player && !player.paused;
+    const el = playing ? PANELS.map((s) => document.querySelector(s)).find((e) => e && e.getClientRects().length) || null : null;
+    if (el !== panel) {
+      if (panel) panel.style.boxShadow = panel.style.borderColor = '';
+      panel = el;
+    }
+    if (el) {
+      const r = el.getBoundingClientRect();
+      box = [r.left + r.width / 2, r.top + r.height / 2, r.width / 2, r.height / 2];
+    } else if (playing) box = [innerWidth / 2, innerHeight / 2, innerWidth * 0.32, innerHeight * 0.22];
+    // рамка панелі спалахує разом з ударом (на телефоні її видно краще за фон)
+    if (panel) {
+      const k = kick > 0.04 ? kick : 0;
+      panel.style.boxShadow = k ? `0 0 0 ${(k * 5).toFixed(1)}px var(--ac), 0 0 ${Math.round(k * 46)}px var(--ac)` : '';
+      panel.style.borderColor = k ? 'var(--ac)' : '';
+    }
+    if (!playing) return;
     const now = player.currentTime, beats = analysed.get(player.src);
     // після перемотки чи паузи пропущене не надолужуємо
     const from = now < lastT || now - lastT > 0.5 ? now : lastT;
@@ -161,14 +231,12 @@
     for (const b of beats || []) {
       if (b.t <= from || b.t > now) continue;
       kick = Math.max(kick, b.power);
-      // хвиля розходиться від того, що зараз грає
-      const el = visible('#rating-cover-img') || visible('.battle-card.is-audio-playing') || visible('#quiz-disc');
-      const r = el?.getBoundingClientRect();
-      wave(r ? r.left + r.width / 2 : innerWidth / 2, r ? r.top + r.height / 2 : innerHeight / 2, 0.22 + b.power * 0.33);
+      rings.push({ amp: 0.3 + b.power * 0.45, t: performance.now() });
+      if (rings.length > RINGS) rings.shift();
     }
   }
   function loop(now) {
-    if (now - last > 30) { last = now; follow(); frame(now); }
+    if (now - last > 22) { last = now; follow(); frame(now); }
     if (!still.matches) requestAnimationFrame(loop);
   }
   addEventListener('resize', size);
