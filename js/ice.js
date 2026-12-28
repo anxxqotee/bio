@@ -153,16 +153,34 @@
       x = nx; y = ny; a += bend + (rnd() - .5) * .07;
     }
   }
+  // Справжнє гаусове розмиття в повній роздільності (три проходи ковзного середнього = гаус з точністю ~3%).
+  // Рахуємо в лінійному світлі, як в об'єктиві: світлі місця розпливаються, а не сіріють. ctx.filter не працює в Safari.
+  function blur(x, w, h, sigma) {
+    var im = x.getImageData(0, 0, w, h), D = im.data, n = w * h, a = new Float32Array(n), b = new Float32Array(n), R = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2)), k = 1 / (2 * R + 1);
+    function pass(src, dst, len, step, lines, jump) {
+      for (var l = 0; l < lines; l++) {
+        var o = l * jump, end = o + (len - 1) * step, v0 = src[o], v1 = src[end], sum = v0 * (R + 1), i;
+        for (i = 0; i < R; i++) sum += i < len ? src[o + i * step] : v1;
+        for (i = 0; i < len; i++) {
+          sum += i + R < len ? src[o + (i + R) * step] : v1; if (i > 0 || R === 0) sum -= i - R - 1 >= 0 ? src[o + (i - R - 1) * step] : v0; else sum -= v0;
+          dst[o + i * step] = sum * k;
+        }
+      }
+    }
+    for (var c = 0; c < 3; c++) {
+      var i, v; for (i = 0; i < n; i++) { v = D[i * 4 + c]; a[i] = v * v; }
+      for (i = 0; i < 3; i++) { pass(a, b, w, 1, h, w); pass(b, a, h, w, w, 1); }
+      for (i = 0; i < n; i++) D[i * 4 + c] = Math.sqrt(a[i]) + Math.random() - .5;        // дрібний дизеринг, щоб на плавних переходах не було смуг
+    }
+    x.putImageData(im, 0, 0);
+  }
   function freeze(o) {
     var im = o.img, w = o.el.offsetWidth, h = o.el.offsetHeight; if (!w || !im.naturalWidth) return;
-    var sc = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1)), W = Math.round(w * sc), H = Math.round(h * sc), rnd = rng(o.seed * 331);
-    // розмиття через зменшення й поступове збільшення: працює і там, де немає ctx.filter (Safari)
+    var sc = Math.min(2, Math.max(1, window.devicePixelRatio || 1)), W = Math.round(w * sc), H = Math.round(h * sc), rnd = rng(o.seed * 331);
     var pos = getComputedStyle(im).objectPosition.split(' '), fx = (parseFloat(pos[0]) || 0) / 100, fy = (parseFloat(pos[1]) || 0) / 100;
-    var z = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / z, sh = h / z, src = im, a = [(im.naturalWidth - sw) * fx, (im.naturalHeight - sh) * fy, sw, sh];
-    [2, 5, 11, 18, 11, 6, 3].forEach(function (d) {
-      var t = document.createElement('canvas'); t.width = Math.max(2, Math.round(w / d)); t.height = Math.max(2, Math.round(h / d));
-      var x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, a[0], a[1], a[2], a[3], 0, 0, t.width, t.height); src = t; a = [0, 0, t.width, t.height];
-    });
+    var z = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / z, sh = h / z, src = document.createElement('canvas'), sx = src.getContext('2d');
+    src.width = w; src.height = h; sx.imageSmoothingQuality = 'high';
+    sx.drawImage(im, (im.naturalWidth - sw) * fx, (im.naturalHeight - sh) * fy, sw, sh, 0, 0, w, h); blur(sx, w, h, 7 + Math.min(w, h) * .016);
     var f = document.createElement('canvas'), c = f.getContext('2d'); f.width = W; f.height = H;
     c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0, W, H); c.setTransform(sc, 0, 0, sc, 0, 0);
     c.fillStyle = 'rgba(214,234,244,.26)'; c.fillRect(0, 0, w, h);                       // пара на склі
@@ -182,13 +200,13 @@
 
     if (!o.cv) { o.cv = document.createElement('canvas'); o.cv.className = 'frost'; o.cv.setAttribute('aria-hidden', 'true'); o.el.appendChild(o.cv); }
     o.cv.width = W; o.cv.height = H; o.frost = f; o.w = w; o.h = h; o.gw = Math.ceil(w / CELL) + 1; o.gh = Math.ceil(h / CELL) + 1;
-    o.f = new Float32Array(o.gw * o.gh).fill(1); o.drips = []; o.at = 0;
+    o.u = new Float32Array(o.gw * o.gh); o.g = new Float32Array(o.gw * o.gh).fill(1); o.drips = []; o.at = 0;
     o.mask = document.createElement('canvas'); o.mask.width = o.gw; o.mask.height = o.gh; o.mx = o.mask.getContext('2d'); o.md = o.mx.createImageData(o.gw, o.gh);
     paint(o);
   }
   function paint(o) {
-    var c = o.cv.getContext('2d'), n = o.f.length, d = o.md.data;
-    for (var i = 0; i < n; i++) d[i * 4 + 3] = 255 * o.f[i];
+    var c = o.cv.getContext('2d'), n = o.g.length, d = o.md.data;
+    for (var i = 0; i < n; i++) { var g = o.g[i]; d[i * 4 + 3] = 255 * g * g * (3 - 2 * g); }
     o.mx.putImageData(o.md, 0, 0);
     c.globalCompositeOperation = 'copy'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     var kx = o.cv.width / o.w * CELL, ky = o.cv.height / o.h * CELL;
@@ -200,12 +218,35 @@
       c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r * .8, r, 0, 0, 6.2832); c.fill();
     });
   }
+  // o.g — густота паморозі в точці (0 чисто, 1 замерзло): росте поволі, відколи до точки дійшов холод.
+  // o.u — скільки пікселів від точки до найближчого льоду (0 = замерзла). Протерте отримує «нескінченність», а два проходи
+  // по сітці перетворюють її на справжню відстань. Холод іде від країв, бо щокадру від усіх відстаней віднімається однаково
+  function depth(o) {
+    var u = o.u, w = o.gw, h = o.gh, n = w * h, a = CELL, b = CELL * 1.4142, c = CELL * 2.2361, x, y, k, v, i, any = false;
+    for (i = 0; i < n && !any; i++) any = u[i] <= 0;
+    if (!any) for (i = 0; i < n; i++) { x = i % w; y = i / w | 0; if (!x || !y || x === w - 1 || y === h - 1) u[i] = Math.min(u[i], CELL); }   // протерли геть усе — тоді від рамки
+    for (var p = 0; p < 2; p++) for (var j = 0; j < n; j++) {
+      i = p ? n - 1 - j : j; v = u[i]; if (v <= 0) continue;
+      k = p ? -1 : 1; x = p ? w - 1 - i % w : i % w; y = p ? h - 1 - (i / w | 0) : i / w | 0;     // другий прохід — дзеркальний
+      if (x > 0) v = Math.min(v, u[i - k] + a);
+      if (y > 0) {
+        v = Math.min(v, u[i - k * w] + a);
+        if (x > 0) v = Math.min(v, u[i - k * (w + 1)] + b); if (x < w - 1) v = Math.min(v, u[i - k * (w - 1)] + b);
+        if (x > 1) v = Math.min(v, u[i - k * (w + 2)] + c); if (x < w - 2) v = Math.min(v, u[i - k * (w - 2)] + c);
+        if (y > 1) { if (x > 0) v = Math.min(v, u[i - k * (2 * w + 1)] + c); if (x < w - 1) v = Math.min(v, u[i - k * (2 * w - 1)] + c); }
+      }
+      u[i] = v;
+    }
+    o.dirty = false; o.max = 0; for (i = 0; i < n; i++) if (u[i] > o.max) o.max = u[i];
+  }
   function wipe(o, x, y, R) {
     var x0 = Math.max(0, Math.floor((x - R) / CELL)), x1 = Math.min(o.gw - 1, Math.ceil((x + R) / CELL)), y0 = Math.max(0, Math.floor((y - R) / CELL)), y1 = Math.min(o.gh - 1, Math.ceil((y + R) / CELL));
     for (var j = y0; j <= y1; j++) for (var i = x0; i <= x1; i++) {
-      var q = Math.hypot(i * CELL - x, j * CELL - y) / R; if (q >= 1) continue;
-      var k = j * o.gw + i, v = q < .6 ? 0 : (q - .6) / .4; v = v * v * (3 - 2 * v); if (v < o.f[k]) o.f[k] = v;
+      var q = Math.hypot(i * CELL - x, j * CELL - y) / R, k = j * o.gw + i; if (q >= 1) continue;
+      if (q < .85) o.u[k] = 1e6;
+      q = q < .6 ? 0 : (q - .6) / .4; if (q < o.g[k]) o.g[k] = q;                          // м'який край протертого
     }
+    o.dirty = true;
     o.live = true; if (!ticking) { lastT = performance.now(); ticking = requestAnimationFrame(tick); }
   }
   function drip(o, x, y) { if (!calm && o.drips.length < 5) o.drips.push({ x: x, y: y, r: 2 + Math.random() * 1.8, v: 6, wait: Math.random() * .5 }); }
@@ -220,16 +261,19 @@
     var dt = Math.min(.06, (t - lastT) / 1000), any = false; lastT = t;
     panes.forEach(function (o) {
       if (!o.live) return;
-      // намерзає рівно: уся протерта площа мутніє одночасно й поступово, без плям і без руху країв
-      var full = true, i, p, idle = (performance.now() - o.at) / 1000 - 2, k = idle > 0 ? Math.exp(-dt * .62 * Math.min(1, idle / 2.5)) : 1;
-      for (i = 0; i < o.f.length; i++) if (o.f[i] < 1) { var cl = (1 - o.f[i]) * k; if (cl < .012) cl = 0; else full = false; o.f[i] = 1 - cl; }
+      // за 2 с після дотику холод іде від країв протертого до середини (за ~4 с), а паморозь за ним густішає ще 5 с: межа виходить широка й м'яка
+      var full = true, i, p, idle = (performance.now() - o.at) / 1000 - 2, go;
+      if (o.dirty) { depth(o); o.v = Math.max(5, o.max / 4); }
+      if (idle > 0) { go = o.v * dt * Math.min(1, idle / 1.2); for (i = 0; i < o.u.length; i++) if (o.u[i] > 0) o.u[i] -= go; else if (o.g[i] < 1) o.g[i] = Math.min(1, o.g[i] + dt / 5); }
+      for (i = 0; full && i < o.g.length; i++) if (o.g[i] < 1) full = false;
       for (i = o.drips.length - 1; i >= 0; i--) {
         p = o.drips[i]; if ((p.wait -= dt) > 0) continue;
         p.v += (30 - p.v * .7) * dt;
-        p.y += p.v * dt; p.x += Math.sin(p.y * .07 + p.r * 9) * 5 * dt; wipe(o, p.x, p.y, p.r * .95);   // доріжка завширшки з саму краплю
+        p.y += p.v * dt; p.x += Math.sin(p.y * .07 + p.r * 9) * 5 * dt; wipe(o, p.x, p.y, p.r);   // доріжка завширшки з саму краплю
         if (p.y > o.h + 6) o.drips.splice(i, 1);
       }
       // поки скло саме намерзає, малювати вистачає кожного другого кадру
+      if (o.dirty) { p = o.v; depth(o); o.v = p; full = false; }
       o.live = !full || o.drips.length > 0; o.odd = !o.odd;
       if (!o.live || o.odd || (o.last && performance.now() - o.last[2] < 120)) paint(o);
       any = any || o.live;
@@ -240,7 +284,7 @@
     [].forEach.call(document.querySelectorAll('.insta-preview-card'), function (el, i) {
       var o = { el: el, img: el.querySelector('img'), seed: i + 5, drips: [] }, press = null, block = false; panes.push(o);
       var at = function (e) { if (!o.cv) return; var q = el.getBoundingClientRect(); stroke(o, (e.clientX - q.left) / q.width * o.w, (e.clientY - q.top) / q.height * o.h); };
-      if (o.img.complete) freeze(o); o.img.addEventListener('load', function () { freeze(o); });
+      var once = function () { if (!o.cv) freeze(o); }; o.img.addEventListener('load', once); if (o.img.complete) setTimeout(once, i * 30);
       el.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') at(e); if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 12) block = true; });
       el.addEventListener('pointerdown', function (e) { press = [e.clientX, e.clientY]; block = false; at(e); });
       ['touchmove', 'touchstart'].forEach(function (n) { el.addEventListener(n, function (e) { at(e.touches[0]); }, { passive: true }); });   // працює й тоді, коли палець заодно гортає сторінку
