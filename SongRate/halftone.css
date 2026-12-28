@@ -197,3 +197,9 @@ body.sr-blind-active #rating-mode-tag[id]::after { display: inline-block; margin
 
 /* вікно рулетки на телефоні: «Ще раз» не переноситься */
 .roulette-actions .btn { white-space: nowrap; padding: 0 8px !important; gap: 6px; }
+
+/* ---------- Вікно картинки-підсумку ---------- */
+.sc-card .sc-close { width: var(--h); min-width: var(--h); padding: 0 !important; margin: 0; }
+.sc-ratio { --p: 3px; padding: var(--p); gap: 4px; background: #000; border: var(--bw) solid var(--line); border-radius: calc(var(--r) + var(--p) + var(--bw)) !important; }
+.sc-ratio-btn { min-height: calc(var(--h) - 10px); }
+.sc-ratio-btn:not(.active) { border-color: transparent !important; }

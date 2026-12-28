@@ -118,6 +118,32 @@
     return c.map((v) => Math.round(105 + ((v - min) / (max - min || 1)) * 145));
   }
 
+  // друкує квадратний растр n×n з картинки; повертає пікселі вибірки (для підбору акценту)
+  function paint(o, img, x0, y0, size, n) {
+    const small = document.createElement('canvas');
+    small.width = small.height = n;
+    const sc = small.getContext('2d', { willReadFrequently: true });
+    const side = Math.min(img.width, img.height);
+    sc.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, n, n);
+    const px = sc.getImageData(0, 0, n, n).data;
+    const cell = size / n;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const i = (y * n + x) * 4;
+        const r = px[i], g = px[i + 1], b = px[i + 2];
+        const max = Math.max(r, g, b, 1);
+        // колір крапки — чистий колір пікселя, яскравість передає її розмір
+        const k = Math.min(255 / max, 2.2);
+        const rad = Math.sqrt(max / 255) * cell * 0.62;
+        if (rad < cell * 0.09) continue;
+        o.fillStyle = `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`;
+        o.beginPath(); o.arc(x0 + x * cell + cell / 2, y0 + y * cell + cell / 2, rad, 0, 6.2832); o.fill();
+      }
+    }
+    return px;
+  }
+  window.SRHalftone = { paint, pick };
+
   function render(src) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -125,30 +151,11 @@
       img.onerror = () => resolve(null);
       img.onload = () => {
         try {
-          const N = 80, CELL = 7, S = N * CELL;
-          const small = document.createElement('canvas');
-          small.width = small.height = N;
-          const sc = small.getContext('2d', { willReadFrequently: true });
-          const side = Math.min(img.width, img.height);
-          sc.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, N, N);
-          const px = sc.getImageData(0, 0, N, N).data;
           const out = document.createElement('canvas');
-          out.width = out.height = S;
+          out.width = out.height = 560;
           const o = out.getContext('2d');
-          o.fillStyle = '#000'; o.fillRect(0, 0, S, S);
-          for (let y = 0; y < N; y++) {
-            for (let x = 0; x < N; x++) {
-              const i = (y * N + x) * 4;
-              const r = px[i], g = px[i + 1], b = px[i + 2];
-              const max = Math.max(r, g, b, 1);
-              // колір крапки — чистий колір пікселя, яскравість передає її розмір
-              const k = Math.min(255 / max, 2.2);
-              const rad = Math.sqrt(max / 255) * CELL * 0.62;
-              if (rad < 0.6) continue;
-              o.fillStyle = `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`;
-              o.beginPath(); o.arc(x * CELL + CELL / 2, y * CELL + CELL / 2, rad, 0, 6.2832); o.fill();
-            }
-          }
+          o.fillStyle = '#000'; o.fillRect(0, 0, 560, 560);
+          const px = paint(o, img, 0, 0, 560, 80);
           const rgb = pick(px);
           out.toBlob((b) => resolve(b ? { dots: URL.createObjectURL(b), rgb } : null));
         } catch (e) { resolve(null); }   // сервер без CORS — лишається звичайне фото
