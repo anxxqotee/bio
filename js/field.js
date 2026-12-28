@@ -23,13 +23,14 @@ window.SnowField = function (api) {
     '.field-open .field-bar{visibility:visible;translate:0 0;transition-delay:0s}',
     '.field-bar button{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border:0;border-radius:16px;background:#fff;color:#123f57;font:700 .95rem/1 inherit;font-family:inherit;box-shadow:0 6px 18px -8px rgba(8,38,58,.45);transition:background-color .2s ease,color .2s ease,scale .2s ease;-webkit-tap-highlight-color:transparent}',
     '.field-bar button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}',
-    '.field-bar .is-back{margin-right:auto}',
+    '.field-bar .is-sound{margin-right:auto;width:46px;padding:0!important}.field-bar .is-sound .t{display:none}',
+    '.field-bar .no{opacity:0}.field-bar .is-off .no{opacity:1}.field-bar .is-off{color:#6b8795}',
     '.field-bar button{touch-action:none}',
     '.field-bar button[aria-pressed=true]{background:#1f5f7c;color:#fff}',
     '.field-bar button:active{scale:.96}',
     '.field-bar button:focus-visible{outline:3px solid #1f5f7c;outline-offset:3px}',
     '@media (hover:hover) and (pointer:fine){.field-bar button:hover{background:#dff1f2}.field-bar button[aria-pressed=true]:hover{background:#184e69}}',
-    '@media (max-width:599px){.field-bar{left:12px;right:12px;gap:6px}.field-bar button{flex:1 1 0;min-width:0;flex-direction:column;gap:5px;min-height:58px;padding:0 2px;font-size:.72rem;border-radius:15px}.field-bar .is-back{margin:0}}',
+    '@media (max-width:599px){.field-bar{left:12px;right:12px;gap:6px}.field-bar button{flex:1 1 0;min-width:0;flex-direction:column;gap:5px;min-height:58px;padding:0 2px;font-size:.72rem;border-radius:15px}.field-bar .is-sound{position:absolute;top:calc(100% + 10px);left:0;width:46px;min-height:46px;margin:0}}',
     '@media (min-width:600px) and (max-width:1180px){.field-bar button{padding:0 12px;font-size:.88rem}}',
     '.field-bar .is-secret svg,.field-bar .is-secret .t{display:none}',
     '.field-bar .q{display:none;font-size:1.35rem;font-weight:900;line-height:1}',
@@ -45,6 +46,7 @@ window.SnowField = function (api) {
     storm: '<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h6"/>',
     bomb: '<circle cx="10" cy="15" r="6"/><path d="M14 10.5l2-2c1.500-1.500 3-.500 3 1M20 4v.01M17 4.500v.01M21 7v.01"/>',
     sled: '<path d="M3 18h14c3 0 4-1.500 4-4M5 13h12M7 13v5M14 13v5"/>',
+    sound: '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/><path class="no" d="M3 3l18 18"/>',
     flat: '<path d="M3 19h18M5 14c3-4 5-4 7-1s5 2 7-1"/>'
   };
   function svg(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + '</svg>'; }
@@ -58,7 +60,7 @@ window.SnowField = function (api) {
   var el = document.createElement('section'); el.className = 'snow-field'; el.setAttribute('aria-label', 'Снігове поле');
   var scene = document.createElement('canvas'), snow = document.createElement('canvas'); el.appendChild(scene); el.appendChild(snow);
   var bar = document.createElement('div'); bar.className = 'field-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Снігові експерименти');
-  var B = { back: button('is-back', 'back', 'Назад'), storm: button('', 'storm', 'Хуртовина'), bomb: button('', 'bomb', 'Петарда'), sled: button('', 'sled', 'Санчата'), flat: button('', 'flat', 'Розрівняти') };
+  var B = { back: button('is-back', 'back', 'Назад'), sound: button('is-sound', 'sound', ''), storm: button('', 'storm', 'Хуртовина'), bomb: button('', 'bomb', 'Петарда'), sled: button('', 'sled', 'Санчата'), flat: button('', 'flat', 'Розрівняти') };
   for (var k in B) bar.appendChild(B[k]);
   B.storm.setAttribute('aria-pressed', 'false');
   document.body.appendChild(el); document.body.appendChild(bar);
@@ -72,6 +74,7 @@ window.SnowField = function (api) {
     b.classList.add('is-secret'); b.setAttribute('aria-label', 'Невідома кнопка');
     b.found = function () {
       if (!b.classList.contains('is-secret')) return;
+      if (window.siteHaptics && n !== 'storm') window.siteHaptics.pattern([8, 40, 20]);
       b.classList.remove('is-secret'); b.classList.add('is-found'); b.removeAttribute('aria-label');
       found.push(n); try { localStorage.setItem(LS, JSON.stringify(found)); } catch (e) {}
     };
@@ -146,9 +149,27 @@ window.SnowField = function (api) {
     var wide = innerWidth >= 960, r = who.offsetWidth, left = box.offsetLeft + who.offsetLeft, pad = Math.min(left, Math.max(28, Math.round(innerWidth * .043)));
     root.style.setProperty('--field-x', (wide ? pad + r + 48 : 0) + 'px'); root.style.setProperty('--field-shift', (wide ? pad - left : -innerWidth) + 'px');
   }
+  /* ---------- музика поля ---------- */
+  // Файл вантажиться лише при першому вході. Гучність наростає й згасає плавно (на iPhone гучність керується тільки кнопками, там просто грає й стихає)
+  var tune = null, VOL = .45, fadeId = 0, MUTE = 'field_mute_v1', mute = false;
+  try { mute = localStorage.getItem(MUTE) === '1'; } catch (e) {}
+  function music(on) {
+    on = on && !mute && !document.hidden;
+    if (!tune) { if (!on) return; tune = new Audio('music/field.mp3?v=1'); tune.loop = true; tune.volume = 0; }
+    cancelAnimationFrame(fadeId);
+    if (on && tune.paused) { var pr = tune.play(); if (pr && pr.catch) pr.catch(function () {}); }
+    var from = tune.volume, to = on ? VOL : 0, t0 = performance.now(), ms = on ? 1600 : 800;
+    (function step() { var k = Math.min(1, (performance.now() - t0) / ms); tune.volume = from + (to - from) * k; if (k < 1) fadeId = requestAnimationFrame(step); else if (!on) tune.pause(); })();
+  }
+  function soundLook() { B.sound.classList.toggle('is-off', mute); B.sound.setAttribute('aria-label', mute ? 'Увімкнути музику' : 'Вимкнути музику'); B.sound.title = mute ? 'Увімкнути музику' : 'Вимкнути музику'; }
+  soundLook();
+  B.sound.addEventListener('click', function () { mute = !mute; try { localStorage.setItem(MUTE, mute ? '1' : '0'); } catch (e) {} soundLook(); music(true); if (window.siteHaptics) window.siteHaptics.tick(8); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelAnimationFrame(fadeId); if (tune) { tune.pause(); tune.volume = 0; } } else if (isOpen) music(true); });
+  addEventListener('pagehide', function () { if (tune) tune.pause(); });
+
   var isOpen = false;
   function toggle(v) {
-    if (v === isOpen) return; isOpen = v; layout();
+    if (v === isOpen) return; isOpen = v; layout(); music(v); if (window.siteHaptics) window.siteHaptics.pattern(v ? [6, 50, 9, 50, 14] : [12, 50, 6]);
     if (v && innerWidth >= 960 && who.getBoundingClientRect().bottom < 120) scrollTo(0, 0);
     if (v) paint();
     var sb = innerWidth - root.clientWidth;          // смуга прокрутки зникає — сторінка не має від цього стрибати вбік

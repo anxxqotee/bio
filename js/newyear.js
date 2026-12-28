@@ -55,6 +55,7 @@
     dg.forEach(function (q, i) { rockets.push({ x: q.x + (Math.random() - .5) * 60, x1: q.x, y: H + 20, y1: q.y, t: -.15 - i * .32, d: 1.05, dg: q, col: COL[[0, 1, 2, 0][i]] }); });
     function fire() { var x = W * (.08 + Math.random() * .84), y = H * (Math.random() < .5 ? .08 + Math.random() * .1 : .72 + Math.random() * .1); rockets.push({ x: x + (Math.random() - .5) * 120, x1: x, y: H + 20, y1: y, t: 0, d: .9, col: COL[Math.random() * 5 | 0] }); }
     function pop(r) {
+      if (window.siteHaptics && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) window.siteHaptics.tick(r.dg ? 45 : 10);
       var i, a, v;
       if (r.dg) r.dg.p.forEach(function (q) { a = Math.random() * 6.283; v = 180 + Math.random() * 620; parts.push({ x: r.x1, y: r.y1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, tx: q[0], ty: q[1], age: 0, col: Math.random() < .2 ? '#ffffff' : r.col, s: (5 + Math.random() * 5) * Math.max(1, dg.size / 330), p: Math.random() * 6.3, dl: Math.random() * .25 }); });
       var n = r.dg ? 46 : 90, R = r.dg ? 420 : 190 + Math.random() * 170;
