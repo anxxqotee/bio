@@ -200,17 +200,13 @@
 
     if (!o.cv) { o.cv = document.createElement('canvas'); o.cv.className = 'frost'; o.cv.setAttribute('aria-hidden', 'true'); o.el.appendChild(o.cv); }
     o.cv.width = W; o.cv.height = H; o.frost = f; o.w = w; o.h = h; o.gw = Math.ceil(w / CELL) + 1; o.gh = Math.ceil(h / CELL) + 1;
-    o.u = new Float32Array(o.gw * o.gh); o.drips = []; o.at = 0;
+    o.u = new Float32Array(o.gw * o.gh); o.g = new Float32Array(o.gw * o.gh).fill(1); o.drips = []; o.at = 0;
     o.mask = document.createElement('canvas'); o.mask.width = o.gw; o.mask.height = o.gh; o.mx = o.mask.getContext('2d'); o.md = o.mx.createImageData(o.gw, o.gh);
     paint(o);
   }
   function paint(o) {
-    var c = o.cv.getContext('2d'), n = o.u.length, d = o.md.data, S = 6;
-    for (var i = 0; i < n; i++) {
-      var u = o.u[i]; if (u <= 0) { d[i * 4 + 3] = 255; continue; }
-      if (u > 3) u += (field.h[(((i / o.gw | 0) * 7) & 255) * N + ((i % o.gw * 7) & 255)] - .5) * Math.min(7, u - 3);   // край льоду трохи нерівний, але на місці не ворушиться
-      u = u >= S ? 1 : u < 0 ? 0 : u / S; d[i * 4 + 3] = 255 * (1 - u * u * (3 - 2 * u));
-    }
+    var c = o.cv.getContext('2d'), n = o.g.length, d = o.md.data;
+    for (var i = 0; i < n; i++) { var g = o.g[i]; d[i * 4 + 3] = 255 * g * g * (3 - 2 * g); }
     o.mx.putImageData(o.md, 0, 0);
     c.globalCompositeOperation = 'copy'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     var kx = o.cv.width / o.w * CELL, ky = o.cv.height / o.h * CELL;
@@ -222,8 +218,9 @@
       c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r * .8, r, 0, 0, 6.2832); c.fill();
     });
   }
+  // o.g — густота паморозі в точці (0 чисто, 1 замерзло): росте поволі, відколи до точки дійшов холод.
   // o.u — скільки пікселів від точки до найближчого льоду (0 = замерзла). Протерте отримує «нескінченність», а два проходи
-  // по сітці перетворюють її на справжню відстань. Лід наростає від країв, бо щокадру від усіх відстаней віднімається однаково
+  // по сітці перетворюють її на справжню відстань. Холод іде від країв, бо щокадру від усіх відстаней віднімається однаково
   function depth(o) {
     var u = o.u, w = o.gw, h = o.gh, n = w * h, a = CELL, b = CELL * 1.4142, c = CELL * 2.2361, x, y, k, v, i, any = false;
     for (i = 0; i < n && !any; i++) any = u[i] <= 0;
@@ -245,7 +242,9 @@
   function wipe(o, x, y, R) {
     var x0 = Math.max(0, Math.floor((x - R) / CELL)), x1 = Math.min(o.gw - 1, Math.ceil((x + R) / CELL)), y0 = Math.max(0, Math.floor((y - R) / CELL)), y1 = Math.min(o.gh - 1, Math.ceil((y + R) / CELL));
     for (var j = y0; j <= y1; j++) for (var i = x0; i <= x1; i++) {
-      if (Math.hypot(i * CELL - x, j * CELL - y) < R) o.u[j * o.gw + i] = 1e6;
+      var q = Math.hypot(i * CELL - x, j * CELL - y) / R, k = j * o.gw + i; if (q >= 1) continue;
+      if (q < .85) o.u[k] = 1e6;
+      q = q < .6 ? 0 : (q - .6) / .4; if (q < o.g[k]) o.g[k] = q;                          // м'який край протертого
     }
     o.dirty = true;
     o.live = true; if (!ticking) { lastT = performance.now(); ticking = requestAnimationFrame(tick); }
@@ -262,15 +261,15 @@
     var dt = Math.min(.06, (t - lastT) / 1000), any = false; lastT = t;
     panes.forEach(function (o) {
       if (!o.live) return;
-      // за 2 с після дотику лід починає наростати від країв протертого до середини; швидкість така, щоб і велика пляма закрилась секунд за дев'ять
+      // за 2 с після дотику холод іде від країв протертого до середини (за ~4 с), а паморозь за ним густішає ще 5 с: межа виходить широка й м'яка
       var full = true, i, p, idle = (performance.now() - o.at) / 1000 - 2, go;
-      if (o.dirty) { depth(o); o.v = Math.max(3.5, o.max / 8); }
-      if (idle > 0) { go = o.v * dt * Math.min(1, idle / 1.2); for (i = 0; i < o.u.length; i++) if (o.u[i] > 0) o.u[i] -= go; o.max -= go; }
-      full = !(o.max > 0);
+      if (o.dirty) { depth(o); o.v = Math.max(5, o.max / 4); }
+      if (idle > 0) { go = o.v * dt * Math.min(1, idle / 1.2); for (i = 0; i < o.u.length; i++) if (o.u[i] > 0) o.u[i] -= go; else if (o.g[i] < 1) o.g[i] = Math.min(1, o.g[i] + dt / 5); }
+      for (i = 0; full && i < o.g.length; i++) if (o.g[i] < 1) full = false;
       for (i = o.drips.length - 1; i >= 0; i--) {
         p = o.drips[i]; if ((p.wait -= dt) > 0) continue;
         p.v += (30 - p.v * .7) * dt;
-        p.y += p.v * dt; p.x += Math.sin(p.y * .07 + p.r * 9) * 5 * dt; wipe(o, p.x, p.y, p.r * 1.25);   // доріжка завширшки з саму краплю
+        p.y += p.v * dt; p.x += Math.sin(p.y * .07 + p.r * 9) * 5 * dt; wipe(o, p.x, p.y, p.r);   // доріжка завширшки з саму краплю
         if (p.y > o.h + 6) o.drips.splice(i, 1);
       }
       // поки скло саме намерзає, малювати вистачає кожного другого кадру
