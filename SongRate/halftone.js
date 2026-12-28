@@ -247,33 +247,27 @@
   }, { passive: true });
 
   // ---------- звук кліку по фону ----------
-  // Синтезуємо на місці, без файлів. Тиша — м'який «плюх» у випадковій ноті, під музику — басовий удар.
-  const NOTES = [392, 440, 523.25, 587.33, 659.25];
+  // Справжні записи (CC0, див. sounds/LICENSE.txt): тиша — дотик по дереву, під музику — удар 808.
+  const SOUNDS = { tap: 'sounds/tap.mp3', bass: 'sounds/bass.mp3' };
+  const files = {}, buffers = {};
   let ac = null;
-  function tone(type, from, to, glide, level, len) {
-    const at = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(from, at);
-    o.frequency.exponentialRampToValueAtTime(to, at + glide);
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(level, at + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(g); g.connect(ac.destination);
-    o.start(at); o.stop(at + len + 0.02);
-  }
-  function click(bass) {
+  // файли тягнемо заздалегідь, щоб перший же клік не запізнювався
+  for (const [name, url] of Object.entries(SOUNDS)) files[name] = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  async function click(bass) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     ac = ac || new Ctx();
     if (ac.state === 'suspended') ac.resume();
-    if (bass) {
-      tone('sine', 120, 42, 0.22, 0.5, 0.55);       // суббас
-      tone('triangle', 240, 84, 0.16, 0.14, 0.28);  // призвук, щоб удар чули й динаміки телефона
-    } else {
-      const f = NOTES[Math.floor(Math.random() * NOTES.length)];
-      tone('sine', f * 1.9, f, 0.07, 0.12, 0.26);
-      tone('sine', f * 3, f * 2, 0.05, 0.035, 0.12);
-    }
+    const name = bass ? 'bass' : 'tap';
+    buffers[name] = buffers[name] || files[name].then((raw) => raw && new Promise((ok, bad) => ac.decodeAudioData(raw, ok, bad)));
+    const buffer = await buffers[name].catch(() => null);
+    if (!buffer) return;
+    const src = ac.createBufferSource(), gain = ac.createGain();
+    src.buffer = buffer;
+    src.playbackRate.value = bass ? 0.95 + Math.random() * 0.1 : 0.85 + Math.random() * 0.3;   // щоразу трохи інакше
+    gain.gain.value = bass ? 0.8 : 0.5;
+    src.connect(gain); gain.connect(ac.destination);
+    src.start();
   }
   // лише порожнє тло: кнопки, повзунки, картки й шапка мовчать. Подія click не спрацьовує під час гортання.
   const SOLID = 'button, a, input, textarea, select, label, img, header, .frosted, .bottom-nav, .modal-backdrop, .roulette-overlay, .search-box, .ht-range, [role="button"]';

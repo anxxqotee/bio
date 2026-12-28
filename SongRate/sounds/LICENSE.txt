@@ -1,0 +1,3 @@
+Звуки кліку по фону, обидва під CC0 1.0 (суспільне надбання):
+tap.mp3  — foley-wood-touch з @fastmotion/sfx (SFX Kit by Wyzowl)
+bass.mp3 — bd_808 із семплів Sonic Pi (пакет supersonic-scsynth-samples)
