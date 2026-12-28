@@ -27,6 +27,9 @@ Mention the new version in the reply to the user.
 - Instagram photos are frosted glass (`.frost` canvas): wiping with cursor/finger clears it, it refreezes in ~10 s; drops run down.
 - Far snowflakes are drawn on `#snow-back` behind the blocks so they show through the ice.
 
+## Intro logo (inline in `index.html`)
+After the strokes assemble, the sign flies onto `.avatar-mark` (FLIP by hand in `fly()`; the numbers tie the SVG glyph to `img/logo-trn.webp`). `html.logo-fly` hides the real mark until landing. If the page opens scrolled, it just fades.
+
 ## CSS gotcha (happened twice)
 Buttons/cards here have an invisible `1px` border. Any gradient `background`/`background-image` on such an element
 must use `background-origin: border-box; background-repeat: no-repeat;` (or `... border-box no-repeat` in the

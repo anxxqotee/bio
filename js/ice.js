@@ -231,7 +231,8 @@
         if (p.y > o.h + 6) o.drips.splice(i, 1);
       }
       o.live = !full || o.drips.length > 0; o.odd = !o.odd;
-      if (!o.live || o.odd || (o.last && performance.now() - o.last[2] < 120)) paint(o);   // поки скло саме намерзає, вистачає кожного другого кадру any = any || o.live;
+      if (!o.live || o.odd || (o.last && performance.now() - o.last[2] < 120)) paint(o);
+      any = any || o.live;                                                               // поки скло саме намерзає, вистачає кожного другого кадру
     });
     ticking = any ? requestAnimationFrame(tick) : 0;        // лише один цикл: wipe() з крапель нового не запускає
   }
