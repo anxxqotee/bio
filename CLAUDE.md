@@ -18,10 +18,15 @@ Mention the new version in the reply to the user.
 ## Snow (`js/snow.js`, v5.1, seasonal until 31 January 2027)
 - Piles are small canvases attached inside each block (`drawCap`/`drawPile`), so they move with it; the owner insists snow stays glued to the blocks.
 - Snow can be scooped and thrown (mouse, or sideways finger swipe); it regrows in `GROW` seconds. There are no ready-made snowmen: visitors build them (owner's wish).
-- Snowballs grow with the snow scooped (`ballR`). Dropped gently (impact under `SOFT`) they stay whole: `s.stacks` = balls bottom to top. 2-4 = snowman, 5 = head with the owner's easter egg face, 6th = everything collapses into a big mound (`heap`). A harder hit or a higher drop breaks them. Pressing a stack takes its top ball off. On touch the ball is held 34 px above the finger.
+- Snowballs grow with the snow scooped (`ballR`). Dropped gently (impact under `SOFT`) they stay whole: `s.stacks` = balls bottom to top. 2-4 = snowman, 5 = head with the owner's easter egg face, 6th = everything collapses into a big mound. Balls keep exactly the size they were made (owner: no shrinking). `heap` is mass-based and ADDS snow, steep slopes slide down in `relax`. A harder hit or a higher drop breaks them. Pressing a stack takes its top ball off. The cursor sways a snowman (`brush`), a fast ram (`KNOCK`) bursts it: every ball falls separately and becomes a mound. On touch the ball is held 34 px above the finger.
 - Snowballs treat blocks as solid: they break on the block's EDGE (`edgeDist`/`hitEdge`), never in the middle of a tile (the owner rejected that). A ball released over a tile first leaves it.
+- First snow is never faded in (owner): piles start at zero and grow where flakes land (`seedSnow`).
+- Snow field (v5.6): button under the theme toggle. `js/field.js` = panel, scenery, toolbar; physics is in `snow.js` (`field` is a second floor next to `ground`, see `floorAt`). On desktop `.who` stays visible and slides left, on phones the field is full screen. Rolling, sled, firecracker (can be grabbed and thrown), blizzard, reset. No hint texts, and each tool button shows only "?" until its first press (`field_found_v1`): the owner wants curiosity.
 - A press that starts on snow never opens the link under it. Redraw only dirty piles: `s.hot` lifts the redraw throttle for a moment.
 - Bump `?v=` on `snow.js` in `index.html` when it changes. Measure fps with one page open: parallel headless pages give false drops.
+
+## New Year (`js/newyear.js`)
+On 1 January 2027 (visitor's local clock) every page load plays fireworks that assemble into "2027", then quiet fireworks behind the tiles until midnight. `?ny` previews it on any day. A tap skips it.
 
 ## Ice tiles (`js/ice.js`, v5.2, same season as the snow)
 - `html.ice` + a static canvas `.ice` inside every `.link-card` and `.username-badge` (bevel, cracks, bubbles; colours per theme in `LOOK`). Drawn once, redrawn on theme change/resize only. Without the script the normal flat tiles return.

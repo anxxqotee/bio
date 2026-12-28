@@ -1,0 +1,118 @@
+/* 1 січня 2027 (за годинником відвідувача): чотири ракети злітають, вибухають і складаються у «2027», потім цифри
+   осипаються снігом. Далі до опівночі за блоками зрідка спалахують тихі феєрверки. ?ny показує це будь-якого дня. */
+(function () {
+  'use strict';
+  var FROM = new Date(2027, 0, 1).getTime(), TO = new Date(2027, 0, 2).getTime(), test = /[?&]ny\b/.test(location.search);
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function active() { return test || Date.now() >= FROM && Date.now() < TO; }
+  if (!test && Date.now() >= TO) return;
+  if (!active()) { if (FROM - Date.now() < 864e5) setTimeout(begin, FROM - Date.now() + 50); return; }      // сторінка відкрита під бій годинника
+  begin();
+
+  function begin() {
+    var wait = function () { if (document.getElementById('intro-logo') && document.getElementById('intro-logo').offsetWidth && performance.now() < 9000) return setTimeout(wait, 120); setTimeout(show, 500); };
+    if (document.readyState === 'complete') wait(); else addEventListener('load', wait);
+  }
+
+  var COL = ['#8fe0dc', '#ffd27a', '#ff8d6e', '#ffffff', '#7fb8ff'], DEEP = ['#2f9d9a', '#d8932a', '#e0573a', '#1f5f7c', '#3a78c9'], cache = {};
+  function glow(col) {                               // іскра з м'яким сяйвом, намальована один раз на колір
+    if (cache[col]) return cache[col];
+    var c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); c.width = c.height = 32;
+    g.addColorStop(0, '#fff'); g.addColorStop(.16, col); g.addColorStop(.4, col + '55'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return cache[col] = c;
+  }
+  function canvas(z) {
+    var c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:' + z; document.body.appendChild(c);
+    c.d = Math.min(2, window.devicePixelRatio || 1); c.width = innerWidth * c.d; c.height = innerHeight * c.d; c.x = c.getContext('2d'); c.x.scale(c.d, c.d); return c;
+  }
+  function font() { var t = document.querySelector('.profile-title'); return t ? getComputedStyle(t).fontFamily : 'sans-serif'; }
+  function digits(W, H) {                            // точки кожної цифри
+    var size = Math.min(W * .4, H * .46, 430), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil(W); c.height = Math.ceil(size * 1.2);
+    x.font = '900 ' + size + 'px ' + font(); x.textBaseline = 'middle'; x.fillStyle = '#000';
+    var ws = '2027'.split('').map(function (q) { return x.measureText(q).width; }), tot = ws.reduce(function (a, b) { return a + b; }, 0), left = (W - tot) / 2, step = Math.max(3.2, size / 58), out = [], top = H * .43 - c.height / 2;
+    '2027'.split('').forEach(function (q, i) {
+      x.clearRect(0, 0, c.width, c.height); x.fillText(q, left, c.height / 2);
+      var d = x.getImageData(0, 0, c.width, c.height).data, p = [];
+      for (var y = 0; y < c.height; y += step) for (var a = Math.max(0, left - 4); a < Math.min(W, left + ws[i] + 4); a += step) if (d[((y | 0) * c.width + (a | 0)) * 4 + 3] > 128) p.push([a + (Math.random() - .5) * step * .7, top + y + (Math.random() - .5) * step * .7]);
+      out.push({ p: p, x: left + ws[i] / 2, y: H * .43 }); left += ws[i];
+    });
+    out.size = size; return out;
+  }
+
+  function show() {
+    if (!active()) return;
+    var W = innerWidth, H = innerHeight, cv = canvas(9200), c = cv.x, dg = digits(W, H), parts = [], sparks = [], rockets = [], t0 = performance.now(), last = t0, end = 0, HOLD = 8.2, next = 2.6;
+    var veil = document.createElement('div'), say = document.createElement('p');
+    veil.style.cssText = 'position:fixed;inset:0;z-index:9190;background:radial-gradient(circle at 50% 42%,rgba(13,48,66,.9),rgba(4,14,22,.95));opacity:0;transition:opacity .7s ease';
+    say.textContent = 'З Новим роком!'; say.setAttribute('role', 'status');
+    say.style.cssText = 'position:fixed;z-index:9210;left:0;right:0;top:' + (H * .43 + dg.size * .47) + 'px;margin:0;text-align:center;color:#eefafa;font:800 ' + Math.max(26, Math.min(54, W * .072)) + 'px/1.2 ' + font() + ';opacity:0;translate:0 14px;transition:opacity .8s ease,translate .9s cubic-bezier(.16,1,.3,1);pointer-events:none';
+    document.body.appendChild(veil); document.body.appendChild(say); void veil.offsetWidth; veil.style.opacity = 1;
+    function finish() { if (!end) end = (performance.now() - t0) / 1000; }
+    veil.addEventListener('click', finish); addEventListener('keydown', function k(e) { if (e.key === 'Escape') { finish(); removeEventListener('keydown', k); } });
+    if (calm) {                                      // без руху: просто напис
+      c.font = '900 ' + dg.size + 'px ' + font(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#eefafa'; c.fillText('2027', W / 2, H * .43); say.style.opacity = 1; say.style.translate = '0 0';
+      var off = function () { veil.remove(); say.remove(); cv.remove(); }; veil.addEventListener('click', off); setTimeout(off, 5000); return;
+    }
+    dg.forEach(function (q, i) { rockets.push({ x: q.x + (Math.random() - .5) * 60, x1: q.x, y: H + 20, y1: q.y, t: -.15 - i * .32, d: 1.05, dg: q, col: COL[[0, 1, 2, 0][i]] }); });
+    function fire() { var x = W * (.08 + Math.random() * .84), y = H * (Math.random() < .5 ? .08 + Math.random() * .1 : .72 + Math.random() * .1); rockets.push({ x: x + (Math.random() - .5) * 120, x1: x, y: H + 20, y1: y, t: 0, d: .9, col: COL[Math.random() * 5 | 0] }); }
+    function pop(r) {
+      var i, a, v;
+      if (r.dg) r.dg.p.forEach(function (q) { a = Math.random() * 6.283; v = 180 + Math.random() * 620; parts.push({ x: r.x1, y: r.y1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, tx: q[0], ty: q[1], age: 0, col: Math.random() < .2 ? '#ffffff' : r.col, s: (5 + Math.random() * 5) * Math.max(1, dg.size / 330), p: Math.random() * 6.3, dl: Math.random() * .25 }); });
+      var n = r.dg ? 46 : 90, R = r.dg ? 420 : 190 + Math.random() * 170;
+      for (i = 0; i < n; i++) { a = i / n * 6.283 + Math.random() * .1; v = R * (.55 + .45 * Math.sqrt(Math.random())); sparks.push({ x: r.x1, y: r.y1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, l: .8 + Math.random() * .7, col: Math.random() < .25 ? '#ffffff' : r.col, s: 6 + Math.random() * 5 }); }
+    }
+    (function frame(now) {
+      var dt = Math.min(.04, (now - last) / 1000), t = (now - t0) / 1000, i, q; last = now;
+      if (!end && t > HOLD) end = t;
+      c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
+      if (t > 3 && !end) { say.style.opacity = 1; say.style.translate = '0 0'; }
+      if (!end && t > next && t < HOLD - 1) { fire(); next = t + .28 + Math.random() * .4; }
+      if (end) { say.style.opacity = 0; if (t > end + .9) { veil.style.opacity = 0; veil.style.pointerEvents = 'none'; } }
+      for (i = rockets.length - 1; i >= 0; i--) {
+        q = rockets[i]; q.t += dt; if (q.t < 0) continue; var u = Math.min(1, q.t / q.d), e = 1 - Math.pow(1 - u, 2.2), x = q.x + (q.x1 - q.x) * e, y = q.y + (q.y1 - q.y) * e;
+        if (u >= 1) { rockets.splice(i, 1); if (!end || !q.dg) pop(q); continue; }
+        c.globalAlpha = 1; c.drawImage(glow(q.col), x - 9, y - 9, 18, 18);
+        sparks.push({ x: x + (Math.random() - .5) * 4, y: y + 6, vx: (Math.random() - .5) * 26, vy: 40 + Math.random() * 60, a: .8, l: .45, col: '#ffd27a', s: 5 });
+      }
+      for (i = sparks.length - 1; i >= 0; i--) {
+        q = sparks[i]; q.a -= dt / q.l; if (q.a <= 0) { sparks.splice(i, 1); continue; }
+        var k = Math.exp(-1.9 * dt); q.vx *= k; q.vy = q.vy * k + 130 * dt; q.x += q.vx * dt; q.y += q.vy * dt; var z = q.s * (.5 + q.a * .6);
+        c.globalAlpha = Math.min(1, q.a * 1.3); c.drawImage(glow(q.col), q.x - z, q.y - z, z * 2, z * 2);
+      }
+      for (i = parts.length - 1; i >= 0; i--) {
+        q = parts[i]; q.age += dt; var al = 1;
+        if (end && t > end + (q.tx / W) * .5 + q.dl) {     // цифри осипаються снігом
+          if (!q.fall) { q.fall = 1; q.vx = (Math.random() - .5) * 30; q.vy = -20 - Math.random() * 40; q.col = '#ffffff'; }
+          q.vy = Math.min(230, q.vy + 330 * dt); q.vx += Math.sin(now / 400 + q.p) * 60 * dt; q.fa = (q.fa || 1) - dt * .55; al = Math.max(0, q.fa);
+          if (al <= 0 || q.y > H + 10) { parts.splice(i, 1); continue; }
+        } else if (q.age < .32 + q.dl) { k = Math.exp(-3.2 * dt); q.vx *= k; q.vy *= k; }
+        else { var f = 60, dm = 11.5; q.vx += ((q.tx - q.x) * f - q.vx * dm) * dt; q.vy += ((q.ty - q.y) * f - q.vy * dm) * dt; }
+        q.x += q.vx * dt; q.y += q.vy * dt; z = q.s * (.82 + .3 * Math.sin(now / 210 + q.p));
+        c.globalAlpha = al * (.72 + .28 * Math.sin(now / 160 + q.p * 3)); c.drawImage(glow(q.col), q.x - z, q.y - z, z * 2, z * 2);
+      }
+      if (end && t > end + 3.2) { cv.remove(); veil.remove(); say.remove(); quiet(); return; }
+      requestAnimationFrame(frame);
+    })(t0);
+  }
+
+  // Решту дня — тихі феєрверки позаду блоків
+  function quiet() {
+    var cv = canvas(-1), c = cv.x, W = innerWidth, H = innerHeight, sp = [], last = 0;
+    addEventListener('resize', function () { W = innerWidth; H = innerHeight; cv.width = W * cv.d; cv.height = H * cv.d; c.scale(cv.d, cv.d); });
+    function light() { var m = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim(); return m === '#ffffff'; }
+    function burst() {
+      if (!active()) { cv.remove(); return; }
+      if (!document.hidden && !document.documentElement.classList.contains('field-open')) {
+        var P = light() ? DEEP : COL, col = P[Math.random() * 5 | 0], side = W > 1240 && Math.random() < .7, x = side ? (Math.random() < .5 ? W * .06 : W * .94) + (Math.random() - .5) * W * .06 : W * Math.random(), y = H * (.12 + Math.random() * .5), R = 150 + Math.random() * 130, idle = !sp.length;
+        for (var i = 0; i < 70; i++) { var a = i / 70 * 6.283, v = R * (.5 + .5 * Math.sqrt(Math.random())); sp.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, l: 1.1 + Math.random() * .8, col: col, s: 5 + Math.random() * 4 }); }
+        if (idle) { last = performance.now(); requestAnimationFrame(frame); }
+      }
+      setTimeout(burst, 3200 + Math.random() * 4200);
+    }
+    function frame(now) {
+      var dt = Math.min(.04, (now - last) / 1000), i, q; last = now; c.clearRect(0, 0, W, H);
+      for (i = sp.length - 1; i >= 0; i--) { q = sp[i]; q.a -= dt / q.l; if (q.a <= 0) { sp.splice(i, 1); continue; } var k = Math.exp(-1.8 * dt); q.vx *= k; q.vy = q.vy * k + 90 * dt; q.x += q.vx * dt; q.y += q.vy * dt; var z = q.s * (.4 + q.a * .6); c.globalAlpha = q.a * .85; c.drawImage(glow(q.col), q.x - z, q.y - z, z * 2, z * 2); }
+      if (sp.length) requestAnimationFrame(frame); else c.clearRect(0, 0, W, H);
+    }
+    burst();
+  }
+})();
