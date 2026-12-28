@@ -141,7 +141,7 @@
   function theme() { var m = pick(); if (m === mode) return; mode = m; items.forEach(function (o) { o.fade = true; add(o); }); }
 
   /* ---------- замерзлі фото: запотіле скло, яке можна протерти ---------- */
-  var CELL = 4, panes = [], ticking = 0, lastT = 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var CELL = 2, panes = [], ticking = 0, lastT = 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Пір'їна паморозі: стебло, від якого під 60° ростуть усе коротші гілочки
   function fern(c, x, y, a, len, rnd, depth) {
     var n = Math.max(4, len / 5 | 0), st = len / n, bend = (rnd() - .5) * .05;
@@ -182,16 +182,13 @@
 
     if (!o.cv) { o.cv = document.createElement('canvas'); o.cv.className = 'frost'; o.cv.setAttribute('aria-hidden', 'true'); o.el.appendChild(o.cv); }
     o.cv.width = W; o.cv.height = H; o.frost = f; o.w = w; o.h = h; o.gw = Math.ceil(w / CELL) + 1; o.gh = Math.ceil(h / CELL) + 1;
-    o.f = new Float32Array(o.gw * o.gh).fill(1); o.hold = new Float32Array(o.gw * o.gh); o.drips = [];
+    o.f = new Float32Array(o.gw * o.gh).fill(1); o.drips = []; o.at = 0;
     o.mask = document.createElement('canvas'); o.mask.width = o.gw; o.mask.height = o.gh; o.mx = o.mask.getContext('2d'); o.md = o.mx.createImageData(o.gw, o.gh);
     paint(o);
   }
   function paint(o) {
     var c = o.cv.getContext('2d'), n = o.f.length, d = o.md.data;
-    for (var i = 0; i < n; i++) {
-      var x = i % o.gw, y = i / o.gw | 0, z = field.h[((y * 5) & 255) * N + ((x * 5) & 255)], v = o.f[i] * 1.5 - z * .5;   // намерзає плямами, а не рівно
-      v = o.f[i] >= 1 ? 1 : v < 0 ? 0 : v; d[i * 4 + 3] = 255 * v * v * (3 - 2 * v);
-    }
+    for (var i = 0; i < n; i++) d[i * 4 + 3] = 255 * o.f[i];
     o.mx.putImageData(o.md, 0, 0);
     c.globalCompositeOperation = 'copy'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     var kx = o.cv.width / o.w * CELL, ky = o.cv.height / o.h * CELL;
@@ -203,18 +200,19 @@
       c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r * .8, r, 0, 0, 6.2832); c.fill();
     });
   }
-  function wipe(o, x, y, R, hold) {
+  function wipe(o, x, y, R) {
     var x0 = Math.max(0, Math.floor((x - R) / CELL)), x1 = Math.min(o.gw - 1, Math.ceil((x + R) / CELL)), y0 = Math.max(0, Math.floor((y - R) / CELL)), y1 = Math.min(o.gh - 1, Math.ceil((y + R) / CELL));
     for (var j = y0; j <= y1; j++) for (var i = x0; i <= x1; i++) {
       var q = Math.hypot(i * CELL - x, j * CELL - y) / R; if (q >= 1) continue;
-      var k = j * o.gw + i, v = q < .62 ? 0 : (q - .62) / .38; if (v < o.f[k]) o.f[k] = v; if (q < .85) o.hold[k] = hold;
+      var k = j * o.gw + i, v = q < .6 ? 0 : (q - .6) / .4; v = v * v * (3 - 2 * v); if (v < o.f[k]) o.f[k] = v;
     }
     o.live = true; if (!ticking) { lastT = performance.now(); ticking = requestAnimationFrame(tick); }
   }
   function drip(o, x, y) { if (!calm && o.drips.length < 5) o.drips.push({ x: x, y: y, r: 2 + Math.random() * 1.8, v: 6, wait: Math.random() * .5 }); }
   function stroke(o, x, y) {                                                             // протерти від попередньої точки до цієї
     var R = Math.max(17, Math.min(34, o.w * .085)), now = performance.now(), p = o.last && now - o.last[2] < 250 ? o.last : [x, y], d = Math.hypot(x - p[0], y - p[1]), n = Math.ceil(d / (R * .3)) || 1;
-    for (var i = 1; i <= n; i++) wipe(o, p[0] + (x - p[0]) * i / n, p[1] + (y - p[1]) * i / n, R, 3.2);
+    for (var i = 1; i <= n; i++) wipe(o, p[0] + (x - p[0]) * i / n, p[1] + (y - p[1]) * i / n, R);
+    o.at = now;
     o.run = (o.run || 0) + d; if (o.run > 130) { o.run = 0; drip(o, x + (Math.random() - .5) * R, y + R * .8); }
     o.last = [x, y, now];
   }
@@ -222,17 +220,19 @@
     var dt = Math.min(.06, (t - lastT) / 1000), any = false; lastT = t;
     panes.forEach(function (o) {
       if (!o.live) return;
-      var full = true, i, p;
-      for (i = 0; i < o.f.length; i++) if (o.f[i] < 1) { full = false; if (o.hold[i] > 0) o.hold[i] -= dt; else o.f[i] = Math.min(1, o.f[i] + dt / 8); }
+      // намерзає рівно: уся протерта площа мутніє одночасно й поступово, без плям і без руху країв
+      var full = true, i, p, idle = (performance.now() - o.at) / 1000 - 2, k = idle > 0 ? Math.exp(-dt * .62 * Math.min(1, idle / 2.5)) : 1;
+      for (i = 0; i < o.f.length; i++) if (o.f[i] < 1) { var cl = (1 - o.f[i]) * k; if (cl < .012) cl = 0; else full = false; o.f[i] = 1 - cl; }
       for (i = o.drips.length - 1; i >= 0; i--) {
         p = o.drips[i]; if ((p.wait -= dt) > 0) continue;
-        p.v += (24 + Math.random() * 60 - p.v * .55) * dt; if (Math.random() < dt * 1.2) p.wait = .25 + Math.random() * .7;   // краплі біжать ривками
-        p.y += p.v * dt; p.x += (Math.random() - .5) * 14 * dt; wipe(o, p.x, p.y, p.r + 3.5, 1.6);
+        p.v += (30 - p.v * .7) * dt;
+        p.y += p.v * dt; p.x += Math.sin(p.y * .07 + p.r * 9) * 5 * dt; wipe(o, p.x, p.y, p.r * .95);   // доріжка завширшки з саму краплю
         if (p.y > o.h + 6) o.drips.splice(i, 1);
       }
+      // поки скло саме намерзає, малювати вистачає кожного другого кадру
       o.live = !full || o.drips.length > 0; o.odd = !o.odd;
       if (!o.live || o.odd || (o.last && performance.now() - o.last[2] < 120)) paint(o);
-      any = any || o.live;                                                               // поки скло саме намерзає, вистачає кожного другого кадру
+      any = any || o.live;
     });
     ticking = any ? requestAnimationFrame(tick) : 0;        // лише один цикл: wipe() з крапель нового не запускає
   }
@@ -246,9 +246,9 @@
       ['touchmove', 'touchstart'].forEach(function (n) { el.addEventListener(n, function (e) { at(e.touches[0]); }, { passive: true }); });   // працює й тоді, коли палець заодно гортає сторінку
       el.addEventListener('dragstart', function (e) { e.preventDefault(); });
       el.addEventListener('click', function (e) { if (block) e.preventDefault(); block = false; press = null; });   // протирання із затиснутою кнопкою не відкриває Instagram
-      el.addEventListener('focus', function () { if (o.cv && el.matches(':focus-visible')) wipe(o, o.w / 2, o.h / 2, Math.max(o.w, o.h) * .42, 6); });
+      el.addEventListener('focus', function () { if (o.cv && el.matches(':focus-visible')) wipe(o, o.w / 2, o.h / 2, Math.max(o.w, o.h) * .42), o.at = performance.now() + 4000; });
       if (window.IntersectionObserver) new IntersectionObserver(function (en, ob) {        // перша поява: кілька крапель самі збігають і показують, що скло мокре
-        if (en[0].isIntersecting && o.cv) { ob.disconnect(); setTimeout(function () { for (var k = 0; k < 2; k++) drip(o, o.w * (.2 + Math.random() * .6), o.h * (.12 + Math.random() * .25)); if (o.drips[0]) wipe(o, o.drips[0].x, o.drips[0].y, 5, 1); }, 1500); }
+        if (en[0].isIntersecting && o.cv) { ob.disconnect(); setTimeout(function () { for (var k = 0; k < 2; k++) drip(o, o.w * (.2 + Math.random() * .6), o.h * (.12 + Math.random() * .25)); if (o.drips[0]) wipe(o, o.drips[0].x, o.drips[0].y, 2); }, 1500); }
       }, { threshold: .5 }).observe(el);
       if (window.ResizeObserver) { var tm = 0; new ResizeObserver(function () { clearTimeout(tm); tm = setTimeout(function () { if (o.cv && (o.w !== el.offsetWidth || o.h !== el.offsetHeight)) freeze(o); }, 180); }).observe(el); }
     });

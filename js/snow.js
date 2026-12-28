@@ -535,7 +535,7 @@
     if (qx > 0 && qy > 0) { var l = Math.sqrt(qx * qx + qy * qy) || 1; return [l - r, qx / l * sx, qy / l * sy]; }
     return qx > qy ? [qx - r, sx, 0] : [qy - r, 0, sy];
   }
-  // Сніжка розбилась об край: сплющена грудка прилипає до нього, потім сповзає й тане.
+  // Сніжка розбилась об край: до нього прилипає такий самий намет, як зверху (drawPile), лише боком; потім сповзає й тане.
   // Слід — дитина блока, тож рухається разом із ним
   var marks = 0;
   function hitEdge(b, s, e) {
@@ -548,23 +548,29 @@
     if (s.host.animate) { var k = (1 + b.r * .3) * (.4 + hit); s.host.animate([{ translate: '0 0' }, { translate: -nx * k + 'px ' + -ny * k + 'px', offset: .2 }, { translate: nx * k * .3 + 'px ' + ny * k * .3 + 'px', offset: .55 }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' }); }
     if (ny < -.75) { for (i = -3; i <= 3; i++) addSnow(s, (px + i * 5 - s.x0) / (s.x1 - s.x0), b.m * .13, 1.3); s.hot = last + 200; return; }   // зверху сніг просто додається до намету
     if (marks > 11 || !s.host.animate) return;
-    var q = s.host.getBoundingClientRect(), S = Math.ceil(R * 4), sc = Math.min(dpr, 2), c = document.createElement('canvas'), x = c.getContext('2d');
+    var q = s.host.getBoundingClientRect(), S = Math.ceil(R * 5), sc = Math.min(dpr, 2), c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = c.height = S * sc; c.setAttribute('aria-hidden', 'true');
     c.style.cssText = 'position:absolute;pointer-events:none;z-index:4;width:' + S + 'px;height:' + S + 'px;left:' + (px - q.left - S / 2) + 'px;top:' + (py - q.top - S / 2) + 'px';
-    x.setTransform(sc, 0, 0, sc, S / 2 * sc, S / 2 * sc);
-    x.shadowColor = light ? 'rgba(40,84,130,.45)' : 'rgba(0,10,24,.5)'; x.shadowBlur = 4 * sc; x.shadowOffsetY = 1.5 * sc;
-    var blobs = [], tx = -ny, ty = nx, put = function (t, n, r) { blobs.push([tx * t + nx * n, ty * t + ny * n, r]); };   // t — уздовж краю, n — назовні
-    for (i = 0; i < 13; i++) { var u = i / 6 - 1, f = 1 - u * u * .75; put(u * R * 1.15, R * (.1 + Math.random() * .22) * f, R * (.2 + .28 * f * (.75 + Math.random() * .4))); }
-    for (i = 0; i < 12; i++) put((Math.random() - .5) * R * 3, (Math.random() - .35) * R * .8, R * (.04 + Math.random() * .08));
-    x.fillStyle = light ? '#f9fcff' : '#eef5fc'; x.beginPath();
-    blobs.forEach(function (o) { x.moveTo(o[0] + o[2], o[1]); x.arc(o[0], o[1], o[2], 0, 6.2832); }); x.fill();
-    x.shadowColor = 'transparent'; x.globalCompositeOperation = 'source-atop';
-    var sh = x.createLinearGradient(-R * .4, -R, R * .4, R); sh.addColorStop(.3, 'rgba(120,158,200,0)'); sh.addColorStop(1, 'rgba(120,158,200,.5)');
-    x.fillStyle = sh; x.fillRect(-S / 2, -S / 2, S, S);
+    x.setTransform(sc, 0, 0, sc, (S / 2 - px) * sc, (S / 2 - py) * sc);
+    // контур іде вздовж краю (і заокруглення теж): товщина — плавний горбик із легкою нерівністю
+    var top = [], bot = [], L = R * 1.75, D = R * .62, ph = Math.random() * 9, cx0 = px, cy0 = py, line = [], dirn, st = 2.5;
+    for (dirn = -1; dirn <= 1; dirn += 2) {
+      var X = cx0, Y = cy0, ee = e, tt;
+      for (tt = dirn < 0 ? 0 : st; tt <= L; tt += st) {
+        if (tt) { X += -ee[2] * st * dirn; Y += ee[1] * st * dirn; ee = edgeDist(s, X, Y); X -= ee[1] * ee[0]; Y -= ee[2] * ee[0]; }
+        line.push([tt * dirn, X, Y, ee[1], ee[2]]);
+      }
+    }
+    line.sort(function (m, o) { return m[0] - o[0]; });
+    line.forEach(function (o) {
+      var u = o[0] / L, f = Math.pow(Math.max(0, 1 - u * u), .8), t = D * f * (1 + .12 * Math.sin(o[0] * .1 + ph) + .05 * Math.sin(o[0] * .19 + ph * 2)), lip = f * (2.4 + .8 * Math.sin(o[0] * .13 + ph));
+      top.push(o[1] + o[3] * t, o[2] + o[4] * t); bot.push(o[1] - o[3] * lip, o[2] - o[4] * lip);
+    });
+    drawPile(x, top, bot, D);
     s.host.appendChild(c); marks++;
     c.animate([{ scale: .5 }, { scale: 1.08, offset: .7 }, { scale: 1 }], { duration: 140, easing: 'ease-out' });
-    var side = Math.abs(nx) > .5, drop = side ? 30 + R : 12;     // з боку сповзає вздовж краю, знизу — зривається краплею
-    c.animate([{ transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(4px) scale(.98,1.05)', opacity: 1, offset: .45, easing: 'ease-in' }, { transform: 'translateY(' + drop + 'px) scale(.7,1.3)', opacity: 0 }], { duration: 5200, fill: 'forwards' })
+    var side = Math.abs(nx) > .5, drop = side ? 26 + R * .6 : 12;     // з боку сповзає вздовж краю, знизу — зривається краплею
+    c.animate([{ transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(3px)', opacity: 1, offset: .55, easing: 'ease-in' }, { transform: 'translateY(' + drop + 'px) scale(.85,1.1)', opacity: 0 }], { duration: 8000, fill: 'forwards' })
       .onfinish = function () { c.remove(); marks--; };
   }
   function updateBalls(dt) {
