@@ -1568,6 +1568,10 @@
     html.ice .link-subtitle,
     html.ice .link-card:not(.is-lead) .nested-btn:not(.is-primary):not(.copied) .nested-btn-badge { color: color-mix(in srgb, var(--subtext) 72%, var(--text)); }
 
+    /* Запотіле замерзле скло на фото: протирається курсором чи пальцем (js/ice.js) */
+    .insta-preview-card > canvas.frost { position: absolute; inset: 0; width: 100%; height: 100%; }
+    html.ice .insta-preview-card:hover .insta-preview-img { transform: none; }
+
     /* Кнопки — відполіровані місця на льоду */
     html.ice:not([data-theme="aqua"]) .nested-btn:not(.is-primary):not(.copied) {
       background-color: var(--ice-btn) !important;
@@ -2702,7 +2706,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.2",
+      footer: "Артем Гай · 2026 · v5.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -5746,7 +5750,7 @@
   <script src="js/egg3d.js?v=20261128b"></script>
   <!-- Фонове світіння у WebGL2 з дизерінгом (запасний варіант — CSS-плями) -->
   <script src="js/glow-gl.js?v=20261201c"></script>
-  <script src="js/ice.js?v=20261228a" defer></script>
-  <script src="js/snow.js?v=20261228a" defer></script>
+  <script src="js/ice.js?v=20261228b" defer></script>
+  <script src="js/snow.js?v=20261228b" defer></script>
 </body>
 </html>

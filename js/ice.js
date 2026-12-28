@@ -140,6 +140,119 @@
   }
   function theme() { var m = pick(); if (m === mode) return; mode = m; items.forEach(function (o) { o.fade = true; add(o); }); }
 
+  /* ---------- замерзлі фото: запотіле скло, яке можна протерти ---------- */
+  var CELL = 4, panes = [], ticking = 0, lastT = 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Пір'їна паморозі: стебло, від якого під 60° ростуть усе коротші гілочки
+  function fern(c, x, y, a, len, rnd, depth) {
+    var n = Math.max(4, len / 5 | 0), st = len / n, bend = (rnd() - .5) * .05;
+    for (var i = 0; i < n; i++) {
+      var k = 1 - i / n, nx = x + Math.cos(a) * st, ny = y + Math.sin(a) * st;
+      c.lineWidth = (depth ? .5 : 1) * (.35 + k); c.globalAlpha = (depth === 0 ? .8 : depth === 1 ? .55 : .4) * (.3 + .7 * k);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke();
+      if (depth < 2 && i) for (var q = -1; q <= 1; q += 2) if (rnd() < .86) fern(c, nx, ny, a + q * (.85 + rnd() * .3), len * (depth ? .2 : .3) * (.35 + k * .75) * (.6 + rnd() * .6), rnd, depth + 1);
+      x = nx; y = ny; a += bend + (rnd() - .5) * .07;
+    }
+  }
+  function freeze(o) {
+    var im = o.img, w = o.el.offsetWidth, h = o.el.offsetHeight; if (!w || !im.naturalWidth) return;
+    var sc = Math.min(1.5, Math.max(1, window.devicePixelRatio || 1)), W = Math.round(w * sc), H = Math.round(h * sc), rnd = rng(o.seed * 331);
+    // розмиття через зменшення й поступове збільшення: працює і там, де немає ctx.filter (Safari)
+    var pos = getComputedStyle(im).objectPosition.split(' '), fx = (parseFloat(pos[0]) || 0) / 100, fy = (parseFloat(pos[1]) || 0) / 100;
+    var z = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / z, sh = h / z, src = im, a = [(im.naturalWidth - sw) * fx, (im.naturalHeight - sh) * fy, sw, sh];
+    [2, 5, 11, 18, 11, 6, 3].forEach(function (d) {
+      var t = document.createElement('canvas'); t.width = Math.max(2, Math.round(w / d)); t.height = Math.max(2, Math.round(h / d));
+      var x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, a[0], a[1], a[2], a[3], 0, 0, t.width, t.height); src = t; a = [0, 0, t.width, t.height];
+    });
+    var f = document.createElement('canvas'), c = f.getContext('2d'); f.width = W; f.height = H;
+    c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0, W, H); c.setTransform(sc, 0, 0, sc, 0, 0);
+    c.fillStyle = 'rgba(214,234,244,.26)'; c.fillRect(0, 0, w, h);                       // пара на склі
+    var m = Math.min(w, h), g;
+    [[0, 0, 0, m * .34], [0, h, 0, h - m * .42], [0, 0, m * .3, 0], [w, 0, w - m * .3, 0]].forEach(function (q) {
+      g = c.createLinearGradient(q[0], q[1], q[2], q[3]); g.addColorStop(0, 'rgba(238,248,253,.5)'); g.addColorStop(1, 'rgba(238,248,253,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    });
+    c.strokeStyle = '#f6fcff'; c.lineCap = 'round';
+    for (var i = 0, n = Math.round((w + h) / 26); i < n; i++) {                            // паморозь росте від країв, найгустіше в кутах
+      var e = rnd() * 4 | 0, u = rnd(); u = rnd() < .6 ? (u < .5 ? u * u * 1.4 : 1 - (1 - u) * (1 - u) * 1.4) : u;
+      var near = 1 - Math.min(u, 1 - u) * 1.1, L = m * (.16 + rnd() * .3) * near;
+      if (e === 0) fern(c, u * w, -2, Math.PI / 2 + (rnd() - .5) * 1.1, L, rnd, 0); else if (e === 1) fern(c, u * w, h + 2, -Math.PI / 2 + (rnd() - .5) * 1.1, L * 1.15, rnd, 0);
+      else if (e === 2) fern(c, -2, u * h, (rnd() - .5) * 1.1, L, rnd, 0); else fern(c, w + 2, u * h, Math.PI + (rnd() - .5) * 1.1, L, rnd, 0);
+    }
+    c.globalAlpha = 1;
+    for (i = 0; i < w * h / 260; i++) { c.fillStyle = 'rgba(248,253,255,' + (.12 + rnd() * .35) + ')'; c.beginPath(); c.arc(rnd() * w, rnd() * h, .3 + rnd() * .7, 0, 6.2832); c.fill(); }   // дрібні краплі
+
+    if (!o.cv) { o.cv = document.createElement('canvas'); o.cv.className = 'frost'; o.cv.setAttribute('aria-hidden', 'true'); o.el.appendChild(o.cv); }
+    o.cv.width = W; o.cv.height = H; o.frost = f; o.w = w; o.h = h; o.gw = Math.ceil(w / CELL) + 1; o.gh = Math.ceil(h / CELL) + 1;
+    o.f = new Float32Array(o.gw * o.gh).fill(1); o.hold = new Float32Array(o.gw * o.gh); o.drips = [];
+    o.mask = document.createElement('canvas'); o.mask.width = o.gw; o.mask.height = o.gh; o.mx = o.mask.getContext('2d'); o.md = o.mx.createImageData(o.gw, o.gh);
+    paint(o);
+  }
+  function paint(o) {
+    var c = o.cv.getContext('2d'), n = o.f.length, d = o.md.data;
+    for (var i = 0; i < n; i++) {
+      var x = i % o.gw, y = i / o.gw | 0, z = field.h[((y * 5) & 255) * N + ((x * 5) & 255)], v = o.f[i] * 1.5 - z * .5;   // намерзає плямами, а не рівно
+      v = o.f[i] >= 1 ? 1 : v < 0 ? 0 : v; d[i * 4 + 3] = 255 * v * v * (3 - 2 * v);
+    }
+    o.mx.putImageData(o.md, 0, 0);
+    c.globalCompositeOperation = 'copy'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    var kx = o.cv.width / o.w * CELL, ky = o.cv.height / o.h * CELL;
+    c.drawImage(o.mask, 0, 0, o.gw * kx, o.gh * ky); c.globalCompositeOperation = 'source-in'; c.drawImage(o.frost, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    o.drips.forEach(function (p) {                                                       // крапля-лінза на кінці доріжки
+      var s = o.cv.width / o.w, x = p.x * s, y = p.y * s, r = p.r * s, g = c.createRadialGradient(x - r * .3, y - r * .4, r * .1, x, y, r);
+      g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.45, 'rgba(225,242,250,.25)'); g.addColorStop(1, 'rgba(30,70,95,.4)');
+      c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r * .8, r, 0, 0, 6.2832); c.fill();
+    });
+  }
+  function wipe(o, x, y, R, hold) {
+    var x0 = Math.max(0, Math.floor((x - R) / CELL)), x1 = Math.min(o.gw - 1, Math.ceil((x + R) / CELL)), y0 = Math.max(0, Math.floor((y - R) / CELL)), y1 = Math.min(o.gh - 1, Math.ceil((y + R) / CELL));
+    for (var j = y0; j <= y1; j++) for (var i = x0; i <= x1; i++) {
+      var q = Math.hypot(i * CELL - x, j * CELL - y) / R; if (q >= 1) continue;
+      var k = j * o.gw + i, v = q < .62 ? 0 : (q - .62) / .38; if (v < o.f[k]) o.f[k] = v; if (q < .85) o.hold[k] = hold;
+    }
+    o.live = true; if (!ticking) { lastT = performance.now(); ticking = requestAnimationFrame(tick); }
+  }
+  function drip(o, x, y) { if (!calm && o.drips.length < 5) o.drips.push({ x: x, y: y, r: 2 + Math.random() * 1.8, v: 6, wait: Math.random() * .5 }); }
+  function stroke(o, x, y) {                                                             // протерти від попередньої точки до цієї
+    var R = Math.max(17, Math.min(34, o.w * .085)), now = performance.now(), p = o.last && now - o.last[2] < 250 ? o.last : [x, y], d = Math.hypot(x - p[0], y - p[1]), n = Math.ceil(d / (R * .3)) || 1;
+    for (var i = 1; i <= n; i++) wipe(o, p[0] + (x - p[0]) * i / n, p[1] + (y - p[1]) * i / n, R, 3.2);
+    o.run = (o.run || 0) + d; if (o.run > 130) { o.run = 0; drip(o, x + (Math.random() - .5) * R, y + R * .8); }
+    o.last = [x, y, now];
+  }
+  function tick(t) {
+    var dt = Math.min(.06, (t - lastT) / 1000), any = false; lastT = t;
+    panes.forEach(function (o) {
+      if (!o.live) return;
+      var full = true, i, p;
+      for (i = 0; i < o.f.length; i++) if (o.f[i] < 1) { full = false; if (o.hold[i] > 0) o.hold[i] -= dt; else o.f[i] = Math.min(1, o.f[i] + dt / 8); }
+      for (i = o.drips.length - 1; i >= 0; i--) {
+        p = o.drips[i]; if ((p.wait -= dt) > 0) continue;
+        p.v += (24 + Math.random() * 60 - p.v * .55) * dt; if (Math.random() < dt * 1.2) p.wait = .25 + Math.random() * .7;   // краплі біжать ривками
+        p.y += p.v * dt; p.x += (Math.random() - .5) * 14 * dt; wipe(o, p.x, p.y, p.r + 3.5, 1.6);
+        if (p.y > o.h + 6) o.drips.splice(i, 1);
+      }
+      o.live = !full || o.drips.length > 0; o.odd = !o.odd;
+      if (!o.live || o.odd || (o.last && performance.now() - o.last[2] < 120)) paint(o);   // поки скло саме намерзає, вистачає кожного другого кадру any = any || o.live;
+    });
+    ticking = any ? requestAnimationFrame(tick) : 0;        // лише один цикл: wipe() з крапель нового не запускає
+  }
+  function photos() {
+    [].forEach.call(document.querySelectorAll('.insta-preview-card'), function (el, i) {
+      var o = { el: el, img: el.querySelector('img'), seed: i + 5, drips: [] }, press = null, block = false; panes.push(o);
+      var at = function (e) { if (!o.cv) return; var q = el.getBoundingClientRect(); stroke(o, (e.clientX - q.left) / q.width * o.w, (e.clientY - q.top) / q.height * o.h); };
+      if (o.img.complete) freeze(o); o.img.addEventListener('load', function () { freeze(o); });
+      el.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') at(e); if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 12) block = true; });
+      el.addEventListener('pointerdown', function (e) { press = [e.clientX, e.clientY]; block = false; at(e); });
+      ['touchmove', 'touchstart'].forEach(function (n) { el.addEventListener(n, function (e) { at(e.touches[0]); }, { passive: true }); });   // працює й тоді, коли палець заодно гортає сторінку
+      el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      el.addEventListener('click', function (e) { if (block) e.preventDefault(); block = false; press = null; });   // протирання із затиснутою кнопкою не відкриває Instagram
+      el.addEventListener('focus', function () { if (o.cv && el.matches(':focus-visible')) wipe(o, o.w / 2, o.h / 2, Math.max(o.w, o.h) * .42, 6); });
+      if (window.IntersectionObserver) new IntersectionObserver(function (en, ob) {        // перша поява: кілька крапель самі збігають і показують, що скло мокре
+        if (en[0].isIntersecting && o.cv) { ob.disconnect(); setTimeout(function () { for (var k = 0; k < 2; k++) drip(o, o.w * (.2 + Math.random() * .6), o.h * (.12 + Math.random() * .25)); if (o.drips[0]) wipe(o, o.drips[0].x, o.drips[0].y, 5, 1); }, 1500); }
+      }, { threshold: .5 }).observe(el);
+      if (window.ResizeObserver) { var tm = 0; new ResizeObserver(function () { clearTimeout(tm); tm = setTimeout(function () { if (o.cv && (o.w !== el.offsetWidth || o.h !== el.offsetHeight)) freeze(o); }, 180); }).observe(el); }
+    });
+  }
+
   function init() {
     field = makeField(); mode = pick();
     var els = document.querySelectorAll('#mainContainer .link-card, #mainContainer .username-badge');
@@ -150,5 +263,5 @@
     new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(theme, 50); });
   }
-  init();
+  init(); photos();
 })();

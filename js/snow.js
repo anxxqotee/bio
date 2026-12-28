@@ -514,7 +514,7 @@
     var a = hand.tr[0], now = performance.now(), vx = 0, vy = 0;
     if (a && now - hand.tr[hand.tr.length - 1][0] < 80) { var d = Math.max(16, now - a[0]) / 1000; vx = (hand.x2 - a[1]) / d; vy = (hand.y2 - a[2]) / d; }
     var q = Math.min(1, 1900 / (Math.hypot(vx, vy) || 1));
-    if (hand.m > 12) balls.push({ x: ptr.x, y: ptr.y, vx: vx * q, vy: vy * q, m: hand.m, r: ballR(hand.m), rot: 0, age: 0, fly: Math.hypot(vx, vy) * q > 320 ? .2 + Math.random() * .1 + 90 / Math.max(320, Math.hypot(vx, vy) * q) * .5 : 0 });
+    if (hand.m > 12) balls.push({ x: ptr.x, y: ptr.y, vx: vx * q, vy: vy * q, m: hand.m, r: ballR(hand.m), free: [] });
     hand = null; noClick = last + 250;
   }
   function ballR(m) { return Math.max(3, Math.min(15, Math.sqrt(m / Math.PI))); }
@@ -528,60 +528,65 @@
     if (s) for (i = -3; i <= 3; i++) addSnow(s, (b.x + i * 5 - (s.x0 || 0)) / (s.ground ? W : s.x1 - s.x0), b.m * .13, 1.3);
     if (s) s.hot = last + 200;
   }
-  // Сніжка влучила в саму плитку: сніг прилипає до неї, потім сповзає й тане. Слід — дитина картки, тож рухається з нею
+  // Відстань до краю блока (заокруглений прямокутник, <0 — усередині) і нормаль назовні
+  function edgeDist(s, x, y) {
+    var hw = (s.x1 - s.x0) / 2, hh = s.lh / 2, dx = x - s.x0 - hw, dy = y - s.top - hh, r = Math.min(s.r, hw, hh);
+    var sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, qx = dx * sx - hw + r, qy = dy * sy - hh + r;
+    if (qx > 0 && qy > 0) { var l = Math.sqrt(qx * qx + qy * qy) || 1; return [l - r, qx / l * sx, qy / l * sy]; }
+    return qx > qy ? [qx - r, sx, 0] : [qy - r, 0, sy];
+  }
+  // Сніжка розбилась об край: сплющена грудка прилипає до нього, потім сповзає й тане.
+  // Слід — дитина блока, тож рухається разом із ним
   var marks = 0;
-  function hitTile(b, s) {
-    var el = s.el, q = el.getBoundingClientRect(), R = b.r * 1.5 + 6, S = Math.ceil(R * 4.4), sc = Math.min(dpr, 2), i, a;
-    splat(b, null);
-    var push = Math.min(5, b.r * .35), sp = Math.hypot(b.vx, b.vy) || 1;      // плитка здригається від удару
-    if (s.host.animate) s.host.animate([{ translate: '0 0' }, { translate: b.vx / sp * push + 'px ' + b.vy / sp * push + 'px', offset: .2 }, { translate: -b.vx / sp * push * .3 + 'px ' + -b.vy / sp * push * .3 + 'px', offset: .55 }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' });
-    if (marks > 9 || !el.animate) return;
-    var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = S * sc; c.setAttribute('aria-hidden', 'true');
-    c.style.cssText = 'position:absolute;pointer-events:none;z-index:2;width:' + S + 'px;height:' + S + 'px;left:' + (b.x - q.left - S / 2) + 'px;top:' + (b.y - q.top - S / 2) + 'px';
-    x.setTransform(sc, 0, 0, sc, S / 2 * sc, S / 2 * sc);
-    x.shadowColor = light ? 'rgba(40,84,130,.5)' : 'rgba(0,10,24,.5)'; x.shadowBlur = 5 * sc; x.shadowOffsetY = 1.5 * sc;
-    var blobs = [[0, 0, R * .72]], dir = Math.atan2(b.vy, b.vx);
-    for (i = 0; i < 11; i++) { a = i / 11 * 6.283 + Math.random() * .4; var rr = R * (.45 + Math.random() * .4); blobs.push([Math.cos(a) * rr, Math.sin(a) * rr, R * (.2 + Math.random() * .22)]); }
-    for (i = 0; i < 20; i++) {                       // бризки, більше в напрямку кидка
-      a = i % 3 ? dir + (Math.random() - .5) * 2 : Math.random() * 6.283; var far = R * (1.1 + Math.random() * .85);
-      blobs.push([Math.cos(a) * far, Math.sin(a) * far, R * (.03 + Math.random() * .1)]);
+  function hitEdge(b, s, e) {
+    var nx = e[1], ny = e[2], px = b.x - nx * e[0], py = b.y - ny * e[0], i, a, R = b.r * 1.25 + 4;
+    var hit = Math.min(1, Math.abs(b.vx * nx + b.vy * ny) / 900);
+    for (i = 0; i < 10 + b.r * (1 + hit); i++) {                 // бризки відлітають від краю віялом
+      a = Math.atan2(ny, nx) + (Math.random() - .5) * 2.7; var v = (60 + Math.random() * 230) * (.5 + hit);
+      puff(px + nx * 3, py + ny * 3, Math.cos(a) * v + (Math.random() - .5) * 40, Math.sin(a) * v - 30, 1.8 + Math.random() * b.r * .3);
     }
-    x.fillStyle = light ? '#f7fbff' : '#eef5fc'; x.beginPath();
+    if (s.host.animate) { var k = (1 + b.r * .3) * (.4 + hit); s.host.animate([{ translate: '0 0' }, { translate: -nx * k + 'px ' + -ny * k + 'px', offset: .2 }, { translate: nx * k * .3 + 'px ' + ny * k * .3 + 'px', offset: .55 }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' }); }
+    if (ny < -.75) { for (i = -3; i <= 3; i++) addSnow(s, (px + i * 5 - s.x0) / (s.x1 - s.x0), b.m * .13, 1.3); s.hot = last + 200; return; }   // зверху сніг просто додається до намету
+    if (marks > 11 || !s.host.animate) return;
+    var q = s.host.getBoundingClientRect(), S = Math.ceil(R * 4), sc = Math.min(dpr, 2), c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = S * sc; c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:absolute;pointer-events:none;z-index:4;width:' + S + 'px;height:' + S + 'px;left:' + (px - q.left - S / 2) + 'px;top:' + (py - q.top - S / 2) + 'px';
+    x.setTransform(sc, 0, 0, sc, S / 2 * sc, S / 2 * sc);
+    x.shadowColor = light ? 'rgba(40,84,130,.45)' : 'rgba(0,10,24,.5)'; x.shadowBlur = 4 * sc; x.shadowOffsetY = 1.5 * sc;
+    var blobs = [], tx = -ny, ty = nx, put = function (t, n, r) { blobs.push([tx * t + nx * n, ty * t + ny * n, r]); };   // t — уздовж краю, n — назовні
+    for (i = 0; i < 13; i++) { var u = i / 6 - 1, f = 1 - u * u * .75; put(u * R * 1.15, R * (.1 + Math.random() * .22) * f, R * (.2 + .28 * f * (.75 + Math.random() * .4))); }
+    for (i = 0; i < 12; i++) put((Math.random() - .5) * R * 3, (Math.random() - .35) * R * .8, R * (.04 + Math.random() * .08));
+    x.fillStyle = light ? '#f9fcff' : '#eef5fc'; x.beginPath();
     blobs.forEach(function (o) { x.moveTo(o[0] + o[2], o[1]); x.arc(o[0], o[1], o[2], 0, 6.2832); }); x.fill();
     x.shadowColor = 'transparent'; x.globalCompositeOperation = 'source-atop';
-    blobs.slice(0, 12).forEach(function (o) {        // грудки: світло згори зліва, синя тінь знизу
-      var g = x.createRadialGradient(o[0] - o[2] * .35, o[1] - o[2] * .45, o[2] * .1, o[0], o[1], o[2] * 1.1);
-      g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.65, 'rgba(248,251,254,.55)'); g.addColorStop(1, 'rgba(168,196,224,.13)');
-      x.fillStyle = g; x.beginPath(); x.arc(o[0], o[1], o[2], 0, 6.2832); x.fill();
-    });
-    var sh = x.createLinearGradient(-R * .5, -R, R * .4, R); sh.addColorStop(.45, 'rgba(120,158,200,0)'); sh.addColorStop(1, 'rgba(120,158,200,.5)');   // спільна тінь: одна грудка, а не піна
+    var sh = x.createLinearGradient(-R * .4, -R, R * .4, R); sh.addColorStop(.3, 'rgba(120,158,200,0)'); sh.addColorStop(1, 'rgba(120,158,200,.5)');
     x.fillStyle = sh; x.fillRect(-S / 2, -S / 2, S, S);
-    el.appendChild(c); marks++;
-    c.animate([{ scale: .45, offset: 0 }, { scale: 1.06, offset: .7 }, { scale: 1 }], { duration: 150, easing: 'ease-out' });
-    c.animate([{ transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(4px) scale(.98,1.04)', opacity: 1, offset: .4, easing: 'ease-in' }, { transform: 'translateY(' + (26 + R) + 'px) scale(.72,1.3)', opacity: 0 }], { duration: 5200, fill: 'forwards' })
+    s.host.appendChild(c); marks++;
+    c.animate([{ scale: .5 }, { scale: 1.08, offset: .7 }, { scale: 1 }], { duration: 140, easing: 'ease-out' });
+    var side = Math.abs(nx) > .5, drop = side ? 30 + R : 12;     // з боку сповзає вздовж краю, знизу — зривається краплею
+    c.animate([{ transform: 'none', opacity: 1, easing: 'ease-in' }, { transform: 'translateY(4px) scale(.98,1.05)', opacity: 1, offset: .45, easing: 'ease-in' }, { transform: 'translateY(' + drop + 'px) scale(.7,1.3)', opacity: 0 }], { duration: 5200, fill: 'forwards' })
       .onfinish = function () { c.remove(); marks--; };
-  }
-  function tileAt(x, y) {
-    for (var i = 0; i < surfaces.length; i++) { var s = surfaces[i]; if (!s.logo && s.op > .9 && x > s.x0 && x < s.x1 && y > s.top && y < s.top + s.lh && s.el.matches('.link-card')) return s; }
   }
   function updateBalls(dt) {
     if (hand) drawBall(ptr.x, ptr.y, ballR(hand.m));
     for (var i = balls.length - 1; i >= 0; i--) {
-      var b = balls[i], py = b.y, done = false, k;
-      b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.age += dt;
-      var man = manAt(b.x, b.y, b.r);
-      if (man) { breakMan(man, b.vx, b.vy); splat(b, null); done = true; }
-      // кинута сніжка спершу летить углиб екрана й б'є в плитку під собою; відпущена без розмаху просто падає
-      if (!done && b.fly && b.age >= b.fly) { b.fly = 0; var tl = tileAt(b.x, b.y); if (tl) { hitTile(b, tl); done = true; } }
-      for (k = 0; !done && !b.fly && b.vy > 0 && k < surfaces.length; k++) {
-        var s = surfaces[k];
-        if (s.logo || s.op < .9 || b.x < s.x0 || b.x > s.x1) continue;
-        var ty = yTop(s, b.x) - colAt(s, (b.x - s.x0) / (s.x1 - s.x0)) * .5;
-        if (py <= ty && b.y >= ty) { b.y = ty; splat(b, s); done = true; }
+      var b = balls[i], done = false, k, n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 7)), sd = dt / n;
+      while (n-- && !done) {                         // дрібні кроки, щоб швидка сніжка не проскочила крізь край
+        b.vy += 1500 * sd; b.x += b.vx * sd; b.y += b.vy * sd;
+        var man = manAt(b.x, b.y, b.r);
+        if (man) { breakMan(man, b.vx, b.vy); splat(b, null); done = true; }
+        for (k = 0; !done && k < surfaces.length; k++) {
+          var s = surfaces[k]; if (s.logo || s.op < .9) continue;
+          var e = edgeDist(s, b.x, b.y), was = b.free.indexOf(s);
+          if (!b.seen && e[0] < 0) { b.free.push(s); continue; }    // кинута з-над блока: спершу вилітає з нього
+          if (was >= 0) { if (e[0] > b.r * .5) b.free.splice(was, 1); continue; }
+          if (e[0] < b.r * .5 && b.vx * e[1] + b.vy * e[2] < 0) { hitEdge(b, s, e); done = true; }
+        }
+        b.seen = true;
       }
       if (!done && b.y > H - 6 && b.x > 0 && b.x < W) { b.y = H - 6; splat(b, ground); done = true; }
       if (done || b.x < -40 || b.x > W + 40 || b.y > H + 40) { balls.splice(i, 1); continue; }
-      drawBall(b.x, b.y, b.fly ? b.r * (1.12 - .3 * b.age / b.fly) : b.r);
+      drawBall(b.x, b.y, b.r);
     }
   }
 
