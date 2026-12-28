@@ -833,7 +833,7 @@
 
     .container.ready .profile-title {
       animation: revealUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      animation-delay: 0.28s;
+      animation-delay: 0.5s;   /* після прольоту знака з інтро */
     }
 
     .container.ready .username-badge {
@@ -1567,6 +1567,10 @@
 
     html.ice .link-subtitle,
     html.ice .link-card:not(.is-lead) .nested-btn:not(.is-primary):not(.copied) .nested-btn-badge { color: color-mix(in srgb, var(--subtext) 72%, var(--text)); }
+
+    /* Запотіле замерзле скло на фото: протирається курсором чи пальцем (js/ice.js) */
+    .insta-preview-card > canvas.frost { position: absolute; inset: 0; width: 100%; height: 100%; }
+    html.ice .insta-preview-card:hover .insta-preview-img { transform: none; }
 
     /* Кнопки — відполіровані місця на льоду */
     html.ice:not([data-theme="aqua"]) .nested-btn:not(.is-primary):not(.copied) {
@@ -2533,7 +2537,11 @@
 <body>
   <!-- Інтро: монограма АГ (відтворює ролик; кожне завантаження, клік — пропустити) -->
   <style>
-    #intro-logo{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg);animation:ilBg 2.35s linear forwards}
+    #intro-logo{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+    /* Поки знак летить на своє місце, той, що на сторінці, захований */
+    html.logo-fly .avatar-mark{visibility:hidden}
+    #intro-logo.fly{pointer-events:none;background:transparent;transition:background-color .55s ease-out}
+    #intro-logo.fade{opacity:0;transition:opacity .3s ease-in}
     #intro-logo svg{width:clamp(150px,24vw,300px);height:auto;overflow:visible;color:var(--text)}
     #intro-logo .ip{animation:2.35s linear both}
     #intro-logo .ia{animation-name:ilA}
@@ -2549,7 +2557,6 @@
     #intro-logo .il-m{animation-name:ilM}
     @keyframes ilS{0%,55.3%{opacity:1}55.31%,100%{opacity:0}}
     @keyframes ilM{0%,55.3%{opacity:0}55.31%,100%{opacity:1}}
-    @keyframes ilBg{0%,87.2%{opacity:1;animation-timing-function:ease-in}100%{opacity:0;visibility:hidden}}
   </style>
   <div id="intro-logo" aria-hidden="true">
     <svg viewBox="357 190 224 160">
@@ -2564,13 +2571,39 @@
     </svg>
   </div>
   <script>(function(){var el=document.getElementById('intro-logo');
-  // Інтро грає при кожному завантаженні (і при оновленні); анімація появи блоків стартує, коли воно починає згасати
+  // Інтро грає при кожному завантаженні (і при оновленні). Наприкінці знак не зникає, а перелітає на місце логотипа біля імені;
+  // поява блоків стартує разом із перельотом
+  var root=document.documentElement,svg=el.firstElementChild;
   var fin=function(){if(window.__introWait){window.__introWait=false;window.dispatchEvent(new Event('introdone'))}};
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}}catch(e){}
-  window.__introWait=true;
+  window.__introWait=true;root.classList.add('logo-fly');
   // відстань, з якої штрихи в'їжджають із країв екрана (в одиницях SVG)
-  var sc=el.firstElementChild.getBoundingClientRect().width/224;el.style.setProperty('--d',Math.ceil(Math.max(innerWidth,innerHeight)/sc/1.6));
-  var done=function(){fin();el&&el.remove();el=null};el.addEventListener('click',done);setTimeout(fin,2050);setTimeout(done,2450)})();</script>
+  var sc=svg.getBoundingClientRect().width/224;el.style.setProperty('--d',Math.ceil(Math.max(innerWidth,innerHeight)/sc/1.6));
+  var done=function(){fin();root.classList.remove('logo-fly');el&&el.remove();el=null};
+  var mix=function(a,b,k){return 'rgb('+a.map(function(v,i){return Math.round(v+(b[i]-v)*k)}).join(',')+')'};
+  var fly=function(){
+    if(!el)return;fin();
+    var box=document.querySelector('.avatar-wrapper'),mark=document.querySelector('.avatar-mark'),q=box&&box.getBoundingClientRect();
+    // сторінку відкрито прокрученою (логотипа не видно) — просто згасаємо
+    if(!q||q.bottom<20||q.top>innerHeight-20){root.classList.remove('logo-fly');el.classList.add('fade');setTimeout(done,320);return}
+    // знак у SVG: центр (470.4; 270.3), ширина 164.8; у масці логотипа межі взято за щільною частиною (навколо знака там ще м'яке сяйво)
+    var b=svg.getBoundingClientRect(),z=b.width/224,x0=b.left+113.4*z,y0=b.top+80.3*z,t0=performance.now(),T=880;
+    var from=(getComputedStyle(svg).color.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);
+    var th=root.getAttribute('data-theme'),dark=th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches,to=dark?[25,25,25]:[255,255,255];
+    svg.style.transformOrigin=113.4*z+'px '+80.3*z+'px';svg.style.willChange='transform';el.classList.add('fly');
+    var io=function(k,a){k=k<0?0:k>1?1:k;return k<a?Math.pow(k/a,3)*a:1-Math.pow((1-k)/(1-a),3)*(1-a)};   // м'який розгін, довге гальмування
+    (function step(now){
+      if(!el)return;
+      var m=mark.offsetWidth,k=Math.min(1,Math.max(0,now-t0)/T),r=box.getBoundingClientRect(),ex=io(k,.36),ey=io(k,.28),es=io(k,.32);   // різний хід по осях дає легку дугу
+      var s1=m*0.6525/(164.8*z),op=+getComputedStyle(box).opacity;
+      var x=x0+(r.left+r.width/2+m*0.0012-x0)*ex,y=y0+(r.top+r.height/2+m*-0.0012-y0)*ey;
+      svg.style.transform='translate('+(x-x0)+'px,'+(y-y0)+'px) scale('+Math.exp(Math.log(s1)*es)+')';
+      // колір міняється, лише коли під знаком уже є коло — інакше білий знак зник би на білому тлі
+      svg.style.color=mix(from,to,Math.min(op,Math.max(0,(k-.45)/.4)));
+      if((k<1||op<.98)&&now-t0<5000)requestAnimationFrame(step);
+      else{root.classList.remove('logo-fly');svg.style.transition='opacity .22s';svg.style.opacity=0;setTimeout(done,240)}   // справжній логотип уже під ним, перехід непомітний
+    })(t0)};
+  el.addEventListener('click',done);setTimeout(fly,1800)})();</script>
 
 
   <canvas id="rayCanvas"></canvas>
@@ -2702,7 +2735,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.2",
+      footer: "Артем Гай · 2026 · v5.4",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -5746,7 +5779,7 @@
   <script src="js/egg3d.js?v=20261128b"></script>
   <!-- Фонове світіння у WebGL2 з дизерінгом (запасний варіант — CSS-плями) -->
   <script src="js/glow-gl.js?v=20261201c"></script>
-  <script src="js/ice.js?v=20261228a" defer></script>
-  <script src="js/snow.js?v=20261228a" defer></script>
+  <script src="js/ice.js?v=20261228c" defer></script>
+  <script src="js/snow.js?v=20261228c" defer></script>
 </body>
 </html>
