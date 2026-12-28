@@ -43,7 +43,7 @@
       #else
       precision mediump float;
       #endif
-      uniform vec2 res, mouse, ring[8]; uniform vec3 col, col2; uniform vec4 wave[16], box; uniform float t, cell, beat, round; uniform int rings, taps;   // скільки хвиль зараз живих
+      uniform vec2 res, mouse, ring[8]; uniform vec3 col, col2; uniform vec4 wave[16], box; uniform float t, cell, beat, round; uniform sampler2D photo; uniform float shot, light; uniform int rings, taps;   // скільки хвиль зараз живих
 
       // повільний «рідкий» шум: крапки набухають і перетікають, як жива тканина
       float field(vec2 p) {
@@ -97,7 +97,16 @@
         float a = (1. - smoothstep(r - .06, r + .02, length(q - id - .5 - off))) * smoothstep(.02, .09, r);
         vec3 tint = mix(col, col2, smoothstep(.2, .8, field(cpx / (cell * 40.) + 3.)));
         float lit = .46 + .14 * sin(phase * 1.3) + .4 * min(1., w.x * 1.5 + w.y);
-        gl_FragColor = vec4(tint * a * lit, 1.);
+        // фон-фото: кожна крапка бере колір розмитої фотографії у своєму центрі
+        vec3 ph = texture2D(photo, cpx / res).rgb;
+        float lum = max(ph.r, max(ph.g, ph.b));
+        float rp = sqrt(lum) * .47 * (1. + .14 * sin(phase)) * (.86 + .28 * v);
+        rp += .25 * exp(-dot(cpx - mouse, cpx - mouse) / (cell * cell * 45.)) + beat * .03 + w.x + w.y;
+        rp = min(rp, .53);
+        float ap = (1. - smoothstep(rp - .06, rp + .02, length(q - id - .5 - off * .4))) * smoothstep(.02, .09, rp);
+        vec3 under = texture2D(photo, px / res).rgb * light * .3;   // ледь помітне фото в проміжках
+        vec3 dots = min(ph * 1.2, 1.) * light * (1. + .12 * sin(phase * 1.3)) + tint * min(1., w.x * 1.6 + w.y) * .5;
+        gl_FragColor = vec4(mix(tint * a * lit, mix(under, dots, ap), shot), 1.);
       }`));
     gl.linkProgram(prog);
     if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
@@ -107,12 +116,74 @@
       const p = gl.getAttribLocation(prog, 'p');
       gl.enableVertexAttribArray(p);
       gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 'ring[0]', 'box', 't', 'cell', 'beat', 'round', 'rings', 'taps'].map((n) => [n, gl.getUniformLocation(prog, n)]));
+      U = Object.fromEntries(['res', 'mouse', 'col', 'col2', 'wave[0]', 'ring[0]', 'box', 't', 'cell', 'beat', 'round', 'rings', 'taps', 'photo', 'shot', 'light'].map((n) => [n, gl.getUniformLocation(prog, n)]));
     }
+  }
+
+  // ---------- фото на фоні ----------
+  // Джерело: обкладинка, що зараз «задає колір», власне фото або нічого. Налаштовується в профілі.
+  const BG_KEY = 'songrate_bg', PHOTO_KEY = 'songrate_bg_photo';
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+  const bg = { mode: 'cover', blur: 60, light: 45 };
+  try { Object.assign(bg, JSON.parse(store.get(BG_KEY)) || {}); } catch (e) {}
+  const stage = document.createElement('canvas'), next = document.createElement('canvas');
+  stage.width = stage.height = next.width = next.height = 256;
+  let coverSrc = null, picture = null, fading = 0, shot = 0, tex = null, wanted = 0;
+
+  // кадруємо під пропорції екрана й розмиваємо: зменшуємо картинку, потім поступово розтягуємо назад
+  function develop() {
+    if (!picture) return;
+    const screenRatio = innerWidth / innerHeight, ratio = picture.width / picture.height;
+    const sw = ratio > screenRatio ? picture.height * screenRatio : picture.width;
+    const sh = ratio > screenRatio ? picture.height : picture.width / screenRatio;
+    let size = Math.round(160 - bg.blur * 1.52);   // 160 — майже різко, 8 — суцільні плями
+    let step = document.createElement('canvas');
+    step.width = step.height = size;
+    step.getContext('2d').drawImage(picture, (picture.width - sw) / 2, (picture.height - sh) / 2, sw, sh, 0, 0, size, size);
+    while (size < 256) {
+      size = Math.min(256, size * 2);
+      const bigger = document.createElement('canvas');
+      bigger.width = bigger.height = size;
+      bigger.getContext('2d').drawImage(step, 0, 0, size, size);
+      step = bigger;
+    }
+    next.getContext('2d').drawImage(step, 0, 0);
+    fading = still.matches || !shot ? 1 : 30;
+    if (still.matches) { frame(performance.now()); }
+  }
+  function source() {
+    const src = bg.mode === 'photo' ? store.get(PHOTO_KEY) : bg.mode === 'cover' ? coverSrc : null;
+    const ticket = ++wanted;
+    if (!src) { picture = null; if (still.matches) frame(performance.now()); return; }
+    const img = new Image();
+    if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+    img.onload = () => { if (ticket === wanted) { picture = img; develop(); } };
+    img.src = src;
+  }
+  function cover(src) {
+    if (!src || src === coverSrc) return;
+    coverSrc = src;
+    if (bg.mode === 'cover') source();
   }
 
   function frame(now) {
     if (!U) return;
+    shot = still.matches ? (picture ? 1 : 0) : shot + ((picture ? 1 : 0) - shot) * 0.08;
+    if (fading > 0) {   // плавна зміна кадру
+      const ctx = stage.getContext('2d');
+      ctx.globalAlpha = fading === 1 ? 1 : 0.14;
+      ctx.drawImage(next, 0, 0);
+      fading--;
+      if (!tex) {
+        tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, stage);
+    }
+    gl.uniform1i(U.photo, 0);
+    gl.uniform1f(U.shot, tex ? shot : 0);
+    gl.uniform1f(U.light, bg.light / 100);
     mouse.x += (mouse.tx - mouse.x) * 0.18; mouse.y += (mouse.ty - mouse.y) * 0.18;
     for (let i = 0; i < 3; i++) col[i] = still.matches ? target[i] / 255 : col[i] + (target[i] / 255 - col[i]) * 0.07;
     for (let i = 0; i < 3; i++) col2[i] = still.matches ? target2[i] / 255 : col2[i] + (target2[i] / 255 - col2[i]) * 0.07;
@@ -239,7 +310,7 @@
     if (now - last > 22) { last = now; follow(); frame(now); }
     if (!still.matches) requestAnimationFrame(loop);
   }
-  addEventListener('resize', size);
+  addEventListener('resize', () => { size(); develop(); });
   addEventListener('pointermove', (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; }, { passive: true });
   addEventListener('pointerdown', (e) => {
     mouse.tx = e.clientX; mouse.ty = e.clientY;
@@ -399,6 +470,7 @@
       info.set(el, { src, ...made });
       el.src = made.dots;
     }
+    if (!coverSrc) cover(src);   // перша ж обкладинка на головній стає фоном
     pageAccent();
   }
 
@@ -433,10 +505,11 @@
   let hovered = null;
   // без наведення колір задає обкладинка відкритого екрана
   function pageAccent() {
-    if (hovered) { const h = info.get(coverIn(hovered)); return accent(h?.rgb, h?.rgb2); }
+    if (hovered) { const h = info.get(coverIn(hovered)); cover(h?.src); return accent(h?.rgb, h?.rgb2); }
     const el = visible('#rating-cover-img') || visible('#summary-album-cover') || visible('#album-page-cover') || visible('#view-battle .battle-cover img:not(.ht-full)');
     const d = el && !blind(el) ? info.get(el) : null;
     accent(d?.rgb, d?.rgb2);
+    cover(d?.src);
   }
   function hover(box) {
     if (box === hovered) return;
@@ -504,6 +577,46 @@
   const addBulbs = (n) => { if (n.nodeType !== 1) return; if (n.matches(LOADING)) bulbs(n); n.querySelectorAll(LOADING).forEach(bulbs); };
   addBulbs(document.body);
   new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(addBulbs))).observe(document.body, { subtree: true, childList: true });
+
+  // ---------- налаштування фону в профілі ----------
+  (() => {
+    const box = document.getElementById('bg-settings');
+    if (!box) return;
+    const blur = document.getElementById('bg-blur'), light = document.getElementById('bg-light'), file = document.getElementById('bg-file');
+    blur.value = bg.blur; light.value = bg.light;
+    const mark = () => box.querySelectorAll('[data-bg]').forEach((b) => {
+      b.classList.toggle('btn-primary', b.dataset.bg === bg.mode);
+      b.classList.toggle('btn-inactive', b.dataset.bg !== bg.mode);
+      b.setAttribute('aria-pressed', b.dataset.bg === bg.mode);
+    });
+    const save = () => store.set(BG_KEY, JSON.stringify(bg));
+    box.querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.bg === 'photo' && !store.get(PHOTO_KEY)) { file.click(); return; }
+      bg.mode = b.dataset.bg; save(); mark(); source();
+    }));
+    document.getElementById('bg-upload').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const f = file.files[0];
+      file.value = '';
+      if (!f) return;
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 640 / Math.max(img.width, img.height));
+        const cv2 = document.createElement('canvas');
+        cv2.width = Math.round(img.width * k); cv2.height = Math.round(img.height * k);
+        cv2.getContext('2d').drawImage(img, 0, 0, cv2.width, cv2.height);
+        URL.revokeObjectURL(url);
+        if (!store.set(PHOTO_KEY, cv2.toDataURL('image/jpeg', 0.82))) { window.showToast?.('Не вдалося зберегти фото: сховище браузера переповнене'); return; }
+        bg.mode = 'photo'; save(); mark(); source();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); window.showToast?.('Не вдалося відкрити це фото'); };
+      img.src = url;
+    });
+    blur.addEventListener('input', () => { bg.blur = +blur.value; save(); develop(); });
+    light.addEventListener('input', () => { bg.light = +light.value; save(); if (still.matches) frame(performance.now()); });
+    mark();
+    source();
+  })();
 
   // ---------- повзунки: один вигляд на весь сайт — крапки, що ростуть, і біла ручка ----------
   function ramp(host, n) {

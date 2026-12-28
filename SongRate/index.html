@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="style.css?v=20261205g">
   <link rel="stylesheet" href="features.css?v=20261205f">
   <link rel="stylesheet" href="polish.css?v=20261205k">
-  <link rel="stylesheet" href="halftone.css?v=20261228o">
+  <link rel="stylesheet" href="halftone.css?v=20261229a">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -397,7 +397,7 @@
         <div class="profile-top">
           <button type="button" class="avatar-wrap avatar-editable" id="btn-avatar-edit" aria-label="Змінити аватарку">
             <img id="profile-avatar-img" src="icons/artist-placeholder.svg" alt="Аватарка">
-            <span class="avatar-edit-badge" aria-hidden="true">✎</span>
+            <span class="avatar-edit-badge" aria-hidden="true"><svg class="sr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></span>
           </button>
           <input type="file" id="avatar-file-input" accept="image/*" hidden>
           <div class="profile-info">
@@ -426,6 +426,20 @@
           <div class="genres-chips" id="profile-top-genres">
             <span class="genre-chip empty">Поки немає оцінок</span>
           </div>
+        </div>
+
+        <div class="profile-settings-block" id="bg-settings">
+          <h3 class="section-title">Налаштування фону</h3>
+          <div class="bg-modes" role="group" aria-label="Фон сайту">
+            <button type="button" class="btn btn-inactive" data-bg="cover">Обкладинка</button>
+            <button type="button" class="btn btn-inactive" data-bg="photo">Моє фото</button>
+            <button type="button" class="btn btn-inactive" data-bg="plain">Без фото</button>
+            <button type="button" class="btn btn-inactive" id="bg-upload">Завантажити фото</button>
+            <input type="file" id="bg-file" accept="image/*" hidden>
+          </div>
+          <label class="bg-slider">Розмиття <input type="range" id="bg-blur" min="0" max="100" value="60"></label>
+          <label class="bg-slider">Яскравість <input type="range" id="bg-light" min="10" max="100" value="45"></label>
+          <p class="item-sub">Зберігається тільки в цьому браузері.</p>
         </div>
 
         <div class="profile-history-block">
@@ -591,9 +605,9 @@
 
   <script src="api.js?v=20261205a"></script>
   <script src="app.js?v=20261228k"></script>
-  <script src="features.js?v=20261228a"></script>
-  <script src="smart.js?v=20261205f"></script>
+  <script src="features.js?v=20261229a"></script>
+  <script src="smart.js?v=20261229a"></script>
   <script src="share-card.js?v=20261228k"></script>
-  <script src="halftone.js?v=20261228p"></script>
+  <script src="halftone.js?v=20261229a"></script>
 </body>
 </html>

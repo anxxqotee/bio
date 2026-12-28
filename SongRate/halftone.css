@@ -8,7 +8,7 @@
 @property --ht-r { syntax: '<length>'; inherits: false; initial-value: 9px; }
 
 :root {
-  --r: 8px; --bw: 2px; --h: 46px;
+  --r: 8px; --bw: 3px; --h: 46px;
   --line: color-mix(in srgb, var(--ac) 38%, #262626);
   --font-dot: 'Handjet', var(--font-main);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -258,3 +258,27 @@ html.sr-play .battle-ranking { max-height: 28dvh; margin-block: 0; width: 100%; 
   html.sr-play .battle-ranking { grid-column: 2; grid-row: 1 / span 3; max-height: 52dvh; }
   html.sr-play .battle-actions { grid-column: 1 / -1; margin-top: 8px; }
 }
+
+/* ---------- усі межі — крапками ---------- */
+.frosted, .header.frosted, .bottom-nav.frosted, .modal-card.frosted, .sc-card.frosted, .search-dropdown,
+.music-card, .mode-card, .history-item-card, .stat-card, .highlight-item, .home-hero, .battle-card, .skeleton-card,
+.wide-page-card, .rating-layout-card, .leaderboard-card, .roulette-card, .overall-badge-compact, .album-track-row,
+.hero-stats div, .liquid-score-bubble, .volume-popup, .toast-notify, .genre-chip, .hero-avatar, .avatar-wrap,
+.btn, .tab-btn, .find-chip, .find-clear, .sc-ratio-btn, .quiz-opt, .action-round-btn, .icon-btn, .playback-btn, .blind-btn, .mode-vol-btn, .bottom-nav button, .profile-btn,
+.search-box input, .find-box, .username-input, .form-group input, .picker-search input, .site-footer p, .sc-ratio {
+  border-style: dotted !important;
+}
+.rating-top-bar, .profile-top, .sidebar-header, .modal-header { border-bottom: var(--bw) dotted var(--line); }
+.hero-avatar, .avatar-wrap { border-width: var(--bw); border-color: var(--ac); }
+/* лінійні значки всередині сторінки — теж із крапок */
+svg[stroke="currentColor"] { stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: .01 3; }
+
+/* ---------- налаштування фону ---------- */
+.profile-settings-block { display: flex; flex-direction: column; gap: 14px; margin: 26px 0; }
+.bg-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.bg-slider { display: flex; align-items: center; gap: 14px; font: 700 1.2rem var(--font-dot); }
+.bg-slider .ht-range { width: min(280px, 55vw); margin-left: auto; }
+@media (min-width: 701px) { .bg-slider { max-width: 460px; } }
+.avatar-edit-badge .sr-ic { width: 14px; height: 14px; }
+.action-round-btn .svg-icon, .icon-btn .svg-icon { width: 24px; height: 24px; }
+.search-box .icon-btn .svg-icon { width: 22px; height: 22px; }

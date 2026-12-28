@@ -707,7 +707,7 @@
       <p class="view-subtitle quiz-album">${esc(quiz.album.title)} — ${esc(quiz.album.artist)}</p>
       <div class="quiz-options">${options.map((o) => `<button class="btn btn-inactive quiz-opt" data-id="${esc(o.id)}">${esc(o.title)}</button>`).join('')}</div>
       <div class="quiz-footer">
-        <button class="btn btn-inactive" id="quiz-more">▶ Ще 5 секунд (−25)</button>
+        <button class="btn btn-inactive" id="quiz-more"><img src="icons/play.svg" alt="" class="svg-icon btn-icon">Ще 5 секунд (−25)</button>
       </div>`;
     $('quiz-disc').addEventListener('click', () => playQuizSnippet(5));
     $('quiz-more').addEventListener('click', () => {
