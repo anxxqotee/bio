@@ -248,6 +248,35 @@
   size();
   requestAnimationFrame(loop);
 
+  // ---------- режими оцінювання: без гортання, усе на одному екрані ----------
+  // Спершу CSS стискає обкладинки під висоту екрана; якщо все одно не влазить — зменшуємо картку цілком.
+  const PLAY = ['view-rating', 'view-battle', 'view-quiz'].map((id) => document.getElementById(id)).filter(Boolean);
+  let fitted = null, queued = false;
+  function fit() {
+    queued = false;
+    const view = PLAY.find((v) => !v.classList.contains('hidden'));
+    const card = view ? view.firstElementChild : null;
+    if (root.classList.contains('sr-play') !== !!view) {
+      root.classList.toggle('sr-play', !!view);
+      if (view) scrollTo(0, 0);
+    }
+    if (fitted && fitted !== card) fitted.style.zoom = '';
+    fitted = card;
+    if (!card) return;
+    card.style.zoom = '';
+    const free = innerHeight - (card.getBoundingClientRect().top + scrollY) - 10;
+    const need = card.getBoundingClientRect().height;
+    if (need > free) card.style.zoom = Math.max(0.55, free / need).toFixed(3);
+  }
+  const refit = () => { if (!queued) { queued = true; requestAnimationFrame(fit); } };
+  const sizes = new ResizeObserver(refit);
+  for (const view of PLAY) {
+    new MutationObserver(refit).observe(view, { attributes: true, attributeFilter: ['class'] });
+    if (view.firstElementChild) sizes.observe(view.firstElementChild);
+  }
+  addEventListener('resize', refit);
+  refit();
+
   // ---------- обкладинки ----------
   const COVERS = '.card-thumb, #album-page-cover, #rating-cover-img, #summary-album-cover, .battle-cover img:not(.ht-full)';
   const cache = new Map();   // адреса оригіналу → Promise<{ dots, rgb } | null>

@@ -215,3 +215,35 @@ body.sr-blind-active #rating-mode-tag[id]::after { display: inline-block; margin
 @keyframes htBulb { 0%, 100% { transform: scale(.18); opacity: .45; } 45% { transform: scale(1); opacity: 1; } }
 
 .battle-pick { white-space: nowrap; padding: 0 10px !important; }
+
+/* ---------- режими оцінювання: один екран без гортання ---------- */
+html.sr-play, html.sr-play body { height: 100%; min-height: 0 !important; overflow: hidden !important; overscroll-behavior: none; }
+html.sr-play .site-footer { display: none; }
+html.sr-play .app-container { padding-top: 12px; padding-bottom: 0; }
+html.sr-play .cover-player-container { width: min(320px, 40dvh); height: min(320px, 40dvh); }
+html.sr-play .quiz-disc { width: min(220px, 26dvh); height: min(220px, 26dvh); }
+html.sr-play .battle-ranking { max-height: 24dvh; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 701px) {
+  html.sr-play .rating-main-grid { grid-template-columns: auto minmax(0, 1fr); }
+  html.sr-play .battle-card .battle-cover { width: min(220px, 30dvh); height: auto; aspect-ratio: 1; margin-inline: auto; }
+}
+@media (max-width: 700px) {
+  html.sr-play .app-container { padding: 8px 10px 0; }
+  html.sr-play .cover-player-container { width: min(230px, 30dvh); height: min(230px, 30dvh); }
+}
+@media (max-height: 860px) {
+  html.sr-play .rating-layout-card, html.sr-play .wide-page-card { padding-top: 14px; padding-bottom: 16px; }
+  html.sr-play .rating-top-bar { margin-bottom: 12px; padding-bottom: 10px; }
+}
+/* фінал батлу високий — без шапки й кубка, щоб не доводилось сильно зменшувати */
+html.sr-play #view-battle:has(.battle-result) .mode-head, html.sr-play .battle-trophy { display: none; }
+html.sr-play .battle-result { gap: 8px; }
+html.sr-play .battle-result .battle-cover.big { width: min(220px, 22dvh); height: auto; aspect-ratio: 1; margin: 0 auto; }
+html.sr-play .battle-ranking { max-height: 28dvh; margin-block: 0; width: 100%; }
+@media (min-width: 701px) {
+  html.sr-play .battle-result { display: grid; grid-template-columns: 260px minmax(0, 420px); justify-content: center; align-items: center; column-gap: 32px; }
+  html.sr-play .battle-result > * { grid-column: 1; justify-self: center; }
+  html.sr-play .battle-result .battle-cover.big { width: min(260px, 36dvh); }
+  html.sr-play .battle-ranking { grid-column: 2; grid-row: 1 / span 3; max-height: 52dvh; }
+  html.sr-play .battle-actions { grid-column: 1 / -1; margin-top: 8px; }
+}
