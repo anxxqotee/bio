@@ -245,6 +245,42 @@
     mouse.tx = e.clientX; mouse.ty = e.clientY;
     wave(e.clientX, e.clientY, 0.55);
   }, { passive: true });
+
+  // ---------- звук кліку по фону ----------
+  // Синтезуємо на місці, без файлів. Тиша — м'який «плюх» у випадковій ноті, під музику — басовий удар.
+  const NOTES = [392, 440, 523.25, 587.33, 659.25];
+  let ac = null;
+  function tone(type, from, to, glide, level, len) {
+    const at = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, at);
+    o.frequency.exponentialRampToValueAtTime(to, at + glide);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(level, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g); g.connect(ac.destination);
+    o.start(at); o.stop(at + len + 0.02);
+  }
+  function click(bass) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    ac = ac || new Ctx();
+    if (ac.state === 'suspended') ac.resume();
+    if (bass) {
+      tone('sine', 120, 42, 0.22, 0.5, 0.55);       // суббас
+      tone('triangle', 240, 84, 0.16, 0.14, 0.28);  // призвук, щоб удар чули й динаміки телефона
+    } else {
+      const f = NOTES[Math.floor(Math.random() * NOTES.length)];
+      tone('sine', f * 1.9, f, 0.07, 0.12, 0.26);
+      tone('sine', f * 3, f * 2, 0.05, 0.035, 0.12);
+    }
+  }
+  // лише порожнє тло: кнопки, повзунки, картки й шапка мовчать. Подія click не спрацьовує під час гортання.
+  const SOLID = 'button, a, input, textarea, select, label, img, header, .frosted, .bottom-nav, .modal-backdrop, .roulette-overlay, .search-box, .ht-range, [role="button"]';
+  addEventListener('click', (e) => {
+    if (!e.isTrusted || e.target.closest(SOLID)) return;
+    click(!!(player && !player.paused && !player.muted));
+  }, true);
   size();
   requestAnimationFrame(loop);
 

@@ -40,7 +40,11 @@
 .hero-hi { font-size: 1.35rem; }
 .stat-num { font-size: clamp(3rem, 2rem + 3vw, 4.2rem); color: var(--ac); }
 .brand-name { font-size: 2rem; background: none; -webkit-text-fill-color: #fff; color: #fff; text-transform: uppercase; }
-.brand-logo { filter: grayscale(1) contrast(1.6); }
+/* знак із крапок: маска, тож перефарбовується разом з обкладинкою */
+.brand-logo { flex: none; width: 40px; height: 40px; background: var(--ac); border-radius: 0 !important;
+  -webkit-mask: url(icons/logo.svg) center / contain no-repeat; mask: url(icons/logo.svg) center / contain no-repeat;
+  transition: transform .5s var(--ease); }
+.brand:hover .brand-logo { transform: rotate(-30deg); }
 .site-footer { font-size: 1rem; }
 .badge-tag, .sidebar-badge, .rec-reason { font-size: .95rem; letter-spacing: .06em; background: var(--ac); color: #000; border: 0; padding: 4px 10px; }
 .badge-tag .sr-ic { color: #000; }
