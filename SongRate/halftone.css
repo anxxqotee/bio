@@ -187,3 +187,13 @@ body.sr-blind-active #rating-mode-tag[id]::after { display: inline-block; margin
   .wide-page-card, .rating-layout-card { --p: 14px; }
   .leaderboard-card, .modal-card, .picker-card, .roulette-card, .sc-card { --p: 16px; }
 }
+
+/* ---------- Підпис унизу: слово, надруковане растром, що тане донизу ---------- */
+.site-footer { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 16px 112px !important; letter-spacing: .08em; color: var(--text-dim); opacity: 1; position: relative; z-index: 1; }
+.site-footer p { background: #000; border: var(--bw) solid var(--line); border-radius: var(--r); padding: 4px 12px; font-size: 1rem; }
+.foot-word { font: 900 clamp(3.6rem, 17vw, 9rem)/1 var(--font-dot); text-transform: uppercase; color: var(--ac); }
+.foot-word.is-screened { width: min(720px, 100%); aspect-ratio: var(--ratio); font-size: 0; background: var(--ac);
+  -webkit-mask: var(--word) center / contain no-repeat; mask: var(--word) center / contain no-repeat; }
+
+/* вікно рулетки на телефоні: «Ще раз» не переноситься */
+.roulette-actions .btn { white-space: nowrap; padding: 0 8px !important; gap: 6px; }

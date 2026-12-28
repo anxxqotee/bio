@@ -253,4 +253,33 @@
 
   // після появи знімаємо маску, щоб не обрізала тіні
   addEventListener('animationend', (e) => { if (e.animationName === 'htIn') e.target.classList.add('ht-done'); });
+
+  // ---------- підпис унизу ----------
+  // малюємо слово раз, «друкуємо» його крапками і беремо як маску: колір лишається живим (var(--ac))
+  document.fonts.load('900 200px Handjet', 'SONGRATE').then(() => {
+    const el = document.querySelector('.foot-word');
+    if (!el) return;
+    const src = document.createElement('canvas'), out = document.createElement('canvas');
+    const s = src.getContext('2d', { willReadFrequently: true });
+    const font = '900 260px Handjet';
+    s.font = font;
+    const m = s.measureText('SONGRATE');
+    const up = Math.ceil(m.actualBoundingBoxAscent), W = Math.ceil(m.width) + 8, H = up + 8;
+    src.width = out.width = W; src.height = out.height = H;
+    s.font = font; s.fillStyle = '#000'; s.fillText('SONGRATE', 4, up + 4);
+    const px = s.getImageData(0, 0, W, H).data;
+    const o = out.getContext('2d');
+    const STEP = 9;
+    for (let y = STEP / 2; y < H; y += STEP) {
+      // угорі крапки зливаються в суцільну літеру, донизу меншають
+      const rad = STEP * (0.72 - 0.54 * Math.max(0, y / H - 0.3) / 0.7);
+      for (let x = STEP / 2; x < W; x += STEP) {
+        if (px[(Math.floor(y) * W + Math.floor(x)) * 4 + 3] < 120) continue;
+        o.beginPath(); o.arc(x, y, rad, 0, 6.2832); o.fill();
+      }
+    }
+    el.style.setProperty('--word', `url(${out.toDataURL()})`);
+    el.style.setProperty('--ratio', `${W} / ${H}`);
+    el.classList.add('is-screened');
+  });
 })();
