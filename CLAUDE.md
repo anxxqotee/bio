@@ -27,7 +27,7 @@ Mention the new version in the reply to the user.
 - Bump `?v=` on `snow.js` in `index.html` when it changes. Measure fps with one page open: parallel headless pages give false drops.
 
 ## New Year (`js/newyear.js`)
-On 1 January 2027 (visitor's local clock) every page load plays fireworks that assemble into "2027", then quiet fireworks behind the tiles until midnight. `?ny` previews it on any day. A tap skips it.
+From 31 December 2026 00:00 to the end of 7 January 2027 (visitor's local clock, owner's dates) every page load plays fireworks that assemble into "2027", then quiet fireworks behind the tiles and in the snow field's sky. Keep the particle counts low (owner). `?ny` previews it on any day. A tap skips it.
 
 ## Ice tiles (`js/ice.js`, v5.2, same season as the snow)
 - `html.ice` + a static canvas `.ice` inside every `.link-card` and `.username-badge` (bevel, cracks, bubbles; colours per theme in `LOOK`). Drawn once, redrawn on theme change/resize only. Without the script the normal flat tiles return.
