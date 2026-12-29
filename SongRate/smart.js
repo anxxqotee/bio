@@ -319,7 +319,7 @@
       </div>
       <p class="view-subtitle quiz-album">Що це за трек? Тапни платівку, щоб послухати ще раз</p>
       <div class="quiz-options">${options.map((o) => `<button class="btn btn-inactive quiz-opt" data-k="${quiz.pool.indexOf(o)}">${label(o)}</button>`).join('')}</div>
-      <div class="quiz-footer"><button class="btn btn-inactive" id="quiz-more">▶ Ще 5 секунд (−25)</button></div>`;
+      <div class="quiz-footer"><button class="btn btn-inactive" id="quiz-more"><img src="icons/play.svg" alt="" class="svg-icon btn-icon">Ще 5 секунд (−25)</button></div>`;
     $('quiz-disc').addEventListener('click', () => snippet(5 + quiz.extra * 5));
     $('quiz-more').addEventListener('click', () => { if (!quiz.answered) { quiz.extra++; snippet(5 + quiz.extra * 5); } });
     const right = String(quiz.pool.indexOf(t));

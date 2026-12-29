@@ -6,7 +6,7 @@
   <title>SongRate — Оцінка Музики</title>
   <meta name="description" content="Оцінюй альбоми й треки, влаштовуй батли треків, вгадуй пісні за 5 секунд і порівнюй смаки з друзями.">
   <link rel="canonical" href="https://haiduk.top/SongRate/">
-  <meta name="theme-color" content="#050508">
+  <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="SongRate">
   <meta property="og:title" content="SongRate — оцінка музики">
@@ -22,13 +22,15 @@
   <meta name="twitter:title" content="SongRate — оцінка музики">
   <meta name="twitter:description" content="Оцінюй альбоми, влаштовуй батли треків і вгадуй пісні за 5 секунд.">
   <meta name="twitter:image" content="https://haiduk.top/SongRate/og-image.jpg">
-  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png?v=2">
   <!-- Іконка на вкладці браузера (Favicon) -->
-  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="icon" type="image/png" href="logo.png?v=2">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 
   <link rel="stylesheet" href="style.css?v=20261205g">
   <link rel="stylesheet" href="features.css?v=20261205f">
   <link rel="stylesheet" href="polish.css?v=20261205k">
+  <link rel="stylesheet" href="halftone.css?v=20261229a">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -46,7 +48,7 @@
   <!-- Шапка сайту -->
   <header class="header frosted">
     <div class="brand" id="btn-home">
-      <img src="logo.png" alt="SongRate Logo" class="brand-logo" onerror="this.style.display='none'">
+      <span class="brand-logo" aria-hidden="true"></span>
       <span class="brand-name">SongRate</span>
     </div>
 
@@ -236,8 +238,8 @@
             <div class="cover-player-container">
               <div class="progress-border-wrap">
                 <svg class="progress-svg" viewBox="0 0 340 340">
-                  <path class="progress-bg-track" pathLength="1000" d="M 170 6 H 306 A 28 28 0 0 1 334 34 V 306 A 28 28 0 0 1 306 334 H 34 A 28 28 0 0 1 6 306 V 34 A 28 28 0 0 1 34 6 H 170 Z" />
-                  <path class="progress-bar-fill" id="track-progress-fill" pathLength="1000" d="M 170 6 H 306 A 28 28 0 0 1 334 34 V 306 A 28 28 0 0 1 306 334 H 34 A 28 28 0 0 1 6 306 V 34 A 28 28 0 0 1 34 6 H 170 Z" />
+                  <path class="progress-bg-track" pathLength="1000" d="M 170 6 H 318 A 16 16 0 0 1 334 22 V 318 A 16 16 0 0 1 318 334 H 22 A 16 16 0 0 1 6 318 V 22 A 16 16 0 0 1 22 6 H 170 Z" />
+                  <path class="progress-bar-fill" id="track-progress-fill" pathLength="1000" d="M 170 6 H 318 A 16 16 0 0 1 334 22 V 318 A 16 16 0 0 1 318 334 H 22 A 16 16 0 0 1 6 318 V 22 A 16 16 0 0 1 22 6 H 170 Z" />
                 </svg>
                 
                 <div class="cover-image-inner" id="cover-image-box">
@@ -395,7 +397,7 @@
         <div class="profile-top">
           <button type="button" class="avatar-wrap avatar-editable" id="btn-avatar-edit" aria-label="Змінити аватарку">
             <img id="profile-avatar-img" src="icons/artist-placeholder.svg" alt="Аватарка">
-            <span class="avatar-edit-badge" aria-hidden="true">✎</span>
+            <span class="avatar-edit-badge" aria-hidden="true"><svg class="sr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4l4 4L9 19Z"/></svg></span>
           </button>
           <input type="file" id="avatar-file-input" accept="image/*" hidden>
           <div class="profile-info">
@@ -424,6 +426,20 @@
           <div class="genres-chips" id="profile-top-genres">
             <span class="genre-chip empty">Поки немає оцінок</span>
           </div>
+        </div>
+
+        <div class="profile-settings-block" id="bg-settings">
+          <h3 class="section-title">Налаштування фону</h3>
+          <div class="bg-modes" role="group" aria-label="Фон сайту">
+            <button type="button" class="btn btn-inactive" data-bg="cover">Обкладинка</button>
+            <button type="button" class="btn btn-inactive" data-bg="photo">Моє фото</button>
+            <button type="button" class="btn btn-inactive" data-bg="plain">Без фото</button>
+            <button type="button" class="btn btn-inactive" id="bg-upload">Завантажити фото</button>
+            <input type="file" id="bg-file" accept="image/*" hidden>
+          </div>
+          <label class="bg-slider">Розмиття <input type="range" id="bg-blur" min="0" max="100" value="60"></label>
+          <label class="bg-slider">Яскравість <input type="range" id="bg-light" min="10" max="100" value="45"></label>
+          <p class="item-sub">Зберігається тільки в цьому браузері.</p>
         </div>
 
         <div class="profile-history-block">
@@ -583,13 +599,15 @@
   </div>
 
   <footer class="site-footer">
-    <p>SongRate 2026</p>
+    <div class="foot-word" role="img" aria-label="SongRate">SongRate</div>
+    <p>Оцінюй музику · 2026</p>
   </footer>
 
   <script src="api.js?v=20261205a"></script>
-  <script src="app.js?v=20261205f"></script>
-  <script src="features.js?v=20261205f"></script>
-  <script src="smart.js?v=20261205f"></script>
-  <script src="share-card.js?v=20261204d"></script>
+  <script src="app.js?v=20261228k"></script>
+  <script src="features.js?v=20261229a"></script>
+  <script src="smart.js?v=20261229a"></script>
+  <script src="share-card.js?v=20261228k"></script>
+  <script src="halftone.js?v=20261229a"></script>
 </body>
 </html>
