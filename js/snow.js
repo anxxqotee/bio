@@ -820,6 +820,7 @@
       f.dirty = true; f.soft = t + 200; f.loose = Math.max(f.loose || 0, t + 60);
     }
   }
+  var shadeImg = null, shadeKey = '', shadeMap = null;
   function drawField(t) {                            // власне полотно всередині панелі, тому виїжджає разом із нею
     var f = field; if (!f || !f.on) return;
     if (f.dirty && t - (f.at || 0) > (f.hot > t ? 16 : 120)) {
@@ -831,9 +832,29 @@
       var L = g.createLinearGradient(0, top, 0, H), col = aqua ? ['#fbffff', '#a9d5dc'] : light ? ['#ffffff', '#cfe0ee'] : ['#eaf2f9', '#6f8faa'];
       L.addColorStop(0, col[0]); L.addColorStop(1, col[1]);
       g.save(); g.beginPath(); g.moveTo(-9, H + 9); g.lineTo(-9, pts[1]); curve(g, pts); g.lineTo(f.w + 9, H + 9); g.closePath(); g.fillStyle = L; g.fill(); g.clip();
-      // світло згори зліва: зсунуті вліво копії контуру лягають м'якою тінню лише на схили, що дивляться праворуч
-      g.strokeStyle = aqua ? 'rgba(60,130,150,.036)' : light ? 'rgba(84,130,180,.038)' : 'rgba(28,58,90,.05)'; g.lineJoin = 'round';
-      for (i = 1; i <= 16; i++) { g.save(); g.translate(-i * 2.1, i * 1.15); g.lineWidth = 5 + i * 1.5; g.beginPath(); g.moveTo(pts[0], pts[1]); curve(g, pts); g.lineTo(f.w + 60, pts[pts.length - 1]); g.stroke(); g.restore(); }
+      // Світло згори зліва: тінь лягає на схили, що дивляться праворуч. Малюється смужками за крутизною (усередненою, тож
+      // грудки й кратери не дають рваних плям), густа біля самої поверхні й тане донизу
+      if (!shadeImg || shadeKey !== light + '' + aqua) {
+        shadeKey = light + '' + aqua; shadeImg = document.createElement('canvas'); shadeImg.width = 1; shadeImg.height = 96;
+        var sx = shadeImg.getContext('2d'), sg = sx.createLinearGradient(0, 0, 0, 96), rgb = aqua ? '48,116,138' : light ? '74,120,172' : '22,48,80';
+        [[0, 1], [.14, .82], [.34, .5], [.6, .2], [.82, .05], [1, 0]].forEach(function (q) { sg.addColorStop(q[0], 'rgba(' + rgb + ',' + q[1] + ')'); });
+        sx.fillStyle = sg; sx.fillRect(0, 0, 1, 96);
+      }
+      var sum = [0], sh = [], R = 9;
+      for (i = 0; i < f.n; i++) sum.push(sum[i] + f.h[i]);
+      var avg = function (a, b) { a = Math.max(0, a); b = Math.min(f.n, b); return (sum[b] - sum[a]) / (b - a); };
+      for (i = 0; i < f.n; i++) sh.push(Math.max(0, Math.min(1, (avg(i - R, i + 1) - avg(i, i + R + 1)) / (R * 4) * 1.15)));
+      // смужки по пікселю на колонку в малому полотні, а на поле воно розтягується вчетверо — згладжування прибирає смугастість
+      if (!shadeMap) shadeMap = document.createElement('canvas');
+      var mh = Math.ceil(H / 2); if (shadeMap.width !== f.n || shadeMap.height !== mh) { shadeMap.width = f.n; shadeMap.height = mh; }
+      var sm = shadeMap.getContext('2d'); sm.clearRect(0, 0, f.n, mh);
+      for (i = 0; i < f.n; i++) {
+        var v = 0, q; for (q = -5; q <= 5; q++) v += sh[Math.max(0, Math.min(f.n - 1, i + q))] / 11;
+        if (v < .01) continue;
+        var y0 = H - Math.max(f.h[i], f.h[Math.max(0, i - 1)], f.h[Math.min(f.n - 1, i + 1)]) - 4;
+        sm.globalAlpha = v * (light || aqua ? .5 : .62); sm.drawImage(shadeImg, i, y0 / 2, 1, (46 + v * 60) / 2);
+      }
+      g.drawImage(shadeMap, 0, 0, f.n * 4, mh * 2);
       g.globalAlpha = 1; g.lineWidth = 2.4; g.strokeStyle = light ? 'rgba(120,160,202,.45)' : 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(pts[0], pts[1]); curve(g, pts); g.stroke();
       g.restore();
     }
