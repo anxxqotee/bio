@@ -1,8 +1,9 @@
-/* 1 січня 2027 (за годинником відвідувача): чотири ракети злітають, вибухають і складаються у «2027», потім цифри
-   осипаються снігом. Далі до опівночі за блоками зрідка спалахують тихі феєрверки. ?ny показує це будь-якого дня. */
+/* Новорічний тиждень: з 31 грудня 00:00 до кінця 7 січня (за годинником відвідувача). Чотири ракети злітають, вибухають
+   і складаються у «2027», потім цифри осипаються снігом. Далі за блоками й у небі снігового поля спалахують феєрверки.
+   ?ny показує це будь-якого дня. */
 (function () {
   'use strict';
-  var FROM = new Date(2027, 0, 1).getTime(), TO = new Date(2027, 0, 2).getTime(), test = /[?&]ny\b/.test(location.search);
+  var FROM = new Date(2026, 11, 31).getTime(), TO = new Date(2027, 0, 8).getTime(), test = /[?&]ny\b/.test(location.search);
   var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function active() { return test || Date.now() >= FROM && Date.now() < TO; }
   if (!test && Date.now() >= TO) return;
@@ -90,12 +91,45 @@
         q.x += q.vx * dt; q.y += q.vy * dt; z = q.s * (.82 + .3 * Math.sin(now / 210 + q.p));
         c.globalAlpha = al * (.72 + .28 * Math.sin(now / 160 + q.p * 3)); c.drawImage(glow(q.col), q.x - z, q.y - z, z * 2, z * 2);
       }
-      if (end && t > end + 3.2) { cv.remove(); veil.remove(); say.remove(); quiet(); return; }
+      if (end && t > end + 3.2) { cv.remove(); veil.remove(); say.remove(); quiet(); sky(); return; }
       requestAnimationFrame(frame);
     })(t0);
   }
 
-  // Решту дня — тихі феєрверки позаду блоків
+  // У сніговому полі феєрверки летять у небі: полотно лежить між краєвидом і снігом
+  function sky() {
+    var cv = document.createElement('canvas'), c = cv.getContext('2d'), sp = [], rk = null, last = 0, run = false, next = 0;
+    cv.setAttribute('aria-hidden', 'true'); cv.style.pointerEvents = 'none';
+    function open() { return document.documentElement.classList.contains('field-open') && !document.hidden; }
+    function frame(now) {
+      var box = cv.parentNode, W = box.clientWidth, H = box.clientHeight, d = Math.min(1.5, window.devicePixelRatio || 1), dt = Math.min(.04, (now - last) / 1000), i, q; last = now;
+      if (!open() || !active()) { c.clearRect(0, 0, cv.width, cv.height); sp = []; rk = null; run = false; return; }
+      if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+      var P = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() === '#ffffff' ? DEEP : COL;
+      if (!rk && now > next) { var x = W * (.12 + Math.random() * .76); rk = { x: x, y: H * .55, x1: x + (Math.random() - .5) * 60, y1: H * (.17 + Math.random() * .2), t: 0, col: P[Math.random() * 5 | 0] }; next = now + 700 + Math.random() * 1300; }
+      if (rk) {
+        rk.t += dt / .8; var e = 1 - Math.pow(1 - Math.min(1, rk.t), 2.2), rx = rk.x + (rk.x1 - rk.x) * e, ry = rk.y + (rk.y1 - rk.y) * e;
+        c.globalAlpha = 1; c.drawImage(glow(rk.col), rx - 10, ry - 10, 20, 20);
+        if (rk.t >= 1) {
+          var R = Math.min(W, H) * (.2 + Math.random() * .14);
+          for (i = 0; i < 40; i++) { var a = i / 40 * 6.283, v = R * 1.8 * (.5 + .5 * Math.sqrt(Math.random())); sp.push({ x: rx, y: ry, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, l: 1 + Math.random() * .8, col: Math.random() < .2 ? (P === DEEP ? DEEP[1] : '#ffffff') : rk.col, s: (P === DEEP ? 9 : 7) + Math.random() * 4 }); }
+          rk = null;
+        }
+      }
+      for (i = sp.length - 1; i >= 0; i--) { q = sp[i]; q.a -= dt / q.l; if (q.a <= 0) { sp.splice(i, 1); continue; } var k = Math.exp(-1.8 * dt); q.vx *= k; q.vy = q.vy * k + 90 * dt; q.x += q.vx * dt; q.y += q.vy * dt; var z = q.s * (.4 + q.a * .6); c.globalAlpha = Math.min(1, q.a * 1.2); c.drawImage(glow(q.col), q.x - z, q.y - z, z * 2, z * 2); }
+      requestAnimationFrame(frame);
+    }
+    function start() {
+      var box = document.querySelector('.snow-field'); if (run || !box || !open() || !active()) return;
+      if (!cv.parentNode) box.insertBefore(cv, box.children[1] || null);
+      run = true; next = performance.now() + 900; last = performance.now(); requestAnimationFrame(frame);
+    }
+    new MutationObserver(start).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', start); start();
+  }
+
+  // Між святковими заставками — тихі феєрверки позаду блоків
   function quiet() {
     var cv = canvas(-1), c = cv.x, W = innerWidth, H = innerHeight, sp = [], last = 0;
     addEventListener('resize', function () { W = innerWidth; H = innerHeight; cv.width = W * cv.d; cv.height = H * cv.d; c.scale(cv.d, cv.d); });
