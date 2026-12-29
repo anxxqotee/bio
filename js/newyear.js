@@ -21,6 +21,16 @@
     var c = document.createElement('canvas'), x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); c.width = c.height = 32;
     g.addColorStop(0, '#fff'); g.addColorStop(.16, col); g.addColorStop(.4, col + '55'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return cache[col] = c;
   }
+  // Відсвіт від вибуху: м'яка кольорова пляма світла навколо. Анімується тільки прозорість, тож майже нічого не коштує
+  function light(box, x, y, col, R, k, css) {
+    if (!box.animate) return;
+    var d = document.createElement('div'), a = function (v) { return col + ('0' + Math.round(v * 255).toString(16)).slice(-2); };
+    d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'pointer-events:none;border-radius:50%;left:' + (x - R) + 'px;top:' + (y - R) + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px;background:radial-gradient(circle closest-side,' + a(k) + ',' + a(k * .55) + ' 30%,' + a(k * .18) + ' 65%,' + a(0) + ');' + css;
+    box.appendChild(d);
+    d.animate([{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .45, offset: .4 }, { opacity: 0 }], { duration: 1500, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { d.remove(); };
+  }
+  function pale() { return (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() === '#ffffff'; }
   function canvas(z) {
     var c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:' + z; document.body.appendChild(c);
     c.d = Math.min(2, window.devicePixelRatio || 1); c.width = innerWidth * c.d; c.height = innerHeight * c.d; c.x = c.getContext('2d'); c.x.scale(c.d, c.d); return c;
@@ -59,6 +69,7 @@
       if (window.siteHaptics && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) window.siteHaptics.tick(r.dg ? 45 : 10);
       var i, a, v;
       if (r.dg) r.dg.p.forEach(function (q) { a = Math.random() * 6.283; v = 180 + Math.random() * 620; parts.push({ x: r.x1, y: r.y1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, tx: q[0], ty: q[1], age: 0, col: Math.random() < .2 ? '#ffffff' : r.col, s: (5.5 + Math.random() * 4.5) * Math.max(1, dg.size / 260), p: Math.random() * 6.3, dl: Math.random() * .25 }); });
+      light(document.body, r.x1, r.y1, r.col, Math.max(W, H) * (r.dg ? .42 : .3), r.dg ? .3 : .22, 'position:fixed;z-index:9195');
       var n = r.dg ? 18 : 40, R = r.dg ? 420 : 190 + Math.random() * 170;
       for (i = 0; i < n; i++) { a = i / n * 6.283 + Math.random() * .1; v = R * (.55 + .45 * Math.sqrt(Math.random())); sparks.push({ x: r.x1, y: r.y1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, l: .8 + Math.random() * .7, col: Math.random() < .25 ? '#ffffff' : r.col, s: 6 + Math.random() * 5 }); }
     }
@@ -106,7 +117,7 @@
       if (!open() || !active()) { c.clearRect(0, 0, cv.width, cv.height); sp = []; rk = null; run = false; return; }
       if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
-      var P = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() === '#ffffff' ? DEEP : COL;
+      var P = pale() ? DEEP : COL;
       if (!rk && now > next) { var x = W * (.12 + Math.random() * .76); rk = { x: x, y: H * .55, x1: x + (Math.random() - .5) * 60, y1: H * (.17 + Math.random() * .2), t: 0, col: P[Math.random() * 5 | 0] }; next = now + 700 + Math.random() * 1300; }
       if (rk) {
         rk.t += dt / .8; var e = 1 - Math.pow(1 - Math.min(1, rk.t), 2.2), rx = rk.x + (rk.x1 - rk.x) * e, ry = rk.y + (rk.y1 - rk.y) * e;
@@ -114,6 +125,7 @@
         if (rk.t >= 1) {
           var R = Math.min(W, H) * (.2 + Math.random() * .14);
           for (i = 0; i < 40; i++) { var a = i / 40 * 6.283, v = R * 1.8 * (.5 + .5 * Math.sqrt(Math.random())); sp.push({ x: rx, y: ry, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, l: 1 + Math.random() * .8, col: Math.random() < .2 ? (P === DEEP ? DEEP[1] : '#ffffff') : rk.col, s: (P === DEEP ? 9 : 7) + Math.random() * 4 }); }
+          light(box, rx, ry, rk.col, Math.max(W, H) * .9, P === DEEP ? .26 : .36, 'position:absolute');
           rk = null;
         }
       }
@@ -133,12 +145,12 @@
   function quiet() {
     var cv = canvas(-1), c = cv.x, W = innerWidth, H = innerHeight, sp = [], last = 0;
     addEventListener('resize', function () { W = innerWidth; H = innerHeight; cv.width = W * cv.d; cv.height = H * cv.d; c.scale(cv.d, cv.d); });
-    function light() { var m = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim(); return m === '#ffffff'; }
     function burst() {
       if (!active()) { cv.remove(); return; }
       if (!document.hidden && !document.documentElement.classList.contains('field-open')) {
-        var P = light() ? DEEP : COL, col = P[Math.random() * 5 | 0], side = W > 1240 && Math.random() < .7, x = side ? (Math.random() < .5 ? W * .06 : W * .94) + (Math.random() - .5) * W * .06 : W * Math.random(), y = H * (.12 + Math.random() * .5), R = 150 + Math.random() * 130, idle = !sp.length;
+        var P = pale() ? DEEP : COL, col = P[Math.random() * 5 | 0], side = W > 1240 && Math.random() < .7, x = side ? (Math.random() < .5 ? W * .06 : W * .94) + (Math.random() - .5) * W * .06 : W * Math.random(), y = H * (.12 + Math.random() * .5), R = 150 + Math.random() * 130, idle = !sp.length;
         for (var i = 0; i < 34; i++) { var a = i / 34 * 6.283, v = R * (.5 + .5 * Math.sqrt(Math.random())); sp.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 1, l: 1.1 + Math.random() * .8, col: col, s: 5 + Math.random() * 4 }); }
+        light(document.body, x, y, col, Math.max(W, H) * .38, P === DEEP ? .16 : .24, 'position:fixed;z-index:-1');
         if (idle) { last = performance.now(); requestAnimationFrame(frame); }
       }
       setTimeout(burst, 3200 + Math.random() * 4200);
