@@ -2539,6 +2539,7 @@
     html.logo-fly .avatar-mark{visibility:hidden}
     #intro-logo.fly{pointer-events:none;background:transparent;transition:background-color .55s ease-out}
     #intro-logo.fade{opacity:0;transition:opacity .3s ease-in}
+    .logo-halo{position:absolute;inset:-45%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle closest-side,transparent 48%,rgba(64,190,184,.6) 55%,rgba(64,190,184,.2) 74%,transparent 100%)}
     /* коло під знаком має бути вже тоді, коли той долітає */
     html.logo-land .container.ready .avatar-wrapper{animation-delay:0s;animation-duration:.6s}
     #intro-logo svg{width:clamp(150px,24vw,300px);height:auto;overflow:visible;color:var(--text)}
@@ -2605,8 +2606,13 @@
     svg.animate([{opacity:1},{opacity:0}],{delay:T*.66,duration:T*.16,fill:'forwards'});   // темний гасне вже під білим, щоб не лишав облямівки
     // появу блоків запускаємо на кадр пізніше, коли політ уже почався
     requestAnimationFrame(function(){requestAnimationFrame(fin)});
-    var land=function(){if(!el||el.landed)return;el.landed=1;root.classList.remove('logo-fly');   // справжній логотип уже під ним
-      fl.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});setTimeout(done,260)};
+    // світіння навколо кола: спалахує, коли знак сідає, і повільно гасне
+    var halo=document.createElement('div');halo.className='logo-halo';halo.setAttribute('aria-hidden','true');box.appendChild(halo);
+    var g=halo.animate([{opacity:0,transform:'scale(.82)'},{opacity:1,transform:'scale(1)',offset:.3},{opacity:0,transform:'scale(1.18)'}],{delay:T*.72,duration:1500,easing:'ease-out',fill:'both'});
+    g.onfinish=function(){halo.remove()};
+    // справжній логотип проявляється під летючим знаком, а той тане — підміни не видно
+    var land=function(){if(!el||el.landed)return;el.landed=1;mark.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});root.classList.remove('logo-fly');
+      fl.animate([{opacity:1},{opacity:0}],{delay:200,duration:520,easing:'ease-in-out',fill:'forwards'});setTimeout(done,760)};
     a.onfinish=land;setTimeout(land,T+900)};
   el.addEventListener('click',done);setTimeout(fly,1800)})();</script>
 
@@ -2740,7 +2746,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.7.1",
+      footer: "Артем Гай · 2026 · v5.7.2",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -5786,6 +5792,6 @@
   <script src="js/ice.js?v=20261228h" defer></script>
   <script src="js/newyear.js?v=20261228b" defer></script>
   <script src="js/field.js?v=20261228c" defer></script>
-  <script src="js/snow.js?v=20261229a" defer></script>
+  <script src="js/snow.js?v=20261229b" defer></script>
 </body>
 </html>
