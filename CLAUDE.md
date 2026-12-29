@@ -8,6 +8,9 @@ Bump it in **every** change that gets published (the owner asked for this explic
 - huge overhaul → major: v3.x → v4.0
 Mention the new version in the reply to the user.
 
+## Publishing
+Owner (December 2026): publish finished main-site changes to `main` right away, without asking. Publish only the main-site files changed (never merge the dev branch: `tape/` stays unpublished until asked; their full tracks are never committed). Then check the live site. SongRate commits on `main` have bumped the same footer number, so look at it first.
+
 ## Main page layout (v5.0 redesign, made with Leonxlnx/taste-skill)
 - `.who` (logo, big name, handles, support tile) + `.links-list` grid of tiles. From 960px it is two columns, `.who` is sticky. No accordions: channels, photos and games are visible at once.
 - Each `PAGE_DATA.buttons` item has a `slot` → class `.at-<slot>` sets its place in the grid; `slot: "support"` goes to `#supportBox`. `primary: true` marks the main button of a tile and puts it first.
