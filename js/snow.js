@@ -1030,6 +1030,7 @@
     if (!cut) { slow = slow * .95 + (raw > .034 ? 1 : 0) * .05; if (slow > .6 && t - t0 > 3000) { cut = true; populate(); } }
     if (t - themeAt > 1000) { themeAt = t; pickTheme(); }
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
+    if (held) { if (!window.__introWait) held = false; else { t0 = t; syncCaps(t); return; } }      // полотна під шапки готуємо заздалегідь, під заставкою
 
     if (!wrecked && document.documentElement.classList.contains('site-wrecked')) {
       wrecked = true; surfaces = []; drops = [];   // шапки вже є частиною блоків і літають разом із ними
@@ -1060,7 +1061,7 @@
 
     var wind = Math.sin(t / 5200) * 14 + Math.sin(t / 1900) * 5;   // повільні пориви вітру
     storm += ((stormOn ? 1 : 0) - storm) * Math.min(1, dt * 1.5); wind += storm * (330 + 110 * Math.sin(t / 700));
-    var land = !egg, age = (t - t0) / 1000, rush = (age < 1.5 ? 0 : 1 + 13 * Math.exp(-(age - 1.5) / 1.1)) * (1 + storm * 2.4);   // перші сніжинки приходять згори фронтом, далі падають спокійно
+    var land = !egg, age = (t - t0) / 1000, rush = (age < 1.5 ? 0 : Math.min(1, (age - 1.5) / .7) * (1 + 11 * Math.exp(-(age - 1.5) / 1.2))) * (1 + storm * 2.4);   // перші сніжинки приходять згори фронтом, далі падають спокійно
     var sy = window.pageYOffset || 0, dsy = sy - lastSY; lastSY = sy;
     if (dsy > 600 || dsy < -600) dsy = 0;           // різкі стрибки (якір, повернення нагору) — без паралаксу
     for (var i = 0; i < flakes.length; i++) {
@@ -1125,6 +1126,9 @@
     all.forEach(function (s) { for (i = 0; i < s.n; i++) { tot += Math.min(s.h[i], s.max * s.cap[i]); mx += s.max * s.cap[i]; } });
     if (mx > 0) { level = Math.max(level, Math.min(.9, tot / mx)); try { localStorage.setItem(LS, String(level)); } catch (e) {} }
   }
+  // Поки грає заставка, сніг не рухається й не малюється (її однаково видно лише замість сторінки): відлік починається з польоту знака
+  var held = !!window.__introWait;
+  if (held) addEventListener('introdone', function () { held = false; t0 = performance.now() - 600; surfDirty = true; }, { once: true });
   function start() { if (!raf) { last = t0 = performance.now(); raf = requestAnimationFrame(frame); } }
   function stop() { cancelAnimationFrame(raf); raf = 0; save(); }
 

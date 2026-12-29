@@ -35,7 +35,7 @@ On 1 January 2027 (visitor's local clock) every page load plays fireworks that a
 - Far snowflakes are drawn on `#snow-back` behind the blocks so they show through the ice.
 
 ## Intro logo (inline in `index.html`)
-After the strokes assemble, the sign flies onto `.avatar-mark` (FLIP by hand in `fly()`; the numbers tie the SVG glyph to `img/logo-trn.webp`). `html.logo-fly` hides the real mark until landing. If the page opens scrolled, it just fades.
+After the strokes assemble, the sign flies onto `.avatar-mark` (`fly()`; the numbers tie the SVG glyph to `img/logo-trn.webp`). The flight is Web Animations on transform/opacity only (two stacked copies cross-fade the colour) so it stays smooth while the page builds; do not animate it from JS per frame. `html.logo-fly` hides the real mark until landing; `html.logo-land` shows the circle early. If the page opens scrolled, it just fades. `snow.js` holds still until `introdone`.
 
 ## CSS gotcha (happened twice)
 Buttons/cards here have an invisible `1px` border. Any gradient `background`/`background-image` on such an element
