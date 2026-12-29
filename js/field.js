@@ -124,16 +124,34 @@ window.SnowField = function (api) {
     aqua: { sky: ['#16425b', '#2f7f90', '#8fcfcb'], m1: ['#3c8794', '#7fc0c0'], m2: ['#2a6d80', '#6bb0b5'], h1: ['#a9d9da', '#7dbcc4'], h2: ['#d5eff0', '#98cdd4'], far: '#235f72', tree: '#174a5c', tcap: 'rgba(232,250,250,.88)', orb: '#f3ffff', halo: 'rgba(220,255,252,.45)', wood: '#4d4038', woodLine: 'rgba(0,0,0,.3)', roof: '#eefafa', win: '#ffd27a', glow: 'rgba(255,196,96,.85)' }
   };
   function theme() { return root.getAttribute('data-theme') === 'aqua' ? 'aqua' : api.isLight() ? 'light' : 'dark'; }
+  // Небо й сяйво місяця рахуємо по пікселях і додаємо крихту шуму ДО округлення: так плавний перехід не розпадається на смуги.
+  // Рахується один раз на розмір і тему
+  function skyFill(c, W, H, d, P, end, ox, oy, or) {
+    var img = c.createImageData(W, H), px = img.data, stops = P.sky.map(function (q) { return [1, 3, 5].map(function (i) { return parseInt(q.substr(i, 2), 16); }); });
+    var halo = P.halo.match(/[\d.]+/g).map(Number), r0 = or * .6 * d, span = or * 6 * d - r0, seed = 9301, x, y, i = 0, k;
+    function rnd() { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; }
+    ox *= d; oy *= d; end *= d;
+    for (y = 0; y < H; y++) {
+      var t = Math.min(1, y / end) * 2, j = t < 1 ? 0 : 1, f = t - j, a = stops[j], b = stops[j + 1];
+      var R = a[0] + (b[0] - a[0]) * f, G = a[1] + (b[1] - a[1]) * f, B = a[2] + (b[2] - a[2]) * f, dy = (y - oy) * (y - oy);
+      for (x = 0; x < W; x++, i += 4) {
+        var dist = Math.sqrt((x - ox) * (x - ox) + dy);
+        k = dist < r0 + span ? halo[3] * (1 - Math.max(0, dist - r0) / span) : 0;
+        var n = rnd() + rnd() - 1;                   // трикутний шум ±1 рівень (масив пікселів сам округлює)
+        px[i] = R + (halo[0] - R) * k + n; px[i + 1] = G + (halo[1] - G) * k + n; px[i + 2] = B + (halo[2] - B) * k + n; px[i + 3] = 255;
+      }
+    }
+    c.putImageData(img, 0, 0);
+  }
   var painted = '';
   function paint() {
     var w = el.offsetWidth, h = el.offsetHeight, t = theme(), key = w + 'x' + h + t; if (key === painted || !w) return; painted = key;
     var d = Math.min(2, window.devicePixelRatio || 1), c = scene.getContext('2d'), P = PAL[t], R = rnd(7717), i, x;
     scene.width = Math.round(w * d); scene.height = Math.round(h * d); c.setTransform(d, 0, 0, d, 0, 0);
-    var g = c.createLinearGradient(0, 0, 0, h * .75); P.sky.forEach(function (q, j) { g.addColorStop(j / 2, q); }); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    var ox = w * .76, oy = h * .27, or = Math.min(46, w * .075), g;
+    skyFill(c, scene.width, scene.height, d, P, h * .75, ox, oy, or);
     if (P.stars) for (i = 0; i < w * h / 6500; i++) { c.globalAlpha = .25 + R() * .7; c.fillStyle = '#fff'; c.beginPath(); c.arc(R() * w, R() * h * .5, .5 + R() * .9, 0, 7); c.fill(); }
     c.globalAlpha = 1;
-    var ox = w * .76, oy = h * .27, or = Math.min(46, w * .075);
-    g = c.createRadialGradient(ox, oy, or * .6, ox, oy, or * 6); g.addColorStop(0, P.halo); g.addColorStop(1, P.halo.replace(/[\d.]+\)$/, '0)')); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = P.orb; c.beginPath(); c.arc(ox, oy, or, 0, 7); c.fill();
     ridge(c, w, h, h * .56, h * .2, 1.3, P.m1); ridge(c, w, h, h * .62, h * .15, 4.1, P.m2);
     var f = ridge(c, w, h, h * .68, h * .07, 2.2, P.h1);
