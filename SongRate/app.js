@@ -2010,6 +2010,35 @@ function initAuth() {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
   });
 
+  // ---------- забув пароль ----------
+  const forgot = document.getElementById('btn-auth-forgot');
+  const emailInput = document.getElementById('auth-email');
+  const passInput = document.getElementById('auth-password');
+  // після переходу з листа: у вікні лишається тільки поле нового пароля
+  const recover = (on) => {
+    State.authMode = on ? 'recover' : 'login';
+    emailInput.closest('.form-group').classList.toggle('hidden', on);
+    emailInput.required = !on;
+    tabLogin.parentElement.classList.toggle('hidden', on);
+    forgot.classList.toggle('hidden', on);
+    title.textContent = on ? 'Новий пароль' : 'Вхід в SongRate';
+    submitBtn.textContent = on ? 'Зберегти пароль' : 'Увійти';
+    passInput.value = '';
+    passInput.autocomplete = on ? 'new-password' : 'current-password';
+    errBox.classList.add('hidden');
+    if (on) modal.classList.remove('hidden');
+  };
+  forgot.addEventListener('click', async () => {
+    const email = emailInput.value.trim();
+    if (!email || !emailInput.checkValidity()) { showAuthMessage('Спершу впиши свою пошту в поле вище'); emailInput.focus(); return; }
+    if (!supabaseClient) { showAuthMessage('Сервер акаунтів зараз недоступний. Спробуй пізніше.'); return; }
+    forgot.disabled = true;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    forgot.disabled = false;
+    showAuthMessage(error ? error.message : 'Якщо такий акаунт є, на пошту прийде лист із посиланням. Перевір і «Спам».', !error);
+  });
+  supabaseClient?.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recover(true); });
+
   tabLogin.addEventListener('click', () => {
     State.authMode = 'login';
     tabLogin.classList.add('active');
@@ -2042,6 +2071,17 @@ function initAuth() {
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Зачекайте...';
+
+    if (State.authMode === 'recover') {
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Зберегти пароль';
+      if (error) { showAuthMessage(error.message); return; }
+      recover(false);
+      closeModal();
+      showToast('Пароль змінено');
+      return;
+    }
 
     if (State.authMode === 'register') {
       const { data, error } = await supabaseClient.auth.signUp({
