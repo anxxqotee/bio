@@ -132,16 +132,17 @@ const MusicAPI = {
 
   // 1. Пошук. Спершу американський каталог (1–3 запити); якщо там слабко — український і дискографія артиста.
   //    Запитів свідомо мало: iTunes дозволяє приблизно 20 на хвилину.
-  async search(query, limit = 30, deep = true) {
+  async search(query, limit = 30, deep = true, swapped = false) {
     const q = (query || '').trim().replace(/\s+/g, ' ');
     if (!q) return [];
+    const before = busyHits;
     try {
       let [artists, albums, songs] = await Promise.all([
         itunes('search', { term: q, entity: 'musicArtist', limit: 10 }),
         itunes('search', { term: q, entity: 'album', limit }),
         itunes('search', { term: q, entity: 'song', limit }),
       ]);
-      if (!strong(q, [...artists, ...albums, ...songs]) && (deep || !(albums.length + songs.length))) {
+      if (!strong(q, [...artists, ...albums, ...songs]) && !swapped && (deep || !(albums.length + songs.length))) {
         const [uaAlbums, uaSongs, own] = await Promise.all([
           itunes('search', { term: q, entity: 'album', limit, country: 'UA' }),
           itunes('search', { term: q, entity: 'song', limit, country: 'UA' }),
@@ -151,7 +152,7 @@ const MusicAPI = {
         songs = [...songs, ...uaSongs];
       }
       // нічого зовсім — може, набрано не в тій розкладці («пщкшддфя» → gorillaz)
-      if (!artists.length && !albums.length && !songs.length && swapLayout(q) !== q) return this.search(swapLayout(q), limit, deep);
+      if (!swapped && busyHits === before && !artists.length && !albums.length && !songs.length && swapLayout(q) !== q) return this.search(swapLayout(q), limit, deep, true);
 
       // Автовидобуток артистів, якщо Apple повернув мало артистів напряму
       const seen = new Set(artists.map((a) => a.artistId));
@@ -171,7 +172,7 @@ const MusicAPI = {
   },
 
   // 1.0 Пошук альбому для режимів: за назвою, артистом, «артист + назва» або назвою пісні з нього
-  async findAlbums(query) {
+  async findAlbums(query, swapped = false) {
     const q = (query || '').trim().replace(/\s+/g, ' ');
     if (!q) return { list: [], busy: false };
     const before = busyHits;
@@ -180,7 +181,7 @@ const MusicAPI = {
       itunes('search', { term: q, entity: 'album', limit: 50, country: 'UA' }),
     ]);
     let list = [...us, ...ua];
-    if (!strong(q, list)) {
+    if (!swapped && !strong(q, list)) {
       const [songs, artists] = await Promise.all([
         itunes('search', { term: q, entity: 'song', limit: 50 }),
         itunes('search', { term: q, entity: 'musicArtist', limit: 5 }),
@@ -190,7 +191,7 @@ const MusicAPI = {
         .map((s) => ({ ...s, wrapperType: 'collection' }));
       list = [...list, ...(await fromArtist(q, artists)), ...bySong];
     }
-    if (!list.length && swapLayout(q) !== q && busyHits === before) return this.findAlbums(swapLayout(q));
+    if (!swapped && !list.length && busyHits === before && swapLayout(q) !== q) return this.findAlbums(swapLayout(q), true);
     return { list: rank(q, list, 'collectionId'), busy: busyHits > before };
   },
 
