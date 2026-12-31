@@ -527,9 +527,12 @@
       renderPickerList(null, '', mine);   // оцінені з історії — миттєво, без очікування iTunes
       t = setTimeout(async () => {
         const seq = ++pickerSeq;
-        const list = await MusicAPI.searchAlbums(q, 15);
-        if (seq === pickerSeq) renderPickerList(list.filter((it) => (it.trackCount || 0) >= 2), '', mine);
-      }, 350);
+        const { list, busy } = await MusicAPI.findAlbums(q);
+        if (seq !== pickerSeq) return;
+        const found = list.filter((it) => (it.trackCount || 0) >= 2).slice(0, 30);
+        renderPickerList(found, '', mine);
+        if (busy && !found.length) $('picker-results').insertAdjacentHTML('beforeend', '<p class="item-sub">Apple просить зачекати: забагато запитів. Спробуй за хвилину.</p>');
+      }, 500);
     });
     $('btn-picker-random').addEventListener('click', async () => {
       const list = await randomAlbums(1);

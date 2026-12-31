@@ -731,11 +731,11 @@ function initSearch() {
       return;
     }
     searchDebounceTimeout = setTimeout(async () => {
-      const results = await MusicAPI.search(q, 8);
+      const results = await MusicAPI.search(q, 8, false);
       // Відповідь на старіший запит прийшла пізніше — ігноруємо її
       if (seq !== dropdownSeq) return;
       renderDropdown(results);
-    }, 350);
+    }, 500);
   });
 
   input.addEventListener('keydown', (e) => {
@@ -833,10 +833,12 @@ async function openFullSearch(query, updateUrl = true) {
   container.innerHTML = '<p style="color: var(--color-text-muted);">Пошук...</p>';
 
   const seq = ++fullSearchSeq;
+  const busyBefore = apiBusy();
   const items = await MusicAPI.search(query, 50);
   if (seq !== fullSearchSeq) return;
   State.lastSearchResults = items;
   filterSearchResults('all');
+  if (!items.length && apiBusy() > busyBefore) container.innerHTML = '<p style="color: var(--color-text-muted); padding: 16px 0;">Apple просить зачекати: забагато запитів. Спробуй за хвилину.</p>';
 }
 
 function filterSearchResults(tab) {

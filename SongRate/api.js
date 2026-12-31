@@ -1,3 +1,87 @@
+// ---------- допоміжне для пошуку ----------
+const searchCache = new Map();
+let busyHits = 0;   // скільки разів Apple відмовив через частоту запитів
+
+async function itunes(path, params) {
+  const url = `https://itunes.apple.com/${path}?${new URLSearchParams(params)}`;
+  if (searchCache.has(url)) return searchCache.get(url);
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`itunes ${res.status}`);
+    const list = (await res.json()).results || [];
+    if (searchCache.size > 200) searchCache.clear();
+    searchCache.set(url, list);
+    return list;
+  } catch (e) { busyHits++; return []; }
+}
+// те, чого немає в американському каталозі, шукаємо в українському
+async function itunesLookup(params) {
+  const us = await itunes('lookup', params);
+  return us.length > 1 || (us.length && !params.entity) ? us : [...(await itunes('lookup', { ...params, country: 'UA' })), ...us].filter(Boolean);
+}
+
+const plain = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/ё/g, 'е').replace(/\$/g, 's')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// одна помилка в довгому слові — не привід нічого не знайти
+function close(a, b) {
+  if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+// наскільки результат відповідає запиту: 0 — якогось слова запиту в ньому немає
+function match(query, item) {
+  const q = plain(query);
+  const title = plain((item.trackName || item.collectionName || item.artistName || '').replace(/\s+-\s+(single|ep)$/i, ''));
+  const words = `${title} ${plain(item.artistName)} ${plain(item.collectionName)}`.split(' ');
+  let score = 0;
+  for (const t of q.split(' ')) {
+    if (words.includes(t)) score += 3;
+    else if (words.some((w) => w.startsWith(t))) score += 2;
+    else if (words.some((w) => close(t, w))) score += 1;
+    else return 0;
+  }
+  if (title === q) score += 6;
+  else if (title.startsWith(q)) score += 3;
+  return score;
+}
+const apiBusy = () => busyHits;
+const strong = (query, list) => list.some((x) => match(query, x) >= plain(query).split(' ').length * 3);
+function rank(query, list, key) {
+  const seen = new Set();
+  return list
+    .filter((x) => x[key] && !seen.has(x[key]) && seen.add(x[key]))
+    // збіг лише частини слів теж трохи піднімає; однакові бали — порядок Apple (за популярністю)
+    .map((x, i) => [match(query, x) || plain(query).split(' ').filter((w) => match(w, x)).length / 10, -i, x])
+    .sort((a, b) => b[0] - a[0] || b[1] - a[1])
+    .map((r) => r[2]);
+}
+// «артист + назва»: беремо всю дискографію артиста, чиє ім'я є в запиті, і фільтруємо за рештою слів
+async function fromArtist(query, artists) {
+  const q = plain(query);
+  let artist = artists.find((a) => ` ${q} `.includes(` ${plain(a.artistName)} `) || match(query, a) > 0);
+  if (!artist && q.includes(' ')) {
+    for (const part of [q.split(' ')[0], q.split(' ').slice(0, 2).join(' ')]) {
+      artist = (await itunes('search', { term: part, entity: 'musicArtist', limit: 5 })).find((a) => plain(a.artistName) === part);
+      if (artist) break;
+    }
+  }
+  if (!artist) return [];
+  const own = (await itunesLookup({ id: artist.artistId, entity: 'album', limit: 200 })).filter((x) => x.wrapperType === 'collection');
+  const hits = own.filter((x) => match(query, x) > 0);
+  return hits.length ? hits : own;
+}
+// набрано українською/російською розкладкою замість англійської чи навпаки
+function swapLayout(s) {
+  const en = "qwertyuiop[]asdfghjkl;'zxcvbnm,.", ua = 'йцукенгшщзхїфівапролджєячсмитьбю', ru = 'йцукенгшщзхъфывапролджэячсмитьбю';
+  const cyr = /[а-яіїєґ]/i.test(s);
+  return [...s.toLowerCase()].map((ch) => {
+    if (cyr) { const i = ua.indexOf(ch) >= 0 ? ua.indexOf(ch) : ru.indexOf(ch); return i >= 0 ? en[i] : ch; }
+    const i = en.indexOf(ch);
+    return i >= 0 ? ru[i] : ch;
+  }).join('');
+}
+
 const MusicAPI = {
   // Фото виконавця: iTunes їх не віддає, тому беремо з Deezer (JSONP — його API не має CORS). Кеш у localStorage.
   _artistImgInflight: {},
@@ -46,52 +130,68 @@ const MusicAPI = {
     } catch (e) { return null; }
   },
 
-  // 1. Розумний пошук з ранжуванням та захистом від одруківок
-  async search(query, limit = 30) {
-    if (!query) return [];
-    const cleanQuery = query.trim().replace(/\s+/g, ' ');
-    const q = encodeURIComponent(cleanQuery);
-    
+  // 1. Пошук. Спершу американський каталог (1–3 запити); якщо там слабко — український і дискографія артиста.
+  //    Запитів свідомо мало: iTunes дозволяє приблизно 20 на хвилину.
+  async search(query, limit = 30, deep = true) {
+    const q = (query || '').trim().replace(/\s+/g, ' ');
+    if (!q) return [];
     try {
-      const [artistsData, albumsData, songsData] = await Promise.all([
-        fetch(`https://itunes.apple.com/search?term=${q}&entity=musicArtist&limit=10`).then(r => r.json()).catch(() => ({ results: [] })),
-        fetch(`https://itunes.apple.com/search?term=${q}&entity=album&limit=${limit}`).then(r => r.json()).catch(() => ({ results: [] })),
-        fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=${limit}`).then(r => r.json()).catch(() => ({ results: [] }))
+      let [artists, albums, songs] = await Promise.all([
+        itunes('search', { term: q, entity: 'musicArtist', limit: 10 }),
+        itunes('search', { term: q, entity: 'album', limit }),
+        itunes('search', { term: q, entity: 'song', limit }),
       ]);
-
-      const artists = artistsData.results || [];
-      const albums = albumsData.results || [];
-      const songs = songsData.results || [];
+      if (!strong(q, [...artists, ...albums, ...songs]) && (deep || !(albums.length + songs.length))) {
+        const [uaAlbums, uaSongs, own] = await Promise.all([
+          itunes('search', { term: q, entity: 'album', limit, country: 'UA' }),
+          itunes('search', { term: q, entity: 'song', limit, country: 'UA' }),
+          fromArtist(q, artists),
+        ]);
+        albums = [...albums, ...uaAlbums, ...own];
+        songs = [...songs, ...uaSongs];
+      }
+      // нічого зовсім — може, набрано не в тій розкладці («пщкшддфя» → gorillaz)
+      if (!artists.length && !albums.length && !songs.length && swapLayout(q) !== q) return this.search(swapLayout(q), limit, deep);
 
       // Автовидобуток артистів, якщо Apple повернув мало артистів напряму
-      const seenArtistIds = new Set(artists.map(a => a.artistId));
-      [...albums, ...songs].forEach(item => {
-        if (item.artistId && item.artistName && !seenArtistIds.has(item.artistId)) {
-          seenArtistIds.add(item.artistId);
-          artists.push({
-            wrapperType: 'artist',
-            artistType: 'Artist',
-            artistId: item.artistId,
-            artistName: item.artistName,
-            primaryGenreName: item.primaryGenreName || 'Музика',
-            artworkUrl100: item.artworkUrl100 || null
-          });
-        }
+      const seen = new Set(artists.map((a) => a.artistId));
+      [...albums, ...songs].forEach((item) => {
+        if (!item.artistId || !item.artistName || seen.has(item.artistId)) return;
+        seen.add(item.artistId);
+        artists.push({
+          wrapperType: 'artist', artistType: 'Artist', artistId: item.artistId, artistName: item.artistName,
+          primaryGenreName: item.primaryGenreName || 'Музика', artworkUrl100: item.artworkUrl100 || null,
+        });
       });
-
-      // Ранжування: точний збіг запиту ставимо нагору
-      const lowerQ = cleanQuery.toLowerCase();
-      artists.sort((a, b) => {
-        const aExact = (a.artistName || '').toLowerCase() === lowerQ;
-        const bExact = (b.artistName || '').toLowerCase() === lowerQ;
-        return (bExact ? 1 : 0) - (aExact ? 1 : 0);
-      });
-
-      return [...artists, ...albums, ...songs];
+      return [...rank(q, artists, 'artistId'), ...rank(q, albums, 'collectionId'), ...rank(q, songs, 'trackId')];
     } catch (err) {
       console.error('Помилка пошуку MusicAPI:', err);
       return [];
     }
+  },
+
+  // 1.0 Пошук альбому для режимів: за назвою, артистом, «артист + назва» або назвою пісні з нього
+  async findAlbums(query) {
+    const q = (query || '').trim().replace(/\s+/g, ' ');
+    if (!q) return { list: [], busy: false };
+    const before = busyHits;
+    const [us, ua] = await Promise.all([
+      itunes('search', { term: q, entity: 'album', limit: 50 }),
+      itunes('search', { term: q, entity: 'album', limit: 50, country: 'UA' }),
+    ]);
+    let list = [...us, ...ua];
+    if (!strong(q, list)) {
+      const [songs, artists] = await Promise.all([
+        itunes('search', { term: q, entity: 'song', limit: 50 }),
+        itunes('search', { term: q, entity: 'musicArtist', limit: 5 }),
+      ]);
+      // альбоми, в яких є така пісня
+      const bySong = songs.filter((s) => match(q, s) > 0 && s.collectionId)
+        .map((s) => ({ ...s, wrapperType: 'collection' }));
+      list = [...list, ...(await fromArtist(q, artists)), ...bySong];
+    }
+    if (!list.length && swapLayout(q) !== q && busyHits === before) return this.findAlbums(swapLayout(q));
+    return { list: rank(q, list, 'collectionId'), busy: busyHits > before };
   },
 
   // 1.1 Пошук лише альбомів (для рекомендацій — 1 запит замість 3, щоб не впиратися в ліміт iTunes)
@@ -125,13 +225,10 @@ const MusicAPI = {
 
   // 2. Отримання альбому та всіх його треків
   async getAlbumWithTracks(albumId) {
-    const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(albumId)}&entity=song&limit=200`;
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const data = { results: await itunesLookup({ id: albumId, entity: 'song', limit: 200 }) };
 
-      if (!data.results || data.results.length === 0) return null;
+      if (!data.results.length) return null;
 
       const albumMeta = data.results.find(item => item.wrapperType === 'collection') || data.results[0];
       const tracks = data.results
@@ -162,11 +259,8 @@ const MusicAPI = {
 
   // 3. Дискографія артиста
   async getArtistDiscography(artistId) {
-    const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(artistId)}&entity=album&limit=200`;
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const data = { results: await itunesLookup({ id: artistId, entity: 'album', limit: 200 }) };
 
       const items = (data.results || []).filter(item => item.wrapperType === 'collection');
 
@@ -322,4 +416,4 @@ const MusicAPI = {
 
     img.onerror = () => callback(defaultColors);
   }
-};
+};
