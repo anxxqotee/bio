@@ -290,3 +290,9 @@ svg[stroke="currentColor"] { stroke-width: 2.6; stroke-linecap: round; stroke-da
 .history-delete.is-armed .svg-icon { display: none; }
 .history-delete.is-armed span { display: inline; }
 .history-delete .svg-icon { width: 18px; height: 18px; }
+
+/* ---------- Spotify ---------- */
+#spotify-new { display: flex; flex-direction: column; gap: 10px; margin-bottom: 30px; }
+#spotify-new .section-title { margin: 10px 0 0; }
+#spotify-new .item-info { flex: 1; min-width: 0; }
+#spotify-new .sp-rate { flex: none; min-height: 36px; padding: 0 12px !important; font-size: 1.05rem !important; }
