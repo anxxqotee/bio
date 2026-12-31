@@ -1794,6 +1794,29 @@ async function saveRatingToStorage() {
   updateProfileView();
 }
 
+// Видалення оцінки: спершу з бази (якщо вона там є), і лише після успіху — з історії в браузері
+async function deleteRating(item, button) {
+  if (!isLocalReviewId(item.id)) {
+    if (!supabaseClient || !State.user) { showToast('Увійди в акаунт, щоб видалити цю оцінку'); return; }
+    button.disabled = true;
+    const { data, error } = await supabaseClient
+      .from('ratings').delete().eq('id', item.id).eq('user_id', State.user.id).select('id');
+    button.disabled = false;
+    // без дозволу в базі запит «успішний», але нічого не видаляє
+    if (error || !data?.length) {
+      console.error('SongRate: оцінку не видалено', error || 'немає права на видалення (RLS)');
+      showToast('Не вдалося видалити: база не дозволила');
+      return;
+    }
+  }
+  State.ratingsHistory = State.ratingsHistory.filter((h) => h !== item && String(h.id ?? '') !== String(item.id ?? '-'));
+  if (State.lastSummaryResult === item) State.lastSummaryResult = null;
+  saveStoredHistory();
+  updateProfileView();
+  loadLeaderboard();
+  showToast('Оцінку видалено');
+}
+
 // 17. ПРОФІЛЬ ТА ІСТОРІЯ
 function getTopGenres() {
   const genreCount = {};
@@ -1856,10 +1879,26 @@ function updateProfileView() {
         <span class="history-date">${escapeHTML(item.date || 'Нещодавно')}</span>
       </div>
       <span class="score-badge-val" style="color: ${scoreColor}; background: ${scoreColor}18;">${scoreText}</span>
+      <button type="button" class="btn btn-inactive history-delete" aria-label="Видалити оцінку"><img src="icons/close.svg" alt="" class="svg-icon"><span>Видалити?</span></button>
     `;
 
     card.addEventListener('click', () => {
       renderSummaryView(item, true);
+    });
+
+    // перше натискання лише перепитує, друге видаляє
+    const del = card.querySelector('.history-delete');
+    let armed = null;
+    const disarm = () => { clearTimeout(armed); armed = null; del.classList.remove('is-armed'); };
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        del.classList.add('is-armed');
+        armed = setTimeout(disarm, 3500);
+        return;
+      }
+      disarm();
+      deleteRating(item, del);
     });
 
     histContainer.appendChild(card);

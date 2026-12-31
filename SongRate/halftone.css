@@ -282,3 +282,11 @@ svg[stroke="currentColor"] { stroke-width: 2.6; stroke-linecap: round; stroke-da
 .avatar-edit-badge .sr-ic { width: 14px; height: 14px; }
 .action-round-btn .svg-icon, .icon-btn .svg-icon { width: 24px; height: 24px; }
 .search-box .icon-btn .svg-icon { width: 22px; height: 22px; }
+
+/* ---------- видалення оцінки з історії ---------- */
+.history-delete.btn { flex: none; margin-left: 4px; min-height: 36px; min-width: 36px; padding: 0 7px !important; gap: 6px; }
+.history-delete span { display: none; font-size: 1.05rem; }
+.history-delete.btn.is-armed { border-color: #ef4444 !important; color: #000; background: #ef4444 !important; --ht-dot: 0px; }
+.history-delete.is-armed .svg-icon { display: none; }
+.history-delete.is-armed span { display: inline; }
+.history-delete .svg-icon { width: 18px; height: 18px; }
