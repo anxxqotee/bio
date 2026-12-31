@@ -95,7 +95,7 @@
 
   /* ---------- сніжинки: 3 шари ---------- */
   function make(anywhere, layer) {
-    var f = { layer: layer, x: Math.random() * W, y: anywhere ? (flakes.length || last - t0 > 9000 ? Math.random() * H : -30 - Math.random() * H) : -20, s: Math.random() * 6.28, rot: Math.random() * 6.28 };
+    var f = { layer: layer, x: Math.random() * W, y: anywhere ? Math.random() * H : -20, s: Math.random() * 6.28, rot: Math.random() * 6.28 };
     f.sw = .4 + Math.random() * .9; f.v4 = Math.random() * 4 | 0; f.px = f.py = 0;
     if (layer === 0) {                  // далекі: дрібні, повільні, тьмяні
       f.type = 'dot'; f.size = 3 + Math.random() * 2.5; f.v = 12 + Math.random() * 12; f.a = .3 + Math.random() * .25;
@@ -267,25 +267,27 @@
     }
     if (old) { ground.stacks = old.stacks; ground.need = old.need; ground.need0 = old.need0; } else ground.need = ground.need0 = level * ground.max * W * .62;
   }
-  // Перший снігопад: кожна сніжинка, що долетіла, додає сніг саме там, де впала. Поза екраном — те саме без малювання
-  var seeds = [];
+  // Перший сніг: сніжинок стільки ж, як завжди, а шар на блоках наростає «за кадром» — дрібними порціями у випадкових місцях
   function seedSnow(dt, t) {
+    if (t - t0 < 1900) return;                       // спершу знак долітає і блоки стають на місця
     var list = allSurf.slice(), i, s; if (ground) list.push(ground); if (aqua && logo) list.push(logo);
-    if (t - t0 > 2600) for (i = 0; i < list.length; i++) {
-      s = list[i]; if (!(s.need > 0) || s.x0 == null || (s.op != null && s.op < .9) || s.logo && !isFinite(s.top)) continue;
-      var seen = s.ground || s.top > -20 && s.top < H + 20, M = s.ground ? 22 : s.max > 6 ? 13 : 7;
-      s.acc = (s.acc || 0) + s.need0 / 8 * dt * (.55 + .9 * Math.min(1, (1 - s.need / s.need0) * 3));    // спершу рідко, потім густіше
-      while (s.acc > M && s.need > 0) {
-        s.acc -= M; s.need -= M; var u = Math.random();
-        if (seen && seeds.length < 420) seeds.push({ s: s, u: u, y: -90 - Math.random() * 260, v: 170 + Math.random() * 130, p: Math.random() * 6.3, z: 3.2 + Math.random() * 3, m: M, a: 0 });
-        else addSnow(s, u, M, 1.3);
-      }
+    for (i = 0; i < list.length; i++) {
+      s = list[i]; if (!(s.need > 0) || s.x0 == null || (s.op != null && s.op < .9)) continue;
+      var M = s.ground ? 16 : s.max > 6 ? 9 : 5;
+      s.acc = (s.acc || 0) + s.need0 / 6 * dt * (.45 + .9 * Math.min(1, (1 - s.need / s.need0) * 2.5, s.need / s.need0 * 3));    // м'який початок і кінець
+      for (var k = 0; s.acc > M && s.need > 0 && k < 24; k++) { s.acc -= M; s.need -= M; addSnow(s, Math.random(), M, 1.3); s.seed = last + 300; }
+      if (s.need < M) s.need = 0;
     }
-    for (i = seeds.length - 1; i >= 0; i--) {
-      var f = seeds[i]; s = f.s; f.y += f.v * dt; f.a = Math.min(.9, f.a + dt * 4);
-      var x = s.x0 + f.u * (s.x1 - s.x0) + Math.sin(f.y * .03 + f.p) * 5 * Math.min(1, -f.y / 60), ty = s.ground ? H : yTop(s, x);
-      if (f.y >= 0 || !isFinite(ty)) { addSnow(s, f.u, f.m, 1.3); s.soft = last + 500; seeds.splice(i, 1); continue; }
-      ctx.globalAlpha = f.a; ctx.drawImage(sprites.dot, x - f.z / 2, ty + f.y - f.z / 2, f.z, f.z);
+  }
+  // Сніжинка, що долетіла, не зникає миттю, а тане там, де лягла
+  var melts = [];
+  function melt(f) { if (melts.length < 90) melts.push({ f: f, t: 0 }); }
+  function drawMelts(dt, dsy) {
+    for (var i = melts.length - 1; i >= 0; i--) {
+      var m = melts[i], f = m.f; m.t += dt / .8; if (dsy) f.y -= dsy;
+      if (m.t >= 1) { melts.splice(i, 1); continue; }
+      var k = 1 - m.t, d = f.size * (.55 + .45 * k), sp = f.type === 'ice' ? sprites.ice[f.v4] : sprites[f.type];
+      ctx.globalAlpha = f.a * k * k * (3 - 2 * k); ctx.drawImage(sp, f.x - d / 2, f.y + m.t * 2 - d / 2, d, d);
     }
     ctx.globalAlpha = 1;
   }
@@ -398,7 +400,7 @@
   var gcv = document.createElement('canvas'), GH = 100;
   function drawGround(t) {                           // замет унизу екрана: окреме полотно, перемальовуємо лише коли змінився
     if (ground.light !== light) { ground.light = light; ground.dirty = true; }
-    if (ground.dirty && t - (ground.at || 0) > (ground.hot > t ? 16 : ground.soft > t ? 60 : 300)) {
+    if (ground.dirty && t - (ground.at || 0) > (ground.hot > t ? 16 : ground.soft > t ? 60 : ground.seed > t ? 150 : 300)) {
       ground.dirty = false; ground.at = t;
       var gw = Math.round(W * dpr), gh, g = gcv.getContext('2d'), top = [], bot = [], i, mh = 0; for (i = 0; i < ground.n; i++) mh = Math.max(mh, ground.h[i]);
       GH = Math.ceil((mh + 14) / 30) * 30; gh = Math.round(GH * dpr);
@@ -818,6 +820,7 @@
       f.dirty = true; f.soft = t + 200; f.loose = Math.max(f.loose || 0, t + 60);
     }
   }
+  var shadeImg = null, shadeKey = '', shadeMap = null;
   function drawField(t) {                            // власне полотно всередині панелі, тому виїжджає разом із нею
     var f = field; if (!f || !f.on) return;
     if (f.dirty && t - (f.at || 0) > (f.hot > t ? 16 : 120)) {
@@ -829,9 +832,29 @@
       var L = g.createLinearGradient(0, top, 0, H), col = aqua ? ['#fbffff', '#a9d5dc'] : light ? ['#ffffff', '#cfe0ee'] : ['#eaf2f9', '#6f8faa'];
       L.addColorStop(0, col[0]); L.addColorStop(1, col[1]);
       g.save(); g.beginPath(); g.moveTo(-9, H + 9); g.lineTo(-9, pts[1]); curve(g, pts); g.lineTo(f.w + 9, H + 9); g.closePath(); g.fillStyle = L; g.fill(); g.clip();
-      // світло згори зліва: зсунуті вліво копії контуру лягають м'якою тінню лише на схили, що дивляться праворуч
-      g.strokeStyle = aqua ? 'rgba(60,130,150,.036)' : light ? 'rgba(84,130,180,.038)' : 'rgba(28,58,90,.05)'; g.lineJoin = 'round';
-      for (i = 1; i <= 16; i++) { g.save(); g.translate(-i * 2.1, i * 1.15); g.lineWidth = 5 + i * 1.5; g.beginPath(); g.moveTo(pts[0], pts[1]); curve(g, pts); g.lineTo(f.w + 60, pts[pts.length - 1]); g.stroke(); g.restore(); }
+      // Світло згори зліва: тінь лягає на схили, що дивляться праворуч. Малюється смужками за крутизною (усередненою, тож
+      // грудки й кратери не дають рваних плям), густа біля самої поверхні й тане донизу
+      if (!shadeImg || shadeKey !== light + '' + aqua) {
+        shadeKey = light + '' + aqua; shadeImg = document.createElement('canvas'); shadeImg.width = 1; shadeImg.height = 96;
+        var sx = shadeImg.getContext('2d'), sg = sx.createLinearGradient(0, 0, 0, 96), rgb = aqua ? '48,116,138' : light ? '74,120,172' : '22,48,80';
+        [[0, 1], [.14, .82], [.34, .5], [.6, .2], [.82, .05], [1, 0]].forEach(function (q) { sg.addColorStop(q[0], 'rgba(' + rgb + ',' + q[1] + ')'); });
+        sx.fillStyle = sg; sx.fillRect(0, 0, 1, 96);
+      }
+      var sum = [0], sh = [], R = 9;
+      for (i = 0; i < f.n; i++) sum.push(sum[i] + f.h[i]);
+      var avg = function (a, b) { a = Math.max(0, a); b = Math.min(f.n, b); return (sum[b] - sum[a]) / (b - a); };
+      for (i = 0; i < f.n; i++) sh.push(Math.max(0, Math.min(1, (avg(i - R, i + 1) - avg(i, i + R + 1)) / (R * 4) * 1.15)));
+      // смужки по пікселю на колонку в малому полотні, а на поле воно розтягується вчетверо — згладжування прибирає смугастість
+      if (!shadeMap) shadeMap = document.createElement('canvas');
+      var mh = Math.ceil(H / 2); if (shadeMap.width !== f.n || shadeMap.height !== mh) { shadeMap.width = f.n; shadeMap.height = mh; }
+      var sm = shadeMap.getContext('2d'); sm.clearRect(0, 0, f.n, mh);
+      for (i = 0; i < f.n; i++) {
+        var v = 0, q; for (q = -5; q <= 5; q++) v += sh[Math.max(0, Math.min(f.n - 1, i + q))] / 11;
+        if (v < .01) continue;
+        var y0 = H - Math.max(f.h[i], f.h[Math.max(0, i - 1)], f.h[Math.min(f.n - 1, i + 1)]) - 4;
+        sm.globalAlpha = v * (light || aqua ? .5 : .62); sm.drawImage(shadeImg, i, y0 / 2, 1, (46 + v * 60) / 2);
+      }
+      g.drawImage(shadeMap, 0, 0, f.n * 4, mh * 2);
       g.globalAlpha = 1; g.lineWidth = 2.4; g.strokeStyle = light ? 'rgba(120,160,202,.45)' : 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(pts[0], pts[1]); curve(g, pts); g.stroke();
       g.restore();
     }
@@ -971,7 +994,7 @@
       var op = s.cop == null ? 1 : s.cop; op = Math.round(op * 100) / 100;
       if (op !== s.capOp) { s.capOp = op; c.style.opacity = op; }
       if (s.capLight !== light) { s.capLight = light; s.dirty = true; }
-      if (s.dirty && (s.logo || s.top > -80 && s.top < H + 80) && t - (s.capAt || 0) > (s.hot > t ? 16 : s.soft > t ? 90 : 400)) { s.dirty = false; s.capAt = t; drawCap(s); }
+      if (s.dirty && (s.logo || s.top > -80 && s.top < H + 80) && t - (s.capAt || 0) > (s.hot > t ? 16 : s.soft > t ? 90 : s.seed > t ? 150 : 400)) { s.dirty = false; s.capAt = t; drawCap(s); }
     }
   }
 
@@ -1030,6 +1053,7 @@
     if (!cut) { slow = slow * .95 + (raw > .034 ? 1 : 0) * .05; if (slow > .6 && t - t0 > 3000) { cut = true; populate(); } }
     if (t - themeAt > 1000) { themeAt = t; pickTheme(); }
     if (surfDirty || t - surfAt > 300) { surfDirty = false; surfAt = t; refreshSurfaces(); }
+    if (held) { if (!window.__introWait) held = false; else { t0 = t; syncCaps(t); return; } }      // полотна під шапки готуємо заздалегідь, під заставкою
 
     if (!wrecked && document.documentElement.classList.contains('site-wrecked')) {
       wrecked = true; surfaces = []; drops = [];   // шапки вже є частиною блоків і літають разом із ними
@@ -1060,7 +1084,7 @@
 
     var wind = Math.sin(t / 5200) * 14 + Math.sin(t / 1900) * 5;   // повільні пориви вітру
     storm += ((stormOn ? 1 : 0) - storm) * Math.min(1, dt * 1.5); wind += storm * (330 + 110 * Math.sin(t / 700));
-    var land = !egg, age = (t - t0) / 1000, rush = (age < 1.5 ? 0 : 1 + 13 * Math.exp(-(age - 1.5) / 1.1)) * (1 + storm * 2.4);   // перші сніжинки приходять згори фронтом, далі падають спокійно
+    var land = !egg, rush = 1 + storm * 2.4, born = Math.max(0, Math.min(1, ((t - t0) / 1000 - .6) / 1.4));   // на старті сніжинки проступають уже в повітрі
     var sy = window.pageYOffset || 0, dsy = sy - lastSY; lastSY = sy;
     if (dsy > 600 || dsy < -600) dsy = 0;           // різкі стрибки (якір, повернення нагору) — без паралаксу
     for (var i = 0; i < flakes.length; i++) {
@@ -1084,22 +1108,29 @@
           var s = surfaces[k];
           if (s.op > .9 && f.x > s.x0 + 2 && f.x < s.x1 - 2) {
             var ty = yTop(s, f.x);
-            if (py < ty && f.y >= ty) { addSnow(s, (f.x - s.x0) / (s.x1 - s.x0), f.mass * RATE, 1.3); hit = true; break; }
+            if (py < ty && f.y >= ty) { f.y = ty - 1; melt(f); addSnow(s, (f.x - s.x0) / (s.x1 - s.x0), f.mass * RATE, 1.3); hit = true; break; }
           }
         }
-        var fl = floorAt(f.x); if (!hit && fl && f.y >= H - colAt(fl, (f.x - fl.x0) / (fl.x1 - fl.x0)) + 1) { addSnow(fl, (f.x - fl.x0) / (fl.x1 - fl.x0), f.mass * RATE, .9); hit = true; }
+        var fl = floorAt(f.x); if (!hit && fl && f.y >= H - colAt(fl, (f.x - fl.x0) / (fl.x1 - fl.x0)) + 1) { addSnow(fl, (f.x - fl.x0) / (fl.x1 - fl.x0), f.mass * RATE, .9); melt(f); hit = true; }
         if (hit) { flakes[i] = make(false, f.layer); continue; }
+      }
+      var fade = born;
+      if (!f.land || !land) {                         // решта гасне, підлітаючи до замету
+        var gf = floorAt(f.x), gy = gf && gf.h && f.x >= 0 && f.x < W ? H - colAt(gf, (f.x - gf.x0) / (gf.x1 - gf.x0)) : H;
+        if (f.y > gy - 4) { flakes[i] = make(false, f.layer); continue; }
+        fade *= Math.min(1, (gy - 4 - f.y) / 90);
       }
       if (f.y > H + 30 || fieldOn() && f.y > H - 4) { flakes[i] = make(false, f.layer); continue; }
       if (f.x < -30) f.x = W + 30; else if (f.x > W + 30) f.x = -30;
       var sp = f.type === 'ice' ? sprites.ice[f.v4] : sprites[f.type], d = f.size;
-      if (!f.layer) { bctx.globalAlpha = Math.min(1, f.a * 1.5); d *= 1.5; bctx.drawImage(sp, f.x - d / 2, f.y - d / 2, d, d); continue; }
-      ctx.globalAlpha = f.a;
+      if (!f.layer) { bctx.globalAlpha = Math.min(1, f.a * 1.5) * fade; d *= 1.5; bctx.drawImage(sp, f.x - d / 2, f.y - d / 2, d, d); continue; }
+      ctx.globalAlpha = f.a * fade;
       if (f.spin) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); if (f.type === 'ice') ctx.scale(1, .45 + .55 * Math.abs(Math.cos(f.s * .9)));   // кружляє й у глибину
         ctx.drawImage(sp, -d / 2, -d / 2, d, d); ctx.restore(); }
       else ctx.drawImage(sp, f.x - d / 2, f.y - d / 2, d, d);
     }
     ctx.globalAlpha = 1;
+    drawMelts(dt, dsy);
 
     if (!egg && ground) {
       drawGround(t); drawField(t); updateToys(dt);
@@ -1125,6 +1156,9 @@
     all.forEach(function (s) { for (i = 0; i < s.n; i++) { tot += Math.min(s.h[i], s.max * s.cap[i]); mx += s.max * s.cap[i]; } });
     if (mx > 0) { level = Math.max(level, Math.min(.9, tot / mx)); try { localStorage.setItem(LS, String(level)); } catch (e) {} }
   }
+  // Поки грає заставка, сніг не рухається й не малюється (її однаково видно лише замість сторінки): відлік починається з польоту знака
+  var held = !!window.__introWait;
+  if (held) addEventListener('introdone', function () { held = false; t0 = performance.now() - 600; surfDirty = true; }, { once: true });
   function start() { if (!raf) { last = t0 = performance.now(); raf = requestAnimationFrame(frame); } }
   function stop() { cancelAnimationFrame(raf); raf = 0; save(); }
 
