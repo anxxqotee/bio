@@ -78,6 +78,7 @@
   const norm = (s) => String(s || '').toLowerCase().replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, '');
   const rated = (t) => State.ratingsHistory.some((h) => norm(h.title) === norm(t.name) && norm(h.artist).includes(norm(t.artists[0].name)));
   let saved = [], top = [];
+  let status = '';   // що відповів Spotify — показуємо в профілі, щоб не гадати
 
   // оцінювання і прев'ю в SongRate живуть на iTunes, тож шукаємо там той самий трек
   async function rate(t, button) {
@@ -119,7 +120,7 @@
     if (!host || (!added.length && !loved.length)) return;
     const box = document.createElement('div');
     box.id = 'spotify-new';
-    for (const [title, list] of [['Нові у твоєму Spotify', added], ['Зараз слухаєш найчастіше', loved]]) {
+    for (const [title, list] of [['Нещодавно додані у Spotify', added], ['Зараз слухаєш найчастіше', loved]]) {
       if (!list.length) continue;
       const h = document.createElement('h3');
       h.className = 'section-title';
@@ -129,19 +130,27 @@
     host.prepend(box);
   }
 
+  // чому запит не пройшов — зрозумілими словами
+  function reason(e) {
+    if (e.status === 403) return 'Spotify не пускає (403). Додай цей акаунт у User Management застосунку; у власника застосунку має бути Premium.';
+    if (e.status === 429) return 'Spotify просить зачекати: забагато запитів (429).';
+    if (e.status === 401 || String(e.message).startsWith('token')) return 'Вхід прострочився. Відключи Spotify й увійди знову.';
+    return `Не вдалося звʼязатися зі Spotify (${e.status || e.message}).`;
+  }
   async function load() {
     if (!read(KEY, null)) return;
-    try {
-      const month = Date.now() - 30 * 864e5;
-      const [lib, best] = await Promise.all([api('me/tracks?limit=50'), api('me/top/tracks?limit=20&time_range=short_term')]);
-      saved = lib.items.filter((i) => Date.parse(i.added_at) > month).map((i) => i.track);
-      top = best.items;
-      render();
-    } catch (e) {
-      console.error('SongRate Spotify:', e);
-      if (e.status === 403) showToast('Spotify не пускає: додай цей акаунт у список користувачів застосунку');
-      else if (e.message.startsWith('token')) logout();
-    }
+    status = 'Завантажуємо треки…';
+    // запити незалежні: якщо один не пройшов, другий усе одно покажемо
+    const [lib, best] = await Promise.allSettled([api('me/tracks?limit=50'), api('me/top/tracks?limit=20&time_range=short_term')]);
+    saved = lib.value ? lib.value.items.map((i) => i.track || i.item).filter(Boolean) : [];
+    top = best.value ? best.value.items : [];
+    const failed = [lib, best].find((r) => r.status === 'rejected');
+    if (failed) console.error('SongRate Spotify:', failed.reason);
+    status = failed ? reason(failed.reason) : '';
+    if (lib.value || best.value) status = `Отримано: ${saved.length} збережених, ${top.length} найчастіших.${status ? ' ' + status : ''}`;
+    if (failed) showToast(reason(failed.reason));
+    render();
+    profile();
   }
 
   // ---------- кнопка в профілі ----------
@@ -158,8 +167,14 @@
     box.id = 'spotify-settings';
     box.className = 'profile-settings-block';
     box.innerHTML = `<h3 class="section-title">Spotify</h3>
-      <div class="bg-modes"><button type="button" class="btn ${connected ? 'btn-inactive' : 'btn-primary'}">${connected ? 'Відключити Spotify' : 'Увійти через Spotify'}</button></div>`;
+      <div class="bg-modes"><button type="button" class="btn ${connected ? 'btn-inactive' : 'btn-primary'}">${connected ? 'Відключити Spotify' : 'Увійти через Spotify'}</button>${connected
+        ? '<button type="button" class="btn btn-primary sp-show">Показати треки</button>' : ''}</div>${connected && status ? `<p class="item-sub">${escapeHTML(status)}</p>` : ''}`;
     box.querySelector('button').addEventListener('click', connected ? logout : login);
+    box.querySelector('.sp-show')?.addEventListener('click', async () => {
+      await load();
+      if (!$('spotify-new')) { showToast('Пропонувати поки нічого: треків немає або всі вже оцінені'); return; }
+      showView('view-home');
+    });
     host.before(box);
   }
 
