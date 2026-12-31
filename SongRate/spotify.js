@@ -3,7 +3,7 @@
 (() => {
   const SPOTIFY = {
     // Client ID з developer.spotify.com/dashboard (Redirect URI там: https://haiduk.top/SongRate/)
-    clientId: '',
+    clientId: '4a01e0af1e5f498cafa162fd387cdaaa',
     // Кому показувати кнопку входу: SHA-256 від IP-адреси. Порожньо — нікому.
     //   printf '%s' '1.2.3.4' | sha256sum
     // Це лише ховає кнопку. Справжній захист — список користувачів у налаштуваннях застосунку Spotify.
