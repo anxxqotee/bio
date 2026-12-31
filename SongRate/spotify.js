@@ -7,7 +7,7 @@
     // Кому показувати кнопку входу: SHA-256 від IP-адреси. Порожньо — нікому.
     //   printf '%s' '1.2.3.4' | sha256sum
     // Це лише ховає кнопку. Справжній захист — список користувачів у налаштуваннях застосунку Spotify.
-    ipHashes: ['2ad5740c1b1f48f73619b6d44dacccfb40ad859acd776e5138f3f4b69bdedd84'],
+    ipHashes: ['2ad5740c1b1f48f73619b6d44dacccfb40ad859acd776e5138f3f4b69bdedd84', '00c2389efeb461a29cb32dd1c8beff2436ced293076bfde50b859530f726699f'],
   };
   const KEY = 'songrate_spotify', SKIP = 'songrate_spotify_skip', PKCE = 'songrate_spotify_pkce';
   const redirectUri = location.origin + location.pathname;
