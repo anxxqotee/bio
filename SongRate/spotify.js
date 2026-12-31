@@ -75,8 +75,50 @@
   }
 
   // ---------- треки ----------
-  const norm = (s) => String(s || '').toLowerCase().replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, '');
-  const rated = (t) => State.ratingsHistory.some((h) => norm(h.title) === norm(t.name) && norm(h.artist).includes(norm(t.artists[0].name)));
+  // ---------- зіставлення треку Spotify з iTunes ----------
+  // прибираємо те, що сервіси пишуть по-різному: дужки, «- Remastered», feat., наголоси, ё, $
+  const clean = (s) => String(s || '').replace(/\s*[([].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/\s+(feat|ft)\.?\s.*$/i, '').trim();
+  const norm = (s) => (clean(s) || String(s || '')).toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+    .replace(/\$/g, 's').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '');
+  const sameArtist = (t, name) => {
+    const b = norm(name);
+    return t.artists.some((a) => { const x = norm(a.name); return x && b && (b.includes(x) || x.includes(b)); });
+  };
+  // наскільки результат iTunes схожий на трек зі Spotify; 0 — це щось інше
+  function score(t, x) {
+    const a = norm(t.name), b = norm(x.trackName);
+    const exact = a === b;
+    const near = !exact && Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a));
+    const gap = Math.abs((t.duration_ms || 0) - (x.trackTimeMillis || 0));
+    const artist = sameArtist(t, x.artistName);
+    // інший алфавіт (Latin ↔ кирилиця) не порівняти, тоді вирішує тривалість із точністю до 2,5 с
+    const sameLength = !!t.duration_ms && !!x.trackTimeMillis && gap < 2500;
+    if (artist && exact) return 100 - Math.min(gap / 1000, 40);
+    if (artist && near) return 50 - Math.min(gap / 1000, 40);
+    if (artist && sameLength) return 30;
+    // чужий артист з тією ж назвою — не збіг; виняток лише для того самого імені іншим алфавітом
+    const cyr = (s) => /\p{Script=Cyrillic}/u.test(s);
+    if (exact && sameLength && cyr(t.artists[0].name) !== cyr(x.artistName)) return 20;
+    return 0;
+  }
+  async function find(t) {
+    const artist = t.artists[0].name, title = clean(t.name) || t.name;
+    let failed = null;
+    for (const term of [`${artist} ${title}`, title, `${artist} ${clean(t.album?.name)}`]) {
+      try {
+        const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=50`);
+        if (!r.ok) throw new Error(`itunes ${r.status}`);
+        const best = (await r.json()).results.map((x) => [score(t, x), x]).filter(([s]) => s > 0).sort((p, q) => q[0] - p[0])[0];
+        if (best) return best[1];
+      } catch (e) { failed = e; }
+    }
+    if (failed) throw failed;
+    return null;
+  }
+
+  // оцінений — і окремо, і в складі альбому
+  const rated = (t) => State.ratingsHistory.some((h) => sameArtist(t, h.artist)
+    && (norm(h.title) === norm(t.name) || (h.tracks || []).some((x) => norm(x.title) === norm(t.name))));
   let saved = [], top = [];
   let status = '';   // що відповів Spotify — показуємо в профілі, щоб не гадати
 
@@ -84,16 +126,21 @@
   async function rate(t, button) {
     button.disabled = true;
     try {
-      const term = encodeURIComponent(`${t.artists[0].name} ${t.name}`);
-      const { results = [] } = await (await fetch(`https://itunes.apple.com/search?term=${term}&entity=song&limit=10`)).json();
-      const it = results.find((x) => norm(x.trackName) === norm(t.name) && norm(x.artistName).includes(norm(t.artists[0].name)));
-      if (!it) { showToast('Цього треку немає в каталозі, оцінити не вийде'); return; }
+      const it = await find(t);
+      if (!it) {   // не вгадали самі — даємо знайти очима
+        showToast('Точного збігу не знайшов — ось що є в пошуку');
+        openFullSearch(`${t.artists[0].name} ${clean(t.name)}`);
+        return;
+      }
       startSingleTrackRating({
         id: it.trackId, title: it.trackName, artist: it.artistName, albumTitle: it.collectionName || 'Сингл',
         genre: it.primaryGenreName || 'Музика', previewUrl: it.previewUrl,
         artwork: it.artworkUrl100 ? it.artworkUrl100.replace('100x100bb', '1000x1000bb') : 'icons/album-placeholder.svg',
       });
-    } catch (e) { showToast('Не вдалося знайти трек'); } finally { button.disabled = false; }
+    } catch (e) {
+      console.error('SongRate Spotify:', e);
+      showToast('Каталог зараз не відповідає. Спробуй за хвилину.');
+    } finally { button.disabled = false; }
   }
 
   function row(t) {
