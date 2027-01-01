@@ -731,11 +731,11 @@ function initSearch() {
       return;
     }
     searchDebounceTimeout = setTimeout(async () => {
-      const results = await MusicAPI.search(q, 8);
+      const results = await MusicAPI.search(q, 8, false);
       // Відповідь на старіший запит прийшла пізніше — ігноруємо її
       if (seq !== dropdownSeq) return;
       renderDropdown(results);
-    }, 350);
+    }, 500);
   });
 
   input.addEventListener('keydown', (e) => {
@@ -833,10 +833,12 @@ async function openFullSearch(query, updateUrl = true) {
   container.innerHTML = '<p style="color: var(--color-text-muted);">Пошук...</p>';
 
   const seq = ++fullSearchSeq;
+  const busyBefore = apiBusy();
   const items = await MusicAPI.search(query, 50);
   if (seq !== fullSearchSeq) return;
   State.lastSearchResults = items;
   filterSearchResults('all');
+  if (!items.length && apiBusy() > busyBefore) container.innerHTML = '<p style="color: var(--color-text-muted); padding: 16px 0;">Apple просить зачекати: забагато запитів. Спробуй за хвилину.</p>';
 }
 
 function filterSearchResults(tab) {
@@ -1794,6 +1796,29 @@ async function saveRatingToStorage() {
   updateProfileView();
 }
 
+// Видалення оцінки: спершу з бази (якщо вона там є), і лише після успіху — з історії в браузері
+async function deleteRating(item, button) {
+  if (!isLocalReviewId(item.id)) {
+    if (!supabaseClient || !State.user) { showToast('Увійди в акаунт, щоб видалити цю оцінку'); return; }
+    button.disabled = true;
+    const { data, error } = await supabaseClient
+      .from('ratings').delete().eq('id', item.id).eq('user_id', State.user.id).select('id');
+    button.disabled = false;
+    // без дозволу в базі запит «успішний», але нічого не видаляє
+    if (error || !data?.length) {
+      console.error('SongRate: оцінку не видалено', error || 'немає права на видалення (RLS)');
+      showToast('Не вдалося видалити: база не дозволила');
+      return;
+    }
+  }
+  State.ratingsHistory = State.ratingsHistory.filter((h) => h !== item && String(h.id ?? '') !== String(item.id ?? '-'));
+  if (State.lastSummaryResult === item) State.lastSummaryResult = null;
+  saveStoredHistory();
+  updateProfileView();
+  loadLeaderboard();
+  showToast('Оцінку видалено');
+}
+
 // 17. ПРОФІЛЬ ТА ІСТОРІЯ
 function getTopGenres() {
   const genreCount = {};
@@ -1856,10 +1881,26 @@ function updateProfileView() {
         <span class="history-date">${escapeHTML(item.date || 'Нещодавно')}</span>
       </div>
       <span class="score-badge-val" style="color: ${scoreColor}; background: ${scoreColor}18;">${scoreText}</span>
+      <button type="button" class="btn btn-inactive history-delete" aria-label="Видалити оцінку"><img src="icons/close.svg" alt="" class="svg-icon"><span>Видалити?</span></button>
     `;
 
     card.addEventListener('click', () => {
       renderSummaryView(item, true);
+    });
+
+    // перше натискання лише перепитує, друге видаляє
+    const del = card.querySelector('.history-delete');
+    let armed = null;
+    const disarm = () => { clearTimeout(armed); armed = null; del.classList.remove('is-armed'); };
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        del.classList.add('is-armed');
+        armed = setTimeout(disarm, 3500);
+        return;
+      }
+      disarm();
+      deleteRating(item, del);
     });
 
     histContainer.appendChild(card);
@@ -1971,6 +2012,35 @@ function initAuth() {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
   });
 
+  // ---------- забув пароль ----------
+  const forgot = document.getElementById('btn-auth-forgot');
+  const emailInput = document.getElementById('auth-email');
+  const passInput = document.getElementById('auth-password');
+  // після переходу з листа: у вікні лишається тільки поле нового пароля
+  const recover = (on) => {
+    State.authMode = on ? 'recover' : 'login';
+    emailInput.closest('.form-group').classList.toggle('hidden', on);
+    emailInput.required = !on;
+    tabLogin.parentElement.classList.toggle('hidden', on);
+    forgot.classList.toggle('hidden', on);
+    title.textContent = on ? 'Новий пароль' : 'Вхід в SongRate';
+    submitBtn.textContent = on ? 'Зберегти пароль' : 'Увійти';
+    passInput.value = '';
+    passInput.autocomplete = on ? 'new-password' : 'current-password';
+    errBox.classList.add('hidden');
+    if (on) modal.classList.remove('hidden');
+  };
+  forgot.addEventListener('click', async () => {
+    const email = emailInput.value.trim();
+    if (!email || !emailInput.checkValidity()) { showAuthMessage('Спершу впиши свою пошту в поле вище'); emailInput.focus(); return; }
+    if (!supabaseClient) { showAuthMessage('Сервер акаунтів зараз недоступний. Спробуй пізніше.'); return; }
+    forgot.disabled = true;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    forgot.disabled = false;
+    showAuthMessage(error ? error.message : 'Якщо такий акаунт є, на пошту прийде лист із посиланням. Перевір і «Спам».', !error);
+  });
+  supabaseClient?.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recover(true); });
+
   tabLogin.addEventListener('click', () => {
     State.authMode = 'login';
     tabLogin.classList.add('active');
@@ -2003,6 +2073,17 @@ function initAuth() {
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Зачекайте...';
+
+    if (State.authMode === 'recover') {
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Зберегти пароль';
+      if (error) { showAuthMessage(error.message); return; }
+      recover(false);
+      closeModal();
+      showToast('Пароль змінено');
+      return;
+    }
 
     if (State.authMode === 'register') {
       const { data, error } = await supabaseClient.auth.signUp({
