@@ -15,7 +15,7 @@ window.SnowField = function (api) {
     '#mainContainer>.who{transition:translate .95s cubic-bezier(.6,.02,.12,1),max-width .95s cubic-bezier(.6,.02,.12,1)}',
     '.field-open{overflow:hidden}.field-open body{overflow:visible}',
     '.field-open .who{translate:var(--field-shift,0) 0}',
-    '@media (min-width:960px){.field-open .who{max-width:480px}}',          // широка шапка звужується, щоб уміститися зліва від поля
+    '@media (min-width:960px){.field-open .who{max-width:480px}.field-open .who .profile-title{font-size:3.8rem}.field-open .who .avatar-wrapper{width:108px;height:108px}#mainContainer .who .profile-title{transition:font-size .95s cubic-bezier(.6,.02,.12,1)}#mainContainer .who .avatar-wrapper{transition:width .95s cubic-bezier(.6,.02,.12,1),height .95s cubic-bezier(.6,.02,.12,1)}}',          // широка шапка звужується, щоб уміститися зліва від поля
     '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0;opacity:0}',      // плитки під шапкою ховаються, лишається вона
     '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}}',
     '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:104% 0;will-change:translate;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
