@@ -1154,41 +1154,49 @@
       outline-offset: 3px;
     }
 
-    /* ===== Розкладка: ім'я і знак головні, далі плитки різної ваги ===== */
+    /* ===== Розкладка: шапка по центру вгорі (знак зліва від імені), під нею плитки ===== */
     .who {
       width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
+      max-width: 480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-content: center;
+      align-items: center;
+      column-gap: 18px;
+      text-align: center;
     }
 
     .who .avatar-wrapper {
-      width: 108px;
-      height: 108px;
-      padding: 6px;
+      grid-column: 1;
+      grid-row: 1;
+      width: 100px;
+      height: 100px;
+      padding: 5px;
       margin: 0 0 18px;
     }
 
     .who .avatar-inner {
-      width: calc(100% - 12px);
-      height: calc(100% - 12px);
+      width: calc(100% - 10px);
+      height: calc(100% - 10px);
     }
 
-    .profile-info {
-      width: 100%;
-      margin-bottom: 22px;
-    }
+    .profile-info { display: contents; }
 
     .who .profile-title {
-      font-size: min(18.4vw, 5.3rem);
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: start;
+      text-align: left;
+      font-size: min(15vw, 4.2rem);
       font-weight: 850;
       line-height: 0.92;
       letter-spacing: -0.03em;
-      margin: 0 0 18px -0.04em;
-      white-space: nowrap;
+      margin: 0 0 18px;
     }
 
-    /* Гостям з Telegram дописується «дук :)»: ім'я стає у два рядки, щоб напис умістився після «Гай» */
+    /* Ім'я у два рядки поруч зі знаком; гостям з Telegram після «Гай» дописується «дук :)» */
+    .who .profile-title,
     .who .profile-title .ink-anchor {
       width: min-content;
       white-space: normal;
@@ -1201,8 +1209,10 @@
     }
 
     .usernames-group {
+      grid-column: 1 / -1;
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       gap: 8px;
       margin-bottom: 16px;
     }
@@ -1210,14 +1220,24 @@
     .who .username-badge { min-height: 40px; }
 
     .profile-desc {
+      grid-column: 1 / -1;
+      justify-self: center;
       max-width: 38ch;
       font-size: 1rem;
       line-height: 1.5;
       color: var(--subtext);
+      margin-bottom: 22px;
     }
 
     .support-box {
+      grid-column: 1 / -1;
       width: 100%;
+      text-align: left;
+    }
+
+    /* На вузьких екранах дві кнопки в кутку стоять поруч, а шапка починається під ними */
+    @media (max-width: 959px) {
+      .who { padding-top: 52px; }
     }
 
     .links-list {
@@ -1500,37 +1520,17 @@
     @media (min-width: 960px) {
       body { padding: 48px 40px 60px; }
 
-      .container {
-        max-width: 1120px;
-        display: grid;
-        grid-template-columns: 372px minmax(0, 1fr);
-        column-gap: 60px;
-        align-items: start;
-        padding-top: 0;
-      }
+      .container { max-width: 720px; padding-top: 0; }
 
-      .who { position: sticky; top: 48px; }
-      .who .avatar-wrapper { width: 132px; height: 132px; margin-bottom: 24px; }
+      .who .avatar-wrapper { width: 150px; height: 150px; margin-bottom: 24px; }
+      .who { column-gap: 26px; }
+      .who .profile-title { font-size: 5.8rem; margin-bottom: 24px; }
 
-      .who .profile-title {
-        width: min-content;
-        white-space: normal;
-        font-size: 7.7rem;
-        line-height: 0.86;
-        margin-bottom: 26px;
-      }
-
-      .links-list { margin-top: 0; gap: 14px; }
+      .links-list { margin-top: 14px; gap: 14px; }
       :root .link-card.is-lead { padding: 26px 24px 24px; }
       .is-lead .link-title { font-size: 2.6rem; }
       .is-lead .nested-btn { min-height: 66px; }
       .insta-gallery-grid { aspect-ratio: 2 / 1; grid-template-columns: 1.7fr 1fr; }
-      .footer, .easter-spacer { grid-column: 1 / -1; }
-    }
-
-    /* Поки поля вузькі, кнопка теми стоїть над іменем, а не поверх плитки YouTube */
-    @media (min-width: 960px) and (max-width: 1279px) {
-      .container .theme-toggle { position: absolute; top: 0; left: 328px; right: auto; }
     }
 
     /* ===== Прозорий лід (js/ice.js ставить html.ice на час снігу; без нього — звичайні плитки) ===== */
@@ -1584,12 +1584,6 @@
       /* Прозорий лід замість матового скла: фото за ним видно, лише трохи розмите */
       html.ice[data-theme="aqua"] .link-card { backdrop-filter: blur(7px) saturate(1.3); -webkit-backdrop-filter: blur(7px) saturate(1.3); }
     }
-
-    /* Низький широкий екран: ліва колонка не вміщується цілком, тож гортається разом зі сторінкою */
-    @media (min-width: 960px) and (max-height: 780px) {
-      .who { position: static; }
-    }
-
 
     .footer {
       margin-top: 28px;               /* відступ від блоків до тексту = відступ від тексту до стрілочки (--gap-foot) */
@@ -2628,7 +2622,7 @@
       <svg id="themeIcon" viewBox="0 0 24 24"></svg>
     </button>
 
-    <!-- Хто це: знак, ім'я, підтримка. На широкому екрані стоїть зліва, поки гортаються плитки -->
+    <!-- Хто це: знак, ім'я, підтримка — шапка по центру над плитками -->
     <section class="who">
     <!-- Аватар -->
     <div class="avatar-wrapper">
@@ -2746,7 +2740,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.8.3",
+      footer: "Артем Гай · 2026 · v5.21",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -5791,7 +5785,7 @@
   <script src="js/glow-gl.js?v=20261201c"></script>
   <script src="js/ice.js?v=20261228h" defer></script>
   <script src="js/newyear.js?v=20261229c" defer></script>
-  <script src="js/field.js?v=20261229a" defer></script>
+  <script src="js/field.js?v=20270101a" defer></script>
   <script src="js/snow.js?v=20261229c" defer></script>
 </body>
 </html>
