@@ -1461,7 +1461,7 @@
       /* Підтримка на всю ширину плиток, банка й карта поруч; при відкритій пісочниці field.js звужує шапку */
       .who { column-gap: 26px; max-width: 720px; }
       .usernames-group { gap: 14px; margin-bottom: 14px; }
-      :root:not(.field-open) .support-box .nested-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      :root:not(.field-lock) .support-box .nested-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .who .profile-title { font-size: 5.8rem; margin-bottom: 24px; }
 
       .links-list { margin-top: 14px; gap: 14px; }
@@ -2678,7 +2678,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.24",
+      footer: "Артем Гай · 2026 · v5.24.1",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -5607,7 +5607,7 @@
   <script src="js/glow-gl.js?v=20261201c"></script>
   <script src="js/ice.js?v=20261228h" defer></script>
   <script src="js/newyear.js?v=20261229c" defer></script>
-  <script src="js/field.js?v=20270101c" defer></script>
+  <script src="js/field.js?v=20270101d" defer></script>
   <script src="js/snow.js?v=20261229c" defer></script>
 </body>
 </html>
