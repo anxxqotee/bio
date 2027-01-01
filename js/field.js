@@ -8,12 +8,13 @@ window.SnowField = function (api) {
   st.textContent = [
     '.theme-toggle.field-toggle{top:58px}',
     '@media (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(82px + env(safe-area-inset-top,0px))}}',
-    '@media (min-width:960px) and (max-width:1279px){.container .theme-toggle.field-toggle{top:54px}}',
+    '@media (max-width:959px){.theme-toggle.field-toggle{top:6px;right:54px}}',
+    '@media (max-width:959px) and (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(26px + env(safe-area-inset-top,0px));right:78px}}',
     '.theme-toggle.field-toggle:hover svg{transform:none}',
-    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1)}',
+    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1),opacity .5s ease}',
     '.field-open{overflow:hidden}.field-open body{overflow:visible}',
     '.field-open .who{translate:var(--field-shift,0) 0}',
-    '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0}',
+    '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0;opacity:0}',      // плитки під шапкою ховаються, лишається вона
     '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}}',
     '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:104% 0;will-change:translate;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
     '@media (min-width:960px){.snow-field{border-radius:32px 0 0 0}}',
@@ -188,7 +189,7 @@ window.SnowField = function (api) {
   var isOpen = false;
   function toggle(v) {
     if (v === isOpen) return; isOpen = v; layout(); music(v); if (window.siteHaptics) window.siteHaptics.pattern(v ? [6, 50, 9, 50, 14] : [12, 50, 6]);
-    if (v && innerWidth >= 960 && who.getBoundingClientRect().bottom < 120) scrollTo(0, 0);
+    if (v && innerWidth >= 960 && scrollY > 0) scrollTo(0, 0);
     if (v) paint();
     var sb = innerWidth - root.clientWidth;          // смуга прокрутки зникає — сторінка не має від цього стрибати вбік
     document.body.style.paddingRight = v && sb > 0 ? parseFloat(getComputedStyle(document.body).paddingRight) + sb + 'px' : '';
