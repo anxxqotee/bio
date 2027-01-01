@@ -79,12 +79,6 @@
       font-display: block;
     }
 
-    @font-face {
-      font-family: 'Caveat Duk';
-      src: url('fonts/caveat-duk.woff2') format('woff2');
-      font-weight: 600;
-      font-display: block;
-    }
 
     :root {
       /* Поверхні інтерфейсу пасхалки (у темі Aqua — непрозорі) */
@@ -1040,47 +1034,6 @@
       stroke-width: 1.6;
     }
 
-    /* Для гостей з Telegram: синьою ручкою дописується "дук :)" */
-    .profile-title .ink-anchor {
-      position: relative;
-      display: inline-block;
-    }
-
-    .ink-note {
-      position: absolute;
-      left: 100%;
-      top: 50%;
-      overflow: visible;
-      pointer-events: none;
-      transform: translate(1px, -46%) rotate(-5deg);
-      transform-origin: left center;
-      --ink: #1e4fd8;
-    }
-
-    [data-theme="dark"] .ink-note { --ink: #5b86ff; }
-    [data-theme="aqua"] .ink-note { --ink: #0b2a9e; }
-
-    .ink-note text {
-      font-family: 'Caveat Duk', cursive;
-      font-weight: 600;
-      fill: var(--ink);
-    }
-
-    .ink-note .ink-stroke {
-      fill: none;
-      stroke: #fff;
-      stroke-linecap: round;
-      stroke-dasharray: 1;
-      stroke-dashoffset: 1;
-      visibility: hidden;
-      animation: inkStroke var(--d, 200ms) cubic-bezier(0.45, 0.05, 0.4, 1) forwards;
-    }
-
-    @keyframes inkStroke {
-      from { stroke-dashoffset: 1; visibility: visible; }
-      to { stroke-dashoffset: 0; visibility: visible; }
-    }
-
     .profile-title {
       font-size: 1.5rem;
       font-weight: 700;
@@ -1154,70 +1107,72 @@
       outline-offset: 3px;
     }
 
-    /* ===== Розкладка: ім'я і знак головні, далі плитки різної ваги ===== */
+    /* ===== Розкладка: шапка по центру вгорі (знак зліва від імені), під нею плитки ===== */
     .who {
       width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      column-gap: clamp(10px, 3.5vw, 18px);
+      text-align: center;
     }
 
     .who .avatar-wrapper {
-      width: 108px;
-      height: 108px;
-      padding: 6px;
+      width: clamp(64px, 19vw, 100px);
+      height: clamp(64px, 19vw, 100px);
+      padding: 5px;
       margin: 0 0 18px;
     }
 
     .who .avatar-inner {
-      width: calc(100% - 12px);
-      height: calc(100% - 12px);
+      width: calc(100% - 10px);
+      height: calc(100% - 10px);
     }
 
-    .profile-info {
-      width: 100%;
-      margin-bottom: 22px;
-    }
+    .profile-info { display: contents; }
 
     .who .profile-title {
-      font-size: min(18.4vw, 5.3rem);
+      text-align: left;
+      font-size: min(12.4vw, 5.8rem);
+      white-space: nowrap;
       font-weight: 850;
       line-height: 0.92;
       letter-spacing: -0.03em;
-      margin: 0 0 18px -0.04em;
-      white-space: nowrap;
-    }
-
-    /* Гостям з Telegram дописується «дук :)»: ім'я стає у два рядки, щоб напис умістився після «Гай» */
-    .who .profile-title .ink-anchor {
-      width: min-content;
-      white-space: normal;
-    }
-
-    .who .ink-note {
-      left: 58%;
-      top: 76%;
-      transform: translate(1px, -50%) rotate(-5deg) scale(0.72);
+      margin: 0 0 18px;
     }
 
     .usernames-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
+      flex-basis: 100%;
+      display: grid;                       /* три ніки в ряд на всю ширину, прямо над блоками */
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
     }
 
-    .who .username-badge { min-height: 40px; }
+    .who .username-badge { min-height: 44px; justify-content: center; padding: 6px 4px; font-size: min(0.85rem, 3vw); white-space: nowrap; }
 
     .profile-desc {
+      flex-basis: 100%;
+      text-align: center;
       max-width: 38ch;
       font-size: 1rem;
       line-height: 1.5;
       color: var(--subtext);
+      margin-bottom: 18px;
     }
 
     .support-box {
+      flex-basis: 100%;
       width: 100%;
+      text-align: left;
+    }
+
+    /* На вузьких екранах дві кнопки в кутку стоять поруч, а шапка починається під ними */
+    @media (max-width: 959px) {
+      .who { padding-top: 52px; }
     }
 
     .links-list {
@@ -1500,37 +1455,20 @@
     @media (min-width: 960px) {
       body { padding: 48px 40px 60px; }
 
-      .container {
-        max-width: 1120px;
-        display: grid;
-        grid-template-columns: 372px minmax(0, 1fr);
-        column-gap: 60px;
-        align-items: start;
-        padding-top: 0;
-      }
+      .container { max-width: 720px; padding-top: 0; }
 
-      .who { position: sticky; top: 48px; }
-      .who .avatar-wrapper { width: 132px; height: 132px; margin-bottom: 24px; }
+      .who .avatar-wrapper { width: 150px; height: 150px; margin-bottom: 24px; }
+      /* Підтримка на всю ширину плиток, банка й карта поруч; при відкритій пісочниці field.js зменшує всю колонку цілою */
+      .who { column-gap: 26px; max-width: 720px; }
+      .usernames-group { gap: 14px; margin-bottom: 14px; }
+      .support-box .nested-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .who .profile-title { font-size: 5.8rem; margin-bottom: 24px; }
 
-      .who .profile-title {
-        width: min-content;
-        white-space: normal;
-        font-size: 7.7rem;
-        line-height: 0.86;
-        margin-bottom: 26px;
-      }
-
-      .links-list { margin-top: 0; gap: 14px; }
+      .links-list { margin-top: 14px; gap: 14px; }
       :root .link-card.is-lead { padding: 26px 24px 24px; }
       .is-lead .link-title { font-size: 2.6rem; }
       .is-lead .nested-btn { min-height: 66px; }
       .insta-gallery-grid { aspect-ratio: 2 / 1; grid-template-columns: 1.7fr 1fr; }
-      .footer, .easter-spacer { grid-column: 1 / -1; }
-    }
-
-    /* Поки поля вузькі, кнопка теми стоїть над іменем, а не поверх плитки YouTube */
-    @media (min-width: 960px) and (max-width: 1279px) {
-      .container .theme-toggle { position: absolute; top: 0; left: 328px; right: auto; }
     }
 
     /* ===== Прозорий лід (js/ice.js ставить html.ice на час снігу; без нього — звичайні плитки) ===== */
@@ -1584,12 +1522,6 @@
       /* Прозорий лід замість матового скла: фото за ним видно, лише трохи розмите */
       html.ice[data-theme="aqua"] .link-card { backdrop-filter: blur(7px) saturate(1.3); -webkit-backdrop-filter: blur(7px) saturate(1.3); }
     }
-
-    /* Низький широкий екран: ліва колонка не вміщується цілком, тож гортається разом зі сторінкою */
-    @media (min-width: 960px) and (max-height: 780px) {
-      .who { position: static; }
-    }
-
 
     .footer {
       margin-top: 28px;               /* відступ від блоків до тексту = відступ від тексту до стрілочки (--gap-foot) */
@@ -2628,7 +2560,7 @@
       <svg id="themeIcon" viewBox="0 0 24 24"></svg>
     </button>
 
-    <!-- Хто це: знак, ім'я, підтримка. На широкому екрані стоїть зліва, поки гортаються плитки -->
+    <!-- Хто це: знак, ім'я, підтримка — шапка по центру над плитками -->
     <section class="who">
     <!-- Аватар -->
     <div class="avatar-wrapper">
@@ -2650,8 +2582,8 @@
     <!-- Блок профілю -->
     <div class="profile-info">
       <h1 class="profile-title" id="profileTitle"></h1>
-      <div class="usernames-group" id="usernamesContainer"></div>
       <p class="profile-desc" id="profileDesc"></p>
+      <div class="usernames-group" id="usernamesContainer"></div>
     </div>
 
     <div class="support-box" id="supportBox"></div>
@@ -2746,7 +2678,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.20.2",
+      footer: "Артем Гай · 2026 · v5.24.3",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
@@ -3049,122 +2981,6 @@
       }, { passive: true });
     })();
 
-    // Гості з Telegram (офіційний застосунок і сторонні клієнти): після "Гай" синьою ручкою дописується "дук :)"
-    (function inkForTelegram() {
-      const ua = navigator.userAgent || '';
-      const ref = document.referrer || '';
-      const fromTg =
-        typeof window.TelegramWebviewProxy !== 'undefined' ||
-        typeof window.TelegramWebview !== 'undefined' ||
-        /Telegram|Nekogram|Ayugram|Challegram|Nicegram|Swiftgram|Unigram|Kotatogram|64Gram|iMe/i.test(ua) ||
-        /t\.me|telegram|challegram|nekogram|ayugram|nicegram|swiftgram/i.test(ref) ||
-        /[?&](tg|from=telegram|utm_source=telegram)\b/i.test(location.search);
-      if (!fromTg) return;
-
-      const title = document.getElementById('profileTitle');
-      const NS = 'http://www.w3.org/2000/svg';
-      const TEXT = 'дук :)';
-
-      const run = () => {
-        const fs = parseFloat(getComputedStyle(title).fontSize) * 1.3;
-        const svg = document.createElementNS(NS, 'svg');
-        svg.setAttribute('class', 'ink-note');
-        svg.setAttribute('aria-hidden', 'true');
-        const text = document.createElementNS(NS, 'text');
-        text.textContent = TEXT;
-        text.setAttribute('font-size', fs);
-        text.setAttribute('x', 0);
-        text.setAttribute('y', fs * 0.82);
-        svg.appendChild(text);
-        const anchor = document.createElement('span');
-        anchor.className = 'ink-anchor';
-        anchor.textContent = title.textContent;
-        title.textContent = '';
-        title.appendChild(anchor);
-        anchor.appendChild(svg);
-
-        const bb = text.getBBox();
-        const w = Math.ceil(bb.x + bb.width + 6), h = Math.ceil(fs * 1.25);
-        svg.setAttribute('width', w);
-        svg.setAttribute('height', h);
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-
-        // "Скелети" літер у координатах шрифту (1000 од., y — вгору), в тому порядку, як їх веде рука.
-        // Маска відкриває чорнило лише там, де вже пройшла "ручка".
-        const STROKES = {
-          'д': [[[360, 300], [300, 332], [230, 312], [160, 250], [118, 160], [128, 70], [200, 8], [290, 50], [362, 160], [405, 280], [428, 400], [422, 520], [392, 600], [330, 648], [270, 640], [228, 585]]],
-          'у': [[[170, 390], [163, 300], [162, 210], [178, 120], [215, 60]],
-                [[380, 368], [345, 280], [300, 175], [262, 60], [212, -55], [150, -150], [70, -205], [-20, -190], [-45, -160]]],
-          'к': [[[228, 385], [212, 300], [185, 200], [158, 110], [152, 45]],
-                [[430, 355], [370, 300], [300, 252], [244, 232], [270, 170], [318, 90], [372, 38], [415, 30]]],
-          ':': [[[205, 315], [235, 300], [232, 275], [200, 270], [192, 300], [215, 315]],
-                [[150, 100], [180, 88], [180, 62], [150, 55], [138, 85], [158, 100]]],
-          ')': [[[325, 700], [338, 620], [335, 480], [312, 340], [272, 200], [212, 70], [162, -20], [95, -100], [40, -92]]]
-        };
-        const sc = fs / 1000;
-        const baseY = fs * 0.82;
-        const id = 'inkMask' + Math.random().toString(36).slice(2, 7);
-        const defs = document.createElementNS(NS, 'defs');
-        const mask = document.createElementNS(NS, 'mask');
-        mask.setAttribute('id', id);
-        mask.setAttribute('maskUnits', 'userSpaceOnUse');
-        mask.setAttribute('x', -10); mask.setAttribute('y', -10);
-        mask.setAttribute('width', w + 20); mask.setAttribute('height', h + 20);
-        defs.appendChild(mask);
-        svg.insertBefore(defs, text);
-        text.setAttribute('mask', `url(#${id})`);
-
-        // Плавна крива через точки (Catmull-Rom → Безьє)
-        const smooth = (pts) => {
-          let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-            const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-            const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-            d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-          }
-          return d;
-        };
-
-        const paths = [];
-        [...TEXT].forEach((ch, idx) => {
-          const strokes = STROKES[ch];
-          if (!strokes) { paths.push({ gap: 170 }); return; }   // пробіл — ручка відривається
-          let gx = 0;
-          try { gx = text.getStartPositionOfChar(idx).x; } catch (e) { gx = 2; }
-          strokes.forEach((pts, k) => {
-            const pp = pts.map(([x, y]) => [gx + x * sc, baseY - y * sc]);
-            const el = document.createElementNS(NS, 'path');
-            el.setAttribute('d', smooth(pp));
-            el.setAttribute('class', 'ink-stroke');
-            el.setAttribute('stroke-width', (ch === ':' ? 120 : 112) * sc);
-            el.setAttribute('pathLength', 1);
-            mask.appendChild(el);
-            paths.push({ el, gap: k ? 90 : 60 });
-          });
-        });
-
-        // Таймінг: швидкість ручки однакова, коротка пауза між штрихами
-        const lens = paths.map((p) => (p.el ? p.el.getTotalLength() : 0));
-        const totalLen = lens.reduce((a, b) => a + b, 0) || 1;
-        const pxPerMs = totalLen / 1250;
-        let t = 0;
-        paths.forEach((p, i) => {
-          if (!p.el) { t += p.gap; return; }
-          if (i) t += p.gap;
-          const dur = Math.max(90, lens[i] / pxPerMs);
-          p.el.style.setProperty('--d', dur + 'ms');
-          p.el.style.animationDelay = t + 'ms';
-          t += dur;
-        });
-      };
-
-      // Пишемо після того, як ім'я з'явилось
-      const start = () => setTimeout(run, 1250);
-      if (document.fonts && document.fonts.load) {
-        document.fonts.load("600 20px 'Caveat Duk'", 'дук').then(start, start);
-      } else start();
-    })();
     document.getElementById('profileDesc').textContent = PAGE_DATA.description;
     document.getElementById('footerText').textContent = PAGE_DATA.footer;
 
@@ -5791,7 +5607,7 @@
   <script src="js/glow-gl.js?v=20261201c"></script>
   <script src="js/ice.js?v=20261228h" defer></script>
   <script src="js/newyear.js?v=20261229c" defer></script>
-  <script src="js/field.js?v=20261229a" defer></script>
+  <script src="js/field.js?v=20270101e" defer></script>
   <script src="js/snow.js?v=20261229c" defer></script>
 </body>
 </html>

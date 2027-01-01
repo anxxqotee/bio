@@ -8,12 +8,13 @@ window.SnowField = function (api) {
   st.textContent = [
     '.theme-toggle.field-toggle{top:58px}',
     '@media (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(82px + env(safe-area-inset-top,0px))}}',
-    '@media (min-width:960px) and (max-width:1279px){.container .theme-toggle.field-toggle{top:54px}}',
+    '@media (max-width:959px){.theme-toggle.field-toggle{top:6px;right:54px}}',
+    '@media (max-width:959px) and (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(26px + env(safe-area-inset-top,0px));right:78px}}',
     '.theme-toggle.field-toggle:hover svg{transform:none}',
-    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1)}',
+    // Уся колонка (шапка, плитки, підпис) цілою зменшується й від'їжджає вліво: нічого не перебудовується, тож нічому стрибати
+    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1),scale .95s cubic-bezier(.6,.02,.12,1)}',
     '.field-open{overflow:hidden}.field-open body{overflow:visible}',
-    '.field-open .who{translate:var(--field-shift,0) 0}',
-    '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0}',
+    '@media (min-width:960px){.field-open .who,.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0;scale:var(--field-k,1)}}',
     '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}}',
     '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:104% 0;will-change:translate;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
     '@media (min-width:960px){.snow-field{border-radius:32px 0 0 0}}',
@@ -164,8 +165,14 @@ window.SnowField = function (api) {
   }
 
   function layout() {
-    var wide = innerWidth >= 960, r = who.offsetWidth, left = box.offsetLeft + who.offsetLeft, pad = Math.min(left, Math.max(28, Math.round(innerWidth * .043)));
-    root.style.setProperty('--field-x', (wide ? pad + r + 48 : 0) + 'px'); root.style.setProperty('--field-shift', (wide ? pad - left : -innerWidth) + 'px');
+    var wide = innerWidth >= 960, bw = box.offsetWidth, col = Math.min(bw, Math.max(380, Math.min(520, innerWidth * .36)));
+    var br = box.getBoundingClientRect(), left = box.offsetLeft + who.offsetLeft, pad = Math.min(left, Math.max(28, Math.round(innerWidth * .043)));
+    root.style.setProperty('--field-x', (wide ? pad + col + 40 : 0) + 'px'); root.style.setProperty('--field-shift', (wide ? pad - left : -innerWidth) + 'px');
+    root.style.setProperty('--field-k', col / bw);
+    // спільна точка масштабування — лівий край колонки на верхньому краю вікна: прогорнута сторінка лишається там, де була
+    [].forEach.call(box.querySelectorAll(':scope>.who,:scope>.links-list,:scope>.footer'), function (q) {
+      q.style.transformOrigin = (who.offsetLeft - q.offsetLeft) + 'px ' + (-br.top - q.offsetTop) + 'px';
+    });
   }
   /* ---------- музика поля ---------- */
   // Файл вантажиться лише при першому вході. Гучність наростає й згасає плавно (на iPhone гучність керується тільки кнопками, там просто грає й стихає)
@@ -187,13 +194,12 @@ window.SnowField = function (api) {
 
   var isOpen = false;
   function toggle(v) {
-    if (v === isOpen) return; isOpen = v; layout(); music(v); if (window.siteHaptics) window.siteHaptics.pattern(v ? [6, 50, 9, 50, 14] : [12, 50, 6]);
-    if (v && innerWidth >= 960 && who.getBoundingClientRect().bottom < 120) scrollTo(0, 0);
+    if (v === isOpen) return; isOpen = v; if (v) layout(); music(v); if (window.siteHaptics) window.siteHaptics.pattern(v ? [6, 50, 9, 50, 14] : [12, 50, 6]);
     if (v) paint();
     var sb = innerWidth - root.clientWidth;          // смуга прокрутки зникає — сторінка не має від цього стрибати вбік
     document.body.style.paddingRight = v && sb > 0 ? parseFloat(getComputedStyle(document.body).paddingRight) + sb + 'px' : '';
     void el.offsetWidth; root.classList.toggle('field-open', v); open.setAttribute('aria-expanded', String(v));
-    var wide = innerWidth >= 960; [].forEach.call(box.children, function (q) { if (!wide || q !== who) q.inert = v; });
+    var wide = innerWidth >= 960; [].forEach.call(box.children, function (q) { q.inert = v && !wide; });          // на комп'ютері всі блоки видно, тож вони й працюють
     api.open(v); if (!v) pressed('storm', false);
     (v ? B.back : open).focus({ preventScroll: true });
   }
@@ -208,7 +214,7 @@ window.SnowField = function (api) {
   B.sled.addEventListener('click', function () { api.sled(); });
   B.flat.addEventListener('click', function () { api.flat(); });
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen && !root.classList.contains('egg-open')) toggle(false); });
-  addEventListener('resize', function () { layout(); if (isOpen) { paint(); [].forEach.call(box.children, function (q) { q.inert = innerWidth < 960 || q !== who; }); } });
+  addEventListener('resize', function () { layout(); if (isOpen) { paint(); [].forEach.call(box.children, function (q) { q.inert = innerWidth < 960; }); } });
   // поле не гортається, і жести в ньому не відкривають пасхалку внизу сторінки
   el.addEventListener('touchstart', function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
   el.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
