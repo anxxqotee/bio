@@ -12,7 +12,7 @@ Mention the new version in the reply to the user.
 Owner (December 2026): publish finished main-site changes to `main` right away, without asking. Publish only the main-site files changed (never merge the dev branch: `tape/` stays unpublished until asked; their full tracks are never committed). Then check the live site. SongRate commits on `main` have bumped the same footer number, so look at it first.
 
 ## Main page layout (v5.0 redesign, made with Leonxlnx/taste-skill)
-- (v5.21, owner's wish) One centred column: `.who` header on top (logo LEFT of the name, name on two lines, handles, text, support tile, max 480px) and the `.links-list` grid below (max 720px on desktop). No accordions: channels, photos and games are visible at once.
+- (v5.22, owner's wish) One centred column: `.who` header on top (logo LEFT of the name, name on two lines, handles, text, support tile; from 960px as wide as the grid with its two buttons side by side, narrowed to 480px while the snow field is open) and the `.links-list` grid below (max 720px on desktop). No accordions: channels, photos and games are visible at once.
 - Each `PAGE_DATA.buttons` item has a `slot` → class `.at-<slot>` sets its place in the grid; `slot: "support"` goes to `#supportBox`. `primary: true` marks the main button of a tile and puts it first.
 - Snow, disco, site wreck and the egg rely on `.link-item-wrapper`, `.link-card`, `.username-badge`, `.avatar-wrapper`, `.avatar-inner`, `.theme-toggle`: keep these classes.
 - Telegram visitors get a handwritten note after the name (`?tg` to test); it needs the name on two lines.

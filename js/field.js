@@ -12,8 +12,10 @@ window.SnowField = function (api) {
     '@media (max-width:959px) and (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(26px + env(safe-area-inset-top,0px));right:78px}}',
     '.theme-toggle.field-toggle:hover svg{transform:none}',
     '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1),opacity .5s ease}',
+    '#mainContainer>.who{transition:translate .95s cubic-bezier(.6,.02,.12,1),max-width .95s cubic-bezier(.6,.02,.12,1)}',
     '.field-open{overflow:hidden}.field-open body{overflow:visible}',
     '.field-open .who{translate:var(--field-shift,0) 0}',
+    '@media (min-width:960px){.field-open .who{max-width:480px}}',          // широка шапка звужується, щоб уміститися зліва від поля
     '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0;opacity:0}',      // плитки під шапкою ховаються, лишається вона
     '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}}',
     '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:104% 0;will-change:translate;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
@@ -165,7 +167,7 @@ window.SnowField = function (api) {
   }
 
   function layout() {
-    var wide = innerWidth >= 960, r = who.offsetWidth, left = box.offsetLeft + who.offsetLeft, pad = Math.min(left, Math.max(28, Math.round(innerWidth * .043)));
+    var wide = innerWidth >= 960, r = Math.min(480, box.offsetWidth), left = box.offsetLeft + (box.offsetWidth - r) / 2, pad = Math.min(left, Math.max(28, Math.round(innerWidth * .043)));
     root.style.setProperty('--field-x', (wide ? pad + r + 48 : 0) + 'px'); root.style.setProperty('--field-shift', (wide ? pad - left : -innerWidth) + 'px');
   }
   /* ---------- музика поля ---------- */
