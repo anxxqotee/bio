@@ -11,12 +11,13 @@ window.SnowField = function (api) {
     '@media (max-width:959px){.theme-toggle.field-toggle{top:6px;right:54px}}',
     '@media (max-width:959px) and (hover:hover) and (pointer:fine){.theme-toggle.field-toggle{top:calc(26px + env(safe-area-inset-top,0px));right:78px}}',
     '.theme-toggle.field-toggle:hover svg{transform:none}',
-    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1),opacity .5s ease}',
+    '.who,.links-list,#mainContainer>.footer{transition:translate .95s cubic-bezier(.6,.02,.12,1),opacity .35s ease .66s}',   // назад плитки проявляються, коли шапка вже стала на місце
+    '#mainContainer>.who{align-content:flex-start}',
     '#mainContainer>.who{transition:translate .95s cubic-bezier(.6,.02,.12,1),max-width .95s cubic-bezier(.6,.02,.12,1)}',
     '.field-open{overflow:hidden}.field-open body{overflow:visible}',
-    '.field-open .who{translate:var(--field-shift,0) 0}',
+    '.field-open .who{translate:var(--field-shift,0) var(--field-lift,0)}',
     '@media (min-width:960px){.field-open .who{max-width:480px}.field-open .who .profile-title{font-size:3.8rem}.field-open .who .avatar-wrapper{width:108px;height:108px}#mainContainer .who .profile-title{transition:font-size .95s cubic-bezier(.6,.02,.12,1)}#mainContainer .who .avatar-wrapper{transition:width .95s cubic-bezier(.6,.02,.12,1),height .95s cubic-bezier(.6,.02,.12,1)}}',          // широка шапка звужується, щоб уміститися зліва від поля
-    '.field-open .links-list,.field-open #mainContainer>.footer{translate:var(--field-shift,0) 0;opacity:0}',      // плитки під шапкою ховаються, лишається вона
+    '@media (min-width:960px){.field-open .links-list,.field-open #mainContainer>.footer{opacity:0;transition:opacity .22s ease}}',      // плитки лишаються на місці й гаснуть
     '@media (max-width:959px){.field-open #mainContainer>*{translate:-100vw 0!important}}',
     '.snow-field{position:fixed;top:0;bottom:0;right:0;left:var(--field-x,0);z-index:30;overflow:hidden;visibility:hidden;translate:104% 0;will-change:translate;touch-action:none;user-select:none;-webkit-user-select:none;transition:translate .95s cubic-bezier(.6,.02,.12,1),visibility 0s .95s}',
     '@media (min-width:960px){.snow-field{border-radius:32px 0 0 0}}',
@@ -188,10 +189,16 @@ window.SnowField = function (api) {
   document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelAnimationFrame(fadeId); if (tune) { tune.pause(); tune.volume = 0; } } else if (isOpen) music(true); });
   addEventListener('pagehide', function () { if (tune) tune.pause(); });
 
-  var isOpen = false;
+  var isOpen = false, unlock = 0;
+  function release() { who.style.height = ''; root.classList.remove('field-lock'); }
   function toggle(v) {
     if (v === isOpen) return; isOpen = v; layout(); music(v); if (window.siteHaptics) window.siteHaptics.pattern(v ? [6, 50, 9, 50, 14] : [12, 50, 6]);
-    if (v && innerWidth >= 960 && scrollY > 0) scrollTo(0, 0);
+    // Висота шапки на час поля фіксується, інакше плитки під нею стрибають; прогорнуту сторінку не гортаємо, а опускаємо шапку у вікно
+    clearTimeout(unlock);
+    if (v) {
+      if (innerWidth >= 960 && !who.style.height) who.style.height = who.offsetHeight + 'px';
+      root.style.setProperty('--field-lift', (innerWidth >= 960 ? scrollY : 0) + 'px'); root.classList.add('field-lock');
+    } else unlock = setTimeout(release, 620);
     if (v) paint();
     var sb = innerWidth - root.clientWidth;          // смуга прокрутки зникає — сторінка не має від цього стрибати вбік
     document.body.style.paddingRight = v && sb > 0 ? parseFloat(getComputedStyle(document.body).paddingRight) + sb + 'px' : '';
@@ -211,7 +218,7 @@ window.SnowField = function (api) {
   B.sled.addEventListener('click', function () { api.sled(); });
   B.flat.addEventListener('click', function () { api.flat(); });
   addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen && !root.classList.contains('egg-open')) toggle(false); });
-  addEventListener('resize', function () { layout(); if (isOpen) { paint(); [].forEach.call(box.children, function (q) { q.inert = innerWidth < 960 || q !== who; }); } });
+  addEventListener('resize', function () { who.style.height = ''; layout(); if (isOpen) { paint(); [].forEach.call(box.children, function (q) { q.inert = innerWidth < 960 || q !== who; }); } });
   // поле не гортається, і жести в ньому не відкривають пасхалку внизу сторінки
   el.addEventListener('touchstart', function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
   el.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
