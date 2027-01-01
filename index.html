@@ -1146,14 +1146,13 @@
 
     .usernames-group {
       flex-basis: 100%;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 16px;
+      display: grid;                       /* три ніки в ряд на всю ширину, прямо над блоками */
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
     }
 
-    .who .username-badge { min-height: 40px; }
+    .who .username-badge { min-height: 44px; justify-content: center; padding: 6px 4px; font-size: min(0.85rem, 3vw); white-space: nowrap; }
 
     .profile-desc {
       flex-basis: 100%;
@@ -1162,7 +1161,7 @@
       font-size: 1rem;
       line-height: 1.5;
       color: var(--subtext);
-      margin-bottom: 22px;
+      margin-bottom: 18px;
     }
 
     .support-box {
@@ -1461,6 +1460,7 @@
       .who .avatar-wrapper { width: 150px; height: 150px; margin-bottom: 24px; }
       /* Підтримка на всю ширину плиток, банка й карта поруч; при відкритій пісочниці field.js звужує шапку */
       .who { column-gap: 26px; max-width: 720px; }
+      .usernames-group { gap: 14px; margin-bottom: 14px; }
       :root:not(.field-open) .support-box .nested-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .who .profile-title { font-size: 5.8rem; margin-bottom: 24px; }
 
@@ -2582,8 +2582,8 @@
     <!-- Блок профілю -->
     <div class="profile-info">
       <h1 class="profile-title" id="profileTitle"></h1>
-      <div class="usernames-group" id="usernamesContainer"></div>
       <p class="profile-desc" id="profileDesc"></p>
+      <div class="usernames-group" id="usernamesContainer"></div>
     </div>
 
     <div class="support-box" id="supportBox"></div>
@@ -2678,7 +2678,7 @@
     const PAGE_DATA = {
       name: "Артем Гай",
       description: "Якщо тобі подобається мій контент, буду вдячний за підтримку та підписку в інших соцмережах.",
-      footer: "Артем Гай · 2026 · v5.23",
+      footer: "Артем Гай · 2026 · v5.24",
       // Картинка під градієнтом теми Aqua (прозорість 35%). Поклади файл за цим шляхом або вкажи null
       aquaBackgroundImage: "img/aqua-bg.webp",
       
